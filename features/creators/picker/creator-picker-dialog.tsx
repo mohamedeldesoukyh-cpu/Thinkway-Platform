@@ -61,6 +61,7 @@ type ContainerVariant = "dialog" | "sheet";
 
 type ExtendedProps = CreatorPickerDialogProps & {
   container?: ContainerVariant;
+  dir?: "ltr" | "rtl";
   footer?: ReactNode;
   onConfirmPending?: boolean;
   /** Async single-selection callers close only after identity/profile preparation succeeds. */
@@ -97,6 +98,7 @@ export function CreatorPickerDialog({
   isRowDisabled,
   showAddMissingCreator = true,
   container = "dialog",
+  dir,
   footer,
   onConfirmPending,
   closeOnSingleSelection = true,
@@ -547,7 +549,7 @@ export function CreatorPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={`flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 ${panelLayout ? "cc-dialog w-[calc(100vw-2rem)] sm:max-w-3xl" : "max-w-xl"}`}>
+      <DialogContent dir={dir} className={`flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 ${panelLayout ? "cc-dialog w-[calc(100vw-2rem)] sm:max-w-3xl" : "max-w-xl"}`}>
         <DialogHeader className="border-b px-6 py-4">
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
