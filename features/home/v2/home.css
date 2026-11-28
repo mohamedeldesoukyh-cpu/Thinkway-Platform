@@ -1105,13 +1105,13 @@
 /* ==========================================================================
    Responsive — container queries on the page root
    ========================================================================== */
-@container home (max-width: 1280px) {
-  .thinkway-home-v2 { --gutter: var(--s5); }
+@media (max-width: 1280px) {
+  .thinkway-home-v2 .thw-main, .thinkway-home-v2 .thw-head { --gutter: var(--s5); }
   .thinkway-home-v2 .thw-band { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   .thinkway-home-v2 .thw-q__r { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 180px) auto; }
 }
 
-@container home (max-width: 1080px) {
+@media (max-width: 1080px) {
   /* two columns where they are still readable */
   .thinkway-home-v2 .thw-band { grid-template-columns: minmax(0, 1fr); }
   .thinkway-home-v2 .thw-balances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1122,8 +1122,8 @@
   .thinkway-home-v2 .thw-skel__main { grid-template-columns: minmax(0, 1fr); }
 }
 
-@container home (max-width: 760px) {
-  .thinkway-home-v2 { --gutter: var(--s4); }
+@media (max-width: 760px) {
+  .thinkway-home-v2 .thw-main, .thinkway-home-v2 .thw-head { --gutter: var(--s4); }
   .thinkway-home-v2 .thw-navtoggle {
     display: inline-flex;
     align-items: center;
@@ -1179,8 +1179,8 @@
   .thinkway-home-v2 .thw-row > svg:last-child { display: none; }
 }
 
-@container home (max-width: 430px) {
-  .thinkway-home-v2 { --fs-6: 23px; --fs-7: 27px; --gutter: var(--s3); }
+@media (max-width: 430px) {
+  .thinkway-home-v2 .thw-main, .thinkway-home-v2 .thw-head { --fs-6: 23px; --fs-7: 27px; --gutter: var(--s3); }
   .thinkway-home-v2 .thw-main { gap: var(--s4); }
   .thinkway-home-v2 .thw-focus__h { max-inline-size: none; }
   .thinkway-home-v2 .thw-mark__w { display: none; }
