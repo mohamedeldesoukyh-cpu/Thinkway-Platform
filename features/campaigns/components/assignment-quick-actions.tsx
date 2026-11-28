@@ -21,7 +21,7 @@ export function AssignmentQuickActions({ campaignId, hierarchy, selectedIds, onC
   return <>
     <DropdownMenu><DropdownMenuTrigger asChild>
       <Button size="sm" variant="outline" title="Quick actions" aria-label="Quick actions" style={{ width: 30, height: 30, padding: 0, color: "#087f5b", borderColor: "#a7e0cb", background: "#ecfdf5" }} disabled={!allIds.length}>
-        <SparklesIcon className="size-4" aria-hidden />
+        <SparklesIcon className="size-4" style={{ stroke: "#087f5b" }} aria-hidden />
       </Button>
     </DropdownMenuTrigger><DropdownMenuContent align="end">
       <DropdownMenuItem onSelect={() => { setScope(selectedIds.length ? [...selectedIds] : allIds); setDate(""); setError(null); setOpen(true); }}>Mark pending live · {selectedIds.length ? `${selectedIds.length} selected` : "whole campaign"}</DropdownMenuItem>
@@ -51,4 +51,5 @@ export function AssignmentQuickActions({ campaignId, hierarchy, selectedIds, onC
     </DialogContent></Dialog>
   </>;
 }
+
 
