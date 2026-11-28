@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createSearchDebouncer } from "./creator-search-timing";
 
 import { normalizeDiscoverySearchQuery } from "@/lib/discovery/creator-search-query";
@@ -29,6 +29,7 @@ export function CreatorSearchInlineField({
   onSearchSubmit,
   loading,
 }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(
     () => searchQuery.trim() || readDiscoverySearchDraft()
   );
@@ -51,12 +52,14 @@ export function CreatorSearchInlineField({
   }
 
   return (
-    <span className="tw-search" style={{ flex: "0 0 230px" }}>
+    <span className="tw-search" style={{ flex: "0 0 230px", position: "relative" }}>
       <svg viewBox="0 0 24 24" aria-hidden>
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-4.3-4.3" />
       </svg>
       <input
+        ref={inputRef}
+        style={{ paddingRight: 30 }}
         className="tw-in"
         value={draft}
         placeholder="Search creators…"
@@ -80,6 +83,9 @@ export function CreatorSearchInlineField({
           }
         }}
       />
+      {draft ? <button type="button" aria-label="Clear creator search" title="Clear search"
+        style={{ position: "absolute", right: 4, top: "50%", transform: "translateY(-50%)", width: 26, height: 26, background: "transparent", border: 0 }}
+        onClick={() => { debouncer.cancel(); setDraft(""); clearDiscoverySearchDraft(); onDebouncedSearchChange(""); inputRef.current?.focus(); }}>×</button> : null}
     </span>
   );
 }

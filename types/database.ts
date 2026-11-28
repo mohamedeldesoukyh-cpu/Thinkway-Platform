@@ -3925,6 +3925,10 @@ export type Database = {
         };
         Returns: number;
       };
+      bulk_set_assignment_planned_date: {
+        Args: { p_campaign: string; p_lines: string[]; p_date: string };
+        Returns: number;
+      };
       bulk_record_assignment_went_live: {
         Args: { p_campaign: string; p_lines: string[]; p_date: string };
         Returns: number;
