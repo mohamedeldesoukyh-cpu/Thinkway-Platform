@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import { AssignmentQuickActions } from "../assignment-quick-actions";
 import { campaignMoney, useCampaignCurrency, CampaignLineFinancial } from "../campaign-money";
 import { aggregateCampaignDisplayFinancials } from "@/lib/campaigns/campaign-display-financials";
 import { creatorFxAmount } from "@/lib/commercial/creator-fx";
@@ -117,6 +119,7 @@ import {
 } from "@/lib/campaigns/deliverable-taxonomy";
 
 type AssignmentSafeGridProps = {
+  quickActionsContainer?: HTMLDivElement | null;
   campaignId: string;
   hierarchy: AssignmentHierarchy;
   campaignPoExceeded?: boolean;
@@ -153,6 +156,7 @@ function tryRenderRowCells(
 export function AssignmentSafeGrid({
   campaignId,
   hierarchy,
+  quickActionsContainer,
   campaignPoExceeded = false,
   onEditLine,
   onOpenInfluencerDetail,
@@ -962,6 +966,13 @@ export function AssignmentSafeGrid({
         </div>
       </div>
 
+      {quickActionsContainer && createPortal(<AssignmentQuickActions campaignId={campaignId} hierarchy={hierarchy} selectedIds={[...selectedLineIds]} onSaved={() => { resetOperationalUiState(); router.refresh(); }} onCommand={action => {
+        if (action === "select") selectAllLines();
+        if (action === "clear") { clearSelection(); setSelectedDeliverableIds(new Set()); }
+        if (action === "expand") setExpandedIds(new Set(preparedRows.map(row => row.lineId)));
+        if (action === "collapse") setExpandedIds(new Set());
+        if (action === "pricing") setCalculatorOpen(true);
+      }} />, quickActionsContainer)}
       {removingLine ? <RemoveAssignmentDialog campaignId={campaignId} lineId={removingLine.id} name={removingLine.name} onClose={() => { setRemovingLine(null); setSelectedLineIds(new Set()); }} /> : null}
 
       {gates.enableFooter ? (
