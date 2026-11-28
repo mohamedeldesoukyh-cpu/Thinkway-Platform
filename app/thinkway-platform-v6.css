@@ -3638,7 +3638,7 @@
 .cc-tabs > button[aria-pressed="true"] { border-bottom-color:#0057ff; color:#0057ff; }
 
 /* Complete handoff shell: independent of the host shortlist's modal rules. */
-.cc-dialog[data-slot="dialog-content"] { width:min(1100px,calc(100vw - 48px)); max-width:none; height:min(820px,calc(100dvh - 48px)); max-height:calc(100dvh - 48px); border-radius:12px; overflow:hidden; font-size:12.5px; }
+.cc-dialog[data-slot="dialog-content"] { width:min(1100px,calc(100vw - 48px)); max-width:none; height:auto; max-height:min(820px,calc(100dvh - 48px)); border-radius:12px; overflow:hidden; font-size:12.5px; }
 .cc-dialog [data-slot="dialog-header"] { padding:14px 56px 14px 16px; gap:3px; flex-shrink:0; }
 .cc-dialog [data-slot="dialog-title"] { font-size:17px; }
 .cc-dialog [data-slot="dialog-description"] { font-size:11.5px; }
@@ -3660,7 +3660,7 @@
 .creator-search-workspace .tw-ch input,
 .creator-search-workspace .tw-ch select { min-height:36px; height:36px; font-size:13px; }
 @media (max-width:600px) {
-  .cc-dialog[data-slot="dialog-content"] { width:100vw; height:100dvh; max-height:100dvh; border-radius:0; }
+  .cc-dialog[data-slot="dialog-content"] { width:calc(100vw - 16px); height:auto; max-height:calc(100dvh - 16px); }
   .cc-dialog .cc-foot { flex-wrap:wrap; }
   .cc-foot-count { flex-basis:100%; }
   .cc-dialog .cc-foot button { flex:1; }
