@@ -303,6 +303,19 @@ export async function resetLiveDateToPublicationAction(
 }
 
 export type CreateDeliverableInput = z.infer<typeof createDeliverableSchema>;
+
+export async function bulkRecordLiveDateAction(input: { campaignId: string; lineIds: string[]; liveDate: string }): Promise<FormActionState> {
+  const parsed = z.object({ campaignId: z.string().uuid(), lineIds: z.array(z.string().uuid()).min(1).max(1000), liveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose assignments and a valid actual date." };
+  try {
+    const supabase = await requireAuth();
+    const { data, error } = await supabase.rpc("bulk_record_assignment_went_live", { p_campaign: parsed.data.campaignId, p_lines: [...new Set(parsed.data.lineIds)], p_date: parsed.data.liveDate });
+    if (error) return { ok: false, message: error.message };
+    revalidateCampaign(parsed.data.campaignId);
+    revalidatePath("/dashboard");
+    return { ok: true, message: `${Number(data)} assignments updated. Existing dates preserved.` };
+  } catch { return { ok: false, message: "Could not save live dates. Please try again." }; }
+}
 export type UpdateDeliverableInput = z.infer<typeof updateDeliverableSchema>;
 
 export async function recordAdLiveDateAction(input: { campaignId: string; scheduleId: string; liveDate: string }): Promise<FormActionState> {
