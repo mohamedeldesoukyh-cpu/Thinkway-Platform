@@ -52,13 +52,8 @@ export const SelectPlatformAccountsDialog = dynamic(
   { ssr: false }
 );
 
-export const ManualRefreshConfirmDialog = dynamic(
-  () =>
-    import("@/features/discovery/enrichment/components/manual-refresh-confirm-dialog").then(
-      (m) => m.ManualRefreshConfirmDialog
-    ),
-  { ssr: false }
-);
+// This small confirmation uses existing dialog primitives; avoid a separate request.
+export { ManualRefreshConfirmDialog } from "@/features/discovery/enrichment/components/manual-refresh-confirm-dialog";
 
 export const DeleteDiscoveryCreatorDialog = dynamic(
   () =>
