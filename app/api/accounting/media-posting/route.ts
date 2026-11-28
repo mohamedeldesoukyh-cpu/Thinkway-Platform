@@ -1,4 +1,6 @@
 import { queueCampaignNames } from '@/features/finance/posting-center/queue-campaigns';
+import { loadMediaQueuePage } from '@/features/finance/posting-center/queue-page';
+import type { Row } from '@/features/finance/posting-center/redesign/types';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { accountingContext } from '@/features/accounting/setup-server';
@@ -29,9 +31,12 @@ export async function GET(request: Request) {
     const types = q.get('type') === 'cost' ? ['supplier_invoice','internal_cost'] : [type.parse(q.get('type'))];
     const from = isoDate.parse(q.get('from')), to = isoDate.parse(q.get('to'));
     const page = z.coerce.number().int().min(0).max(2000).parse(q.get('page') ?? 0);
-    const results = await Promise.all(types.map(t => db.rpc('tw_accounting_media_queue', { p_company: company, p_type: t, p_from: from, p_to: to, p_posted: q.get('posted') === 'true', p_offset: page * 50 })));
-    for (const r of results) if (r.error) throw Error(r.error.message);
-    return reply({ rows: await queueCampaignNames(db, results.flatMap(r => r.data.rows)), count: results.reduce((n,r) => n + r.data.count, 0), more: results.some(r => r.data.count > (page + 1) * 50) });
+    const result = await loadMediaQueuePage<Row>(types, page, async (sourceType, offset) => {
+      const r = await db.rpc('tw_accounting_media_queue', { p_company: company, p_type: sourceType, p_from: from, p_to: to, p_posted: q.get('posted') === 'true', p_offset: offset });
+      if (r.error) throw Error(r.error.message);
+      return r.data;
+    });
+    return reply({ ...result, rows: await queueCampaignNames(db, result.rows) });
   } catch (e) { return error(e); }
 }
 export async function POST(request: Request) {

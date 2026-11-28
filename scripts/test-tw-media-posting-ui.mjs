@@ -12,11 +12,11 @@ const root=process.cwd(),out=path.join(root,'.tmp/media-posting-redesign-ui');fs
 const entry=`import React from 'react';import{createRoot}from'react-dom/client';import{AccountingPostingQueue}from ${JSON.stringify(path.join(root,'features/finance/posting-center/components/accounting-posting-queue.tsx'))};createRoot(document.getElementById('root')).render(<><AccountingPostingQueue company="11111111-1111-4111-8111-111111111111" manage={!new URLSearchParams(location.search).has('readonly')} today="2026-11-22"/></>);`;
 fs.writeFileSync(path.join(out,'entry.tsx'),entry);
 await build({entryPoints:[path.join(out,'entry.tsx')],bundle:true,outfile:path.join(out,'app.js'),platform:'browser',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"','process.env':'{}'}});
-const calls=[],posted=new Set();let failSecond=true, allocationFail=false;
-const css=fs.readFileSync('features/finance/posting-center/redesign/posting.css','utf8');
+const calls=[],posted=new Set();let failSecond=true, allocationFail=false, wideAmounts=false;
+const css=fs.readFileSync('app/styles/finance-suite.css','utf8')+'\n'+fs.readFileSync('features/finance/posting-center/redesign/posting.css','utf8');
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://127.0.0.1');
- if(url.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/style.css"></head><body style="margin:0"><div id="root"></div><script src="/app.js"></script></body></html>');}
+ if(url.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/style.css"></head><body class="finance-suite" style="margin:0"><div id="root"></div><script src="/app.js"></script></body></html>');}
  if(url.pathname==='/style.css'){res.setHeader('Content-Type','text/css');return res.end(css);}
  if(url.pathname==='/app.js'){res.setHeader('Content-Type','text/javascript');return res.end(fs.readFileSync(path.join(out,'app.js')));}
  if(url.pathname!=='/api/accounting/media-posting'){res.statusCode=404;return res.end();}
@@ -24,7 +24,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.method==='GET'){
   if(url.searchParams.get('mode')==='allocations')return res.end(JSON.stringify({note:{number:'QA-1',currency:'EGP',total:'1140',version:1,invoice:'inv-1'},invoices:[{id:'inv-1',number:'INV-1',date:'2026-11-20',total:'2000',paid:'100',outstanding:'1900',allocated:'0',locked:false}]}));
   const kind=url.searchParams.get('type');calls.push({method:'GET',kind});
-  const rows=[1,2].map(n=>({id:String(n),type:kind==='cost'?'supplier_invoice':kind,number:'QA-'+n,date:'2026-11-22',party:'Isolated browser fixture',campaign:'Summer campaign',code:'100'+n,currency:n===1?'EGP':'USD',net:'1000',tax:'140',total:'1140',eligible:true,reason:'',status:posted.has(String(n))?'posted':'unposted',token:'test-preview',version:1,journal:posted.has(String(n))?'22222222-2222-4222-8222-222222222222':null,accruals:[]})).filter(r=>(r.status==='posted')===(url.searchParams.get('posted')==='true'));
+  const rows=[1,2].map(n=>({id:String(n),type:kind==='cost'?'supplier_invoice':kind,number:'QA-'+n,date:'2026-11-22',party:'Isolated browser fixture '+ 'Long vendor name without clipping '.repeat(10),campaign:'Summer campaign',code:'100'+n,currency:n===1?'EGP':'USD',net:wideAmounts?'123456789012.34':'1000',tax:wideAmounts?'17283950461.73':'140',total:wideAmounts?'140740739474.07':'1140',eligible:true,reason:'',status:posted.has(String(n))?'posted':'unposted',token:'test-preview',version:1,journal:posted.has(String(n))?'22222222-2222-4222-8222-222222222222':null,accruals:[]})).filter(r=>(r.status==='posted')===(url.searchParams.get('posted')==='true'));
   return res.end(JSON.stringify({rows,count:rows.length,more:false}));
  }
  let body='';for await(const chunk of req)body+=chunk;const v=JSON.parse(body);calls.push({method:'POST',...v});
@@ -96,5 +96,23 @@ try{
  assert.equal(await page.getByRole('checkbox',{name:'Select QA-1',exact:true}).isDisabled(),true);
  evidence.checks.push('Read-only controls disabled and mobile queue/allocation layouts fit');
 
+ wideAmounts=true;
+ await page.setViewportSize({width:1536,height:900});
+ await page.goto('http://127.0.0.1:'+server.address().port+'/');
+ await page.getByRole('button',{name:'Browse',exact:true}).click();
+ await page.getByRole('status').filter({hasText:'unposted documents'}).waitFor();
+ for(const width of [1536,1024,390]){
+  await page.setViewportSize({width,height:900});await page.waitForTimeout(150);
+  const values=await page.locator('.pa-table td.pa-num, .pa-table td.pa-ccy').evaluateAll(cells=>cells.map(cell=>{
+   const range=document.createRange();range.selectNodeContents(cell);
+   const lines=new Set([...range.getClientRects()].map(rect=>Math.round(rect.top)));
+   return {text:cell.textContent,whiteSpace:getComputedStyle(cell).whiteSpace,lines:lines.size};
+  }));
+  assert.ok(values.length>0);
+  for(const value of values){assert.equal(value.whiteSpace,'nowrap',JSON.stringify(value));assert.equal(value.lines,1,JSON.stringify(value));}
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Long names do not overflow the document');
+  await shot('11-long-vendor-'+width);
+ }
+ evidence.checks.push('Real Finance styles cannot wrap amounts/currencies; long vendor names fit desktop, compact and mobile layouts');
  await page.screenshot({path:path.join(out,'queue.png'),fullPage:true});assert.deepEqual(errors,[]);evidence.passed=true;console.log('PASS: '+evidence.checks.join('; '));
 }catch(e){evidence.passed=false;evidence.error=e.stack;evidence.browserErrors=errors;process.exitCode=1;console.error(e.stack);}finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(evidence,null,2));await browser.close();await new Promise(r=>server.close(r));}
