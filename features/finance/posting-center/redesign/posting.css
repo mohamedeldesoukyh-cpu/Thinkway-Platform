@@ -1106,7 +1106,23 @@
 .pa .pa-card__h h2 { margin: 0; font-size: var(--fs-lg); font-weight: 650; }
 .pa .pa-card__b { padding: var(--s4) var(--gutter); }
 .pa .pa-act > .pa-reason { display: grid; gap: var(--s1); }
-.pa .pa-table tbody td.pa-num { overflow-wrap: normal; }
+/* Finance's shared table rules force wrapping with !important. Override only
+   this page's atomic values; prose may wrap while the table scrolls as needed. */
+.finance-suite .pa .pa-table thead th,
+.finance-suite .pa .pa-table :is(td, th).pa-num,
+.finance-suite .pa .pa-table td.pa-ccy,
+.finance-suite .pa .pa-table td.pa-nowrap {
+  white-space: nowrap !important;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.pa .pa-table td[data-label='Client / vendor'],
+.pa .pa-table td[data-label='Campaign'] {
+  max-width: 28ch;
+  overflow-wrap: anywhere;
+}
+.pa[data-layout~="stacked"] .pa-table td[data-label='Client / vendor'],
+.pa[data-layout~="stacked"] .pa-table td[data-label='Campaign'] { max-width: none; }
 .pa[data-layout~="stacked"] .pa-table { display: block; }
 .pa[data-layout~="stacked"] .pa-table tbody { display: block; }
 .pa[data-layout~="stacked"] .pa-table tbody td:first-child { padding: 0; min-width: 0; }
