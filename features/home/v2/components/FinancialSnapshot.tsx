@@ -31,8 +31,8 @@ export const METRIC_DEFINITIONS: MetricDefinition[] = [
   {
     key: 'actual_cost', label: 'Actual cost',
     basis: 'Costs matching went-live activity · before VAT',
-    detail: 'Derived as went-live revenue minus actual gross profit, which '
-      + 'is how the present renderer computes it.',
+    detail: 'Went-live revenue minus actual gross profit, representing '
+      + 'costs matching published activity.',
   },
   {
     key: 'gross_profit', label: 'Actual gross profit',

@@ -82,7 +82,7 @@ export function VatSummary({ data, status, onRetry }: {
       {rows.length === 0 ? (
         <div className="thw-empty">
           <p><b>No confirmed VAT records yet.</b></p>
-          <p>Zero records is a real result — it is not a failed load.</p>
+          <p>Confirmed invoices and tax payments will appear here.</p>
         </div>
       ) : (<>
         <ul className="thw-vat">

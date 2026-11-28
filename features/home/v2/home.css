@@ -1134,6 +1134,12 @@
 .thinkway-home-v2 .thw-head__bar { min-height: 64px; height: auto; padding-block: 8px; flex-wrap: wrap; }
 .thinkway-home-v2 .thw-user { max-width: 220px; min-width: 0; }
 .thinkway-home-v2 .thw-user > button { max-width: 100%; min-height: 44px; }
+/* Below lg the application already supplies its logo, account and navigation. */
+@media (max-width: 1023px) {
+  .thinkway-home-v2 .thw-head__bar { display: none; }
+  .thinkway-home-v2 .thw-jump { flex-wrap: wrap; overflow: visible; margin-inline-start: 0; }
+  .thinkway-home-v2 .thw-jump__l { min-block-size: 44px; padding-inline: 8px; font-size: 12px; }
+}
 @media (max-width: 760px) {
   .thinkway-home-v2 .thw-head__bar { gap: 8px; }
   .thinkway-home-v2 .thw-mark { margin-inline-end: auto; }
