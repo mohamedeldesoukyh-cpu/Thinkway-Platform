@@ -23,6 +23,11 @@ BEGIN
  ) evidence WHERE dt <= (now() AT TIME ZONE 'Africa/Cairo')::date;
  prior_guard:=current_setting('app.assignment_live_sync',true);
  PERFORM set_config('app.assignment_live_sync','on',true);
+ -- An explicit individual correction replaces previous bulk confirmations.
+ IF p_manual_date IS NOT NULL AND current_setting('app.bulk_assignment_live',true) IS DISTINCT FROM 'on' THEN
+  UPDATE assignment_post_schedule SET metadata=coalesce(metadata,'{}'::jsonb)-'bulk_manual_live_date' WHERE campaign_line_id=p_line;
+  UPDATE assignment_deliverables SET metadata=coalesce(metadata,'{}'::jsonb)-'bulk_preserved_live_date' WHERE campaign_line_id=p_line;
+ END IF;
  IF baseline IS NOT NULL THEN
   UPDATE campaign_lines SET metadata=coalesce(metadata,'{}'::jsonb)||jsonb_build_object('manual_went_live_date',baseline) WHERE id=p_line;
  END IF;
@@ -118,7 +123,7 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.bulk_record_assignment_went_live(p_campaign uuid,p_lines uuid[],p_date date)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE line_id uuid; changed integer:=0; prior_guard text;
+DECLARE line_id uuid; changed integer:=0; prior_guard text; prior_bulk text;
 BEGIN
  IF auth.uid() IS NULL OR NOT public.can_access_campaign_header(p_campaign) OR NOT public.has_permission('campaigns.write') THEN
   RAISE EXCEPTION 'You do not have permission to update this campaign';
@@ -129,6 +134,8 @@ BEGIN
   RAISE EXCEPTION 'An assignment does not belong to this campaign';
  END IF;
  prior_guard:=current_setting('app.assignment_live_sync',true);
+ prior_bulk:=current_setting('app.bulk_assignment_live',true);
+ PERFORM set_config('app.bulk_assignment_live','on',true);
  FOR line_id IN SELECT DISTINCT x FROM unnest(p_lines) x ORDER BY x LOOP
   PERFORM pg_advisory_xact_lock(hashtextextended(line_id::text,0));
   IF NOT EXISTS(SELECT 1 FROM assignment_post_schedule WHERE campaign_line_id=line_id AND live_date IS NULL)
@@ -142,6 +149,7 @@ BEGIN
   changed:=changed+1;
  END LOOP;
  PERFORM set_config('app.assignment_live_sync',coalesce(prior_guard,''),true);
+ PERFORM set_config('app.bulk_assignment_live',coalesce(prior_bulk,''),true);
  RETURN changed;
 END $$;
 REVOKE ALL ON FUNCTION public.bulk_record_assignment_went_live(uuid,uuid[],date) FROM PUBLIC;

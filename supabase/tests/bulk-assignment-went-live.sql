@@ -39,6 +39,10 @@ BEGIN
  IF EXISTS(SELECT 1 FROM assignment_post_schedule WHERE campaign_line_id=l AND id NOT IN(p,q) AND live_date IS DISTINCT FROM '2026-08-10'::date) THEN RAISE EXCEPTION 'Refresh overwrote bulk date'; END IF;
  SELECT jsonb_agg(to_jsonb(s)-ARRAY['live_date','status','metadata','updated_at'] ORDER BY id) INTO after_money FROM assignment_post_schedule s WHERE campaign_line_id=l;
  IF before_money IS DISTINCT FROM after_money THEN RAISE EXCEPTION 'Commercial fields changed'; END IF;
+ PERFORM record_assignment_went_live(c,p,'2026-08-02');
+ IF (SELECT live_date FROM assignment_post_schedule WHERE id=p)<>'2026-08-02' THEN RAISE EXCEPTION 'Individual correction was blocked by bulk date'; END IF;
+ IF (SELECT live_date FROM assignment_post_schedule WHERE id=q)<>'2026-08-06' THEN RAISE EXCEPTION 'Individual correction overwrote publication date'; END IF;
  RAISE NOTICE 'PASS: authorization, scope, future date, deduplication, missing-only, existing and publication preservation, repeat, refresh, unchanged financials';
 END $$;
 ROLLBACK;
+
