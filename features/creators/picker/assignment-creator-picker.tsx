@@ -51,7 +51,7 @@ export function AssignmentCreatorPicker({ value, selectedLabel, disabled, onSele
       </Button>
     </div>
     <CreatorPickerDialog open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }}
-      container="sheet" panelLayout title={value ? "Replace creator" : "Add creator"}
+      container="dialog" panelLayout title={value ? "Replace creator" : "Add creator"}
       description="Search internal, imported, and discovered creators, or paste a profile link. Select one creator for this assignment."
       selectionMode="single" closeOnSingleSelection={false} productionOnly
       confirmLabel={value ? "Replace creator" : "Select creator"}
@@ -59,14 +59,14 @@ export function AssignmentCreatorPicker({ value, selectedLabel, disabled, onSele
       onConfirmPending={pending} isRowDisabled={() => pending}
       onConfirm={(creators) => { if (creators.length === 1 && !pending) run(() => choose(creators[0])); }}
       headerExtra={<>
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-0.5">
-          {(["search", "paste"] as const).map(tab => <button key={tab} type="button" disabled={pending} onClick={() => { setMode(tab); setError(null); }} className={cn("h-8 rounded-md text-xs font-semibold transition-colors", mode === tab ? "bg-white text-[#2563eb] shadow-sm" : "text-[#64748b]")}>{tab === "search" ? "Search" : "Paste links"}</button>)}
+        <div className="cc-tabs">
+          {(["search", "paste"] as const).map(tab => <button key={tab} type="button" aria-pressed={mode === tab} disabled={pending} onClick={() => { setMode(tab); setError(null); }} className={cn("h-8 rounded-md text-xs font-semibold transition-colors", mode === tab ? "bg-white text-[#2563eb] shadow-sm" : "text-[#64748b]")}>{tab === "search" ? "Search" : "Paste links"}</button>)}
         </div>
         {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
         {pending && <p role="status" className="mt-2 text-sm text-muted-foreground">Preparing creator and checking assignment platforms...</p>}
       </>}
       bodyOverride={mode === "paste" ? <ShortlistPasteLinksPanel value={raw} onChange={setRaw} disabled={pending} /> : undefined}
-      footer={mode === "paste" ? <Button type="button" className="min-h-11 flex-1" disabled={pending || !raw.trim()} onClick={() => run(async () => {
+      footer={mode === "paste" ? <Button type="button" className="cc-add" disabled={pending || !raw.trim()} onClick={() => run(async () => {
         const parsed = parseProfileInputList(raw);
         if (parsed.parsed.length !== 1 || parsed.invalid.length) throw new Error("Paste exactly one creator profile link for this assignment.");
         const result = await addCreatorByProfileUrlAction(parsed.parsed[0].normalized_profile_url);
