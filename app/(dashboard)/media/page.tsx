@@ -1,51 +1,28 @@
-import {loadVatLedger} from "@/features/finance/vat/ledger-query";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { HomePage } from "@/features/home/components/home-page";
+import { DashboardShellUserSlot } from "@/components/layout/dashboard-shell-user-slot";
+import { CampaignSerialNavigation } from "@/features/campaigns/components/campaign-serial-navigation";
+import { loadVatLedger } from "@/features/finance/vat/ledger-query";
 import { getHomeDashboardSnapshot } from "@/features/home/queries";
-
+import { HomeOverview } from "@/features/home/v2/HomeOverview";
 
 export default async function DashboardPage() {
-  const vat=await loadVatLedger().catch(()=>null);
-  let snapshot = null;
-  let executive = null;
-  let bannerError: string | null = null;
-
-  try {
-    const settled = await Promise.allSettled([
-      getHomeDashboardSnapshot(),
-
-    ]);
-    if (settled[0].status === "fulfilled") {
-      snapshot = settled[0].value;
-    } else {
-      bannerError =
-        settled[0].reason instanceof Error
-          ? settled[0].reason.message
-          : "Failed to load your dashboard summary.";
-    }
-
-  } catch (error) {
-    bannerError =
-      error instanceof Error ? error.message : "Failed to load your dashboard summary.";
-  }
-
+  const [summary, vat] = await Promise.allSettled([
+    getHomeDashboardSnapshot(),
+    loadVatLedger(),
+  ]);
   return (
-    <DashboardShell
-      title="Dashboard"
-      description="Influencer marketing operations at a glance."
-      platformV6
-      hidePageHeader
-      immersiveLayout
-      containedMain
-      mainClassName="flex min-h-0 flex-1 flex-col overflow-hidden p-0 md:p-0"
-    >
-      {snapshot ? (
-        <HomePage snapshot={snapshot} executive={executive} vat={vat} />
-      ) : bannerError ? (
-        <div className="m-5 rounded-[10px] border border-destructive/30 bg-destructive/10 px-4 py-3 text-[11px] text-destructive">
-          {bannerError}
-        </div>
-      ) : null}
+    <DashboardShell title="Home" description="Influencer marketing operations at a glance."
+      platformV6 hidePageHeader immersiveLayout containedMain
+      mainClassName="flex min-h-0 flex-1 flex-col overflow-hidden p-0 md:p-0">
+      <HomeOverview
+        snapshot={summary.status === "fulfilled" ? summary.value : null}
+        status={summary.status === "fulfilled" ? "ok" : "error"}
+        vat={vat.status === "fulfilled" ? vat.value : null}
+        vatStatus={vat.status === "fulfilled" ? "ok" : "error"}
+        loadedAt={new Date().toISOString()}
+        serialNavigation={<CampaignSerialNavigation />}
+        accountNavigation={<DashboardShellUserSlot compact />}
+      />
     </DashboardShell>
   );
 }

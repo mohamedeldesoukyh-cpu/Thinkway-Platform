@@ -105,6 +105,9 @@ jobs:
       - name: Shared publication metrics and platform totals
         run: npx tsx --test lib/performance/shared-publication-metrics.test.ts lib/performance/campaign-performance-aggregates.test.ts lib/performance/report/reported-metrics.test.ts lib/performance/report/performance-report-v2-parts.test.ts
 
+      - name: Home redesign and financial presentation
+        run: npx tsx --test features/home/v2/home-data.test.tsx features/home/finance-summary.test.ts features/finance/vat/ledger-model.test.ts lib/analytics/queries/pipeline-revenue.test.ts lib/analytics/queries/reporting-financials.test.ts
+
       - name: Build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
