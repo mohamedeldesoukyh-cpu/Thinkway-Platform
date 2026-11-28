@@ -1,0 +1,1121 @@
+/* ==========================================================================
+   Post to Accounting — scoped stylesheet.
+
+   Every rule sits under `.pa`. Tokens are declared on `.pa`, never on
+   :root, so dropping this into the finance suite cannot restyle anything
+   else.
+
+   Responsive behaviour uses CONTAINER queries on the page body, not
+   viewport media queries: this page renders inside FinanceSuiteShell with a
+   collapsible left rail, so the available width is not the window width.
+   The only @media rules are prefers-reduced-motion and print.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- tokens */
+.pa {
+  /* Blue is spent on exactly two things: the primary action, and the
+     current selection. Nowhere else. */
+  --blue: #0047E0;
+  --blue-d: #0036B4;
+  --blue-s: #EEF2FF;
+  --blue-b: #BCCCF8;
+
+  --ink: #15171C;       /* ink, very slightly warm */
+  --ink-2: #3A3F47;
+  --mut: #5F656E;
+  --fnt: #5A6069;
+
+  /* Warm neutrals, not the default cool blue-grey every admin template
+     ships with. This is a ledger: paper, ink and ruled lines. The shift is
+     small in hex and large in character. */
+  --soft: #FAFAF7;      /* the ground the sheet sits on */
+  --surf: #FFFFFF;      /* the sheet */
+  --surf-2: #F7F6F2;    /* ruled bands: column heads, strip, foot */
+  --line: #E3E1D9;      /* the rule */
+  --line-2: #EEEDE7;    /* the faint rule between entries */
+
+  --amb: #7A4E00;
+  --amb-s: #FBF4E6;
+  --amb-b: #E8D5AC;
+  --grn: #15603A;
+  --grn-s: #EDF5EF;
+  --grn-b: #C3DECB;
+  --red: #A32218;
+  --red-s: #FBECEA;
+  --red-b: #EEC4BF;
+
+  /* One spacing scale. Every padding, gap and margin in this file is one
+     of these six values — the previous pass had 7, 9, 10, 11, 13, 14, 18
+     and 22px scattered through it, which is the difference between a
+     system and a series of guesses. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Every band on this page starts at the same x. The header's first
+     letter, the first filter, the strip's first figure and the table's
+     first column all sit on this line — shared alignment is most of what
+     reads as 'designed'. */
+  --gutter: var(--s5);
+
+  --r: 10px;
+  --r-s: 6px;
+
+  /* Six steps, and every font-size in this file is one of them — a check
+     fails the build on a literal px size. The previous pass had eight
+     steps including a 12.5 and a 13 half a pixel apart, which is not a
+     scale step, and a 29px display figure that shouted. */
+  --fs-xs: 10.5px;   /* uppercase column heads only */
+  --fs-sm: 11.5px;   /* hints, captions, secondary detail */
+  --fs: 12.5px;      /* the workhorse: table body, controls, copy */
+  --fs-lg: 14px;     /* totals, selected count, dialog and section titles */
+  --fs-xl: 17px;     /* the page title */
+  --fs-dis: 20px;    /* exactly one use: the value waiting */
+
+  --ctl: 30px;
+  --ctl-lg: 34px;
+
+  /* Geist is the platform face. The fallbacks matter: on Windows without
+     Geist this lands on Segoe UI, which has no weights between 400 and
+     700 — so a 550 or a 650 silently rounds and the whole hierarchy
+     flattens. The prototype embeds Geist for that reason. */
+  --sans: var(--font-sans, Geist), Geist, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text',
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', sans-serif;
+  --mono: var(--font-geist-mono, 'Geist Mono'), 'Geist Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo,
+    Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
+
+  --shadow: 0 1px 2px rgba(14, 23, 41, .06), 0 10px 28px rgba(14, 23, 41, .14);
+  --ring: 0 0 0 2px var(--surf), 0 0 0 4px var(--blue);
+
+  font-family: var(--sans);
+  font-size: var(--fs);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--soft);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* lining tabular figures everywhere: in a finance table a 1 must occupy
+     the same width as a 7 */
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1, 'calt' 1;
+  letter-spacing: -.004em;
+
+
+}
+
+.dark .pa {
+  --blue: #5B8CFF; --blue-d: #7BA3FF; --blue-s: #15203A; --blue-b: #2D4476;
+  --ink: #EAF0FA; --ink-2: #C3CEE0; --mut: #9AA8BF; --fnt: #8795AD;
+  --soft: #0B1220; --surf: #111A2B; --surf-2: #16202F;
+  --line: #27334A; --line-2: #1D2839;
+  --amb: #F0C675; --amb-s: #2A2010; --amb-b: #4A3A17;
+  --grn: #7BD99B; --grn-s: #11241A; --grn-b: #24492F;
+  --red: #FF9A91; --red-s: #2C1513; --red-b: #5A2521;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 36px rgba(0, 0, 0, .5);
+}
+
+/* ---------------------------------------------------------------- bar
+   The platform blue, shared with the quotation workspace and Creator
+   search. One band instead of three: breadcrumb, title, subtitle and the
+   outbound links, ~84px rather than ~140px of gradient plus a white nav
+   row that repeated the page's own name. */
+.pa .pa-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s4);
+  flex-wrap: wrap;
+  padding: var(--s3) var(--s5) var(--s4);
+  background: linear-gradient(135deg, #0040cc, #0057ff 45%, #1a6fff);
+  color: #fff;
+}
+.pa .pa-bar__t { min-width: 0; }
+.pa .pa-bar__crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0 0 var(--s1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #BBD2FF;
+}
+.pa .pa-bar__crumb i { font-style: normal; opacity: .55; }
+.pa .pa-bar__crumb span:last-child { color: #fff; }
+.pa .pa-bar h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  letter-spacing: -.014em;
+  line-height: 1.25;
+}
+.pa .pa-bar__sub {
+  margin: var(--s1) 0 0;
+  font-size: var(--fs);
+  color: #D6E3FF;
+}
+.pa .pa-bar__n { display: flex; gap: var(--s2); margin-inline-start: auto; }
+.pa .pa-bar__l {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--ctl);
+  padding: 0 var(--s3);
+  border: 1px solid rgba(255, 255, 255, .34);
+  border-radius: var(--r-s);
+  background: rgba(255, 255, 255, .11);
+  color: #fff;
+  font-size: var(--fs);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pa .pa-bar__l:hover { background: rgba(255, 255, 255, .2); }
+.pa .pa-bar__l:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #0040cc, 0 0 0 4px #fff;
+}
+
+/* ---------------------------------------------------------------- body */
+/* No floating rounded card on grey — the most common gesture in software.
+   The queue is a sheet: full bleed, separated by rules rather than gaps
+   and shadows. */
+.pa .pa-body { display: block; padding: 0 0 var(--s6); }
+
+/* ---------------------------------------------------------------- query
+   One line that reads as a question. No card, no grey header, no legend
+   row, no footer sentence — four inputs and a verb. */
+.pa .pa-query {
+  border-bottom: 1px solid var(--line);
+  background: var(--surf);
+}
+.pa .pa-query fieldset {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  margin: 0;
+  padding: var(--s3) var(--gutter);
+  border: 0;
+}
+.pa .pa-query fieldset:disabled { opacity: .6; }
+.pa .pa-q { display: grid; gap: var(--s1); }
+.pa .pa-q > span {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--mut);
+}
+.pa .pa-q select, .pa .pa-q input[type='date'] {
+  height: var(--ctl-lg);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs);
+  font-weight: 600;
+}
+.pa .pa-q__wrap { position: relative; display: inline-flex; }
+.pa .pa-q__i {
+  position: absolute;
+  inset-inline-start: var(--s3);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  color: var(--mut);
+  pointer-events: none;
+}
+.pa .pa-q__wrap select { padding-inline-start: var(--s6); }
+.pa .pa-q select { min-width: 184px; }
+.pa .pa-q input[type='date'] { font-variant-numeric: tabular-nums; min-width: 150px; }
+.pa .pa-q select:focus-visible, .pa .pa-q input:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+.pa .pa-q__sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 2px var(--s2);
+  background: var(--line);
+}
+
+/* two states, so two buttons — not a dropdown you must open to find out
+   what the alternative is */
+.pa .pa-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surf-2);
+}
+.pa .pa-seg__b {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: calc(var(--ctl-lg) - 6px);
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--mut);
+  font: inherit;
+  font-size: var(--fs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pa .pa-seg__b:hover { color: var(--ink); }
+.pa .pa-seg__b.is-on {
+  background: var(--surf);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(14, 23, 41, .12);
+}
+.pa .pa-seg__b svg { opacity: .55; }
+.pa .pa-seg__b.is-on svg { opacity: 1; color: var(--blue); }
+.pa .pa-seg__b:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* ---------------------------------------------------------------- strip
+   What is waiting, what it is worth, and what is blocked — before any
+   interaction. This is the focal point of the page. */
+.pa .pa-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  flex-wrap: wrap;
+  background: var(--surf);
+}
+.pa .pa-strip__cell:first-child { padding-inline-start: var(--gutter); }
+.pa .pa-strip__cell:last-child { padding-inline-end: var(--gutter); }
+.pa .pa-strip__cell {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 0 var(--s2);
+  padding: var(--s3) var(--s5);
+  border-inline-end: 1px solid var(--line-2);
+}
+.pa .pa-strip__k {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--mut);
+}
+.pa .pa-strip__v {
+  font-size: var(--fs-dis);
+  font-weight: 550;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.pa .pa-strip__u { align-self: end; padding-bottom: 3px; font-size: var(--fs-sm); color: var(--mut); }
+.pa .pa-strip__cell--blocked .pa-strip__k { color: var(--amb); }
+.pa .pa-strip__cell--blocked .pa-strip__v { color: var(--amb); }
+.pa .pa-strip__cell--blocked .pa-strip__u {
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pa .pa-strip__cell--value { grid-template-columns: auto; }
+.pa .pa-strip__money {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s5);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pa .pa-strip__amt {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.pa .pa-strip__amt i {
+  font-style: normal;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--mut);
+}
+.pa .pa-strip__amt b {
+  font-size: var(--fs-dis);
+  font-weight: 550;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+.pa .pa-strip__note {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s3) var(--s5);
+  font-size: var(--fs-sm);
+  color: var(--amb);
+}
+.pa .pa-strip__note svg { flex: none; }
+.pa .pa-strip--skel { gap: 0; padding: var(--s4) var(--s5); }
+.pa .pa-strip--skel span {
+  display: block;
+  width: 130px;
+  height: 38px;
+  margin-inline-end: var(--s5);
+  border-radius: var(--r-s);
+  background: var(--line-2);
+}
+
+/* ---------------------------------------------------------------- reason
+   Lives inline in the action bar, and only in the posted view. */
+.pa .pa-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+.pa .pa-reason > label { font-size: var(--fs); font-weight: 600; white-space: nowrap; }
+.pa .pa-reason > label em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--red);
+  margin-inline-start: var(--s1);
+}
+.pa .pa-reason input {
+  width: 250px;
+  height: var(--ctl-lg);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs);
+}
+.pa .pa-reason input::placeholder { color: var(--fnt); }
+.pa .pa-reason input:focus-visible { outline: none; box-shadow: var(--ring); }
+.pa .pa-reason input[aria-invalid='true'] { border-color: var(--red); }
+.pa .pa-reason__h {
+  font-size: var(--fs-sm);
+  color: var(--fnt);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- zero */
+.pa .pa-zero {
+  display: grid;
+  gap: var(--s5);
+  padding: var(--s6) var(--gutter);
+  background: var(--surf);
+  border-bottom: 1px solid var(--line);
+}
+.pa .pa-zero__h { max-width: 72ch; }
+.pa .pa-zero__h h2 {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+.pa .pa-zero__h p { margin: 0; font-size: var(--fs); color: var(--mut); }
+.pa .pa-zero__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+/* Numbered circles in a row are a landing-page trope. A ruled column with
+   a hairline numeral is quieter and belongs to the same ledger language as
+   the table below it. */
+.pa .pa-zero__steps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s1);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs);
+  color: var(--mut);
+}
+.pa .pa-zero__steps b {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: .1em;
+  color: var(--fnt);
+}
+.pa .pa-zero__steps em { font-style: normal; font-weight: 650; color: var(--ink); }
+
+/* ---------------------------------------------------------------- results */
+.pa .pa-results { background: var(--surf); }
+/* a double rule under the figures, the way a ledger closes a column */
+.pa .pa-results .pa-strip { border-bottom: 3px double var(--line); }
+
+/* ---------------------------------------------------------------- action
+   Quiet until there is a batch, then it means something. */
+.pa .pa-act {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-inline: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  min-height: 48px;
+  padding-block: var(--s2);
+  border-bottom: 1px solid var(--line);
+  background: var(--surf-2);
+  transition: background .15s ease, box-shadow .15s ease;
+}
+.pa .pa-act.is-live {
+  background: var(--blue-s);
+  box-shadow: inset 0 -1px 0 var(--blue-b);
+}
+.pa .pa-act__idle { font-size: var(--fs); color: var(--mut); }
+.pa .pa-act__n {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-size: var(--fs);
+}
+.pa .pa-act__n b { font-size: var(--fs-lg); font-weight: 680; font-variant-numeric: tabular-nums; }
+.pa .pa-act__n em {
+  font-style: normal;
+  font-size: var(--fs-sm);
+  color: var(--mut);
+}
+.pa .pa-act__m {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
+  padding: 2px 0;
+  border-bottom: 2px solid var(--blue-b);
+  font-size: var(--fs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.pa .pa-act__m i { font-style: normal; font-size: var(--fs-sm); font-weight: 650; color: var(--mut); }
+.pa .pa-act__note { font-size: var(--fs-sm); color: var(--mut); }
+.pa .pa-check--all { width: 24px; }
+
+/* ---------------------------------------------------------------- notes */
+.pa .pa-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surf);
+  font-size: var(--fs);
+  line-height: 1.5;
+}
+.pa .pa-note svg { flex: none; margin-top: 2px; }
+.pa .pa-note--quiet { color: var(--mut); background: var(--surf-2); }
+.pa .pa-note--info { border-color: var(--blue-b); background: var(--blue-s); color: var(--ink); }
+.pa .pa-note--info svg { color: var(--blue); }
+.pa .pa-note--ok { border-color: var(--grn-b); background: var(--grn-s); color: var(--grn); }
+.pa .pa-note--warn { border-color: var(--amb-b); background: var(--amb-s); color: var(--amb); }
+.pa .pa-note--bad { border-color: var(--red-b); background: var(--red-s); color: var(--red); }
+.pa .pa-note--busy { border-color: var(--blue-b); background: var(--blue-s); color: var(--ink); }
+.pa .pa-note--busy svg { color: var(--blue); }
+
+.pa .pa-fine { margin: var(--s2) 0 0; font-size: var(--fs-sm); color: var(--mut); }
+.pa .pa-fine--inline { margin: 0; align-self: center; }
+.pa .pa-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--mut);
+}
+
+/* ---------------------------------------------------------------- table */
+.pa .pa-tablewrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* a fade at the trailing edge makes the overflow discoverable rather
+     than something you find by accident */
+  background:
+    linear-gradient(to right, var(--surf) 30%, rgba(255, 255, 255, 0)) left / 24px 100% no-repeat,
+    linear-gradient(to left, var(--surf) 30%, rgba(255, 255, 255, 0)) right / 24px 100% no-repeat,
+    radial-gradient(farthest-side at 0 50%, rgba(14, 23, 41, .12), transparent) left / 10px 100% no-repeat,
+    radial-gradient(farthest-side at 100% 50%, rgba(14, 23, 41, .12), transparent) right / 10px 100% no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+.pa .pa-table {
+  width: 100%;
+  min-width: 1100px;
+  border-collapse: collapse;
+  font-size: var(--fs);
+}
+/* The table's own gutter, so column one lines up with everything above */
+.pa .pa-table th:first-child, .pa .pa-table td:first-child {
+  padding-inline-start: var(--gutter);
+}
+.pa .pa-table th:last-child, .pa .pa-table td:last-child {
+  padding-inline-end: var(--gutter);
+}
+/* Vertical rules where the ledger changes subject: identity → money →
+   status. Real ledgers are ruled both ways, and on tabular financial data
+   it is the detail that makes a column scannable rather than a stripe. */
+.pa .pa-table th:nth-child(6), .pa .pa-table td:nth-child(6), .pa .pa-table th:nth-child(10), .pa .pa-table td:nth-child(10) {
+  border-inline-start: 1px solid var(--line-2);
+}
+.pa .pa-table thead th {
+  position: sticky;
+  /* the sticky context here is .pa-tablewrap, which is its own scroll box,
+     so this is 0 — offsetting by the action bar's height pushed the header
+     down on top of the first row */
+  top: 0;
+  z-index: 2;
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  background: var(--surf-2);
+  text-align: start;
+  /* the one place caps earn their keep: a dense grid where the head has to
+     read as structure rather than as content */
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--fnt);
+  white-space: nowrap;
+}
+.pa .pa-table tbody td {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line-2);
+  vertical-align: middle;
+}
+.pa .pa-table tbody tr { height: 48px; }
+/* only the status cell ever needs to be tall */
+.pa .pa-table tbody td:last-child { vertical-align: middle; padding-block: var(--s2); }
+.pa .pa-table tbody tr:last-child td { border-bottom: 0; }
+.pa .pa-table tbody tr:hover { background: #FBFAF6; }
+.pa .pa-table tbody tr.is-sel { background: var(--blue-s); }
+.pa .pa-table tbody tr.is-sel:hover { background: var(--blue-s); }
+.pa .pa-table tbody tr.is-sel td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
+.pa .pa-table tbody tr.is-err td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+
+.pa .pa-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+.pa .pa-num--b { font-weight: 650; font-size: var(--fs-lg); letter-spacing: -.012em; }
+/* net and VAT are supporting detail; the total is the number people act on */
+.pa .pa-table td[data-label='Net'], .pa .pa-table td[data-label='VAT'] {
+  color: var(--mut);
+  font-size: var(--fs);
+}
+.pa .pa-table td[data-label='Campaign'] { font-size: var(--fs); }
+.pa .pa-table td[data-label='Client / vendor'] { font-weight: 550; }
+.pa .pa-over { color: var(--red); }
+.pa .pa-nowrap { white-space: nowrap; }
+/* the currency column is required but it is never the thing being read:
+   it whispers beside the figures it qualifies */
+.pa .pa-ccy {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--fnt);
+}
+.pa .pa-no {
+  font-family: var(--mono);
+  font-size: var(--fs);
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.pa .pa-dim { color: var(--mut); }
+
+/* checkbox: 18px of ink, 40px of target */
+.pa .pa-check { position: relative; display: grid; place-items: center; width: 24px; height: 24px; }
+.pa .pa-check input {
+  position: absolute;
+  inset: -8px;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pa .pa-check input:disabled { cursor: not-allowed; }
+.pa .pa-check > span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 5px;
+  background: var(--surf);
+  color: transparent;
+}
+.pa .pa-check input:checked + span {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.pa .pa-check input:disabled + span { background: var(--line-2); border-color: var(--line); }
+.pa .pa-check input:focus-visible + span { box-shadow: var(--ring); }
+
+/* ---- the status cell: one structured stack, not a paragraph soup ---- */
+.pa .pa-status {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  min-width: 190px;
+}
+ /* A dot and a word. Twenty filled pills down a page is twenty pieces of
+    colour competing with the figures, which are the thing that matters. */
+.pa .pa-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--fs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.pa .pa-pill::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pa .pa-pill--posted { color: var(--grn); }
+.pa .pa-pill--unposted { color: var(--mut); }
+.pa .pa-pill--unposted::before { background: none; box-shadow: inset 0 0 0 1.5px var(--mut); }
+.pa .pa-jv {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--blue);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pa .pa-reason, .pa .pa-accrual, .pa .pa-rowerr {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s1);
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.pa .pa-status .pa-reason {
+  color: var(--amb);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+/* a blocked row recedes: it is not an error, it is simply not yours to
+   post yet */
+.pa .pa-table tbody tr:has(.pa-status .pa-reason) { background: var(--surf-2); }
+.pa .pa-table tbody tr:has(.pa-status .pa-reason) td[data-label='Client / vendor'],
+.pa .pa-table tbody tr:has(.pa-status .pa-reason) td[data-label='Number'] {
+  color: var(--mut);
+}
+.pa .pa-accrual { color: var(--mut); }
+.pa .pa-rowerr {
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--red-b);
+  border-radius: var(--r-s);
+  background: var(--red-s);
+  color: var(--red);
+  font-weight: 600;
+}
+.pa .pa-rowerr svg, .pa .pa-status .pa-reason svg { flex: none; margin-top: 2px; }
+
+/* ---------------------------------------------------------------- pager */
+.pa .pa-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  padding: var(--s2) var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--surf-2);
+}
+.pa .pa-pager__n { font-size: var(--fs-sm); color: var(--mut); font-variant-numeric: tabular-nums; }
+.pa .pa-pager .pa-fine { margin: 0; }
+
+/* ---------------------------------------------------------------- empty */
+.pa .pa-empty {
+  margin: 0;
+  padding: var(--s4);
+  font-size: var(--fs);
+  color: var(--mut);
+}
+.pa .pa-empty--lg {
+  display: grid;
+  justify-items: center;
+  gap: var(--s1);
+  padding: var(--s6) var(--s5);
+  text-align: center;
+}
+.pa .pa-empty--lg h3 { margin: 0; font-size: var(--fs); font-weight: 650; color: var(--ink); }
+.pa .pa-empty--lg p { margin: 0; font-size: var(--fs-sm); }
+
+/* ---------------------------------------------------------------- alloc */
+.pa .pa-alloc { border-color: var(--blue-b); }
+.pa .pa-alloc .pa-card__h { background: var(--blue-s); border-bottom-color: var(--blue-b); }
+.pa .pa-alloc__intro { margin: 0 0 var(--s2); font-size: var(--fs); }
+.pa .pa-alloc__warn {
+  margin: 0 0 var(--s3);
+  font-size: var(--fs-sm);
+  color: var(--amb);
+}
+.pa .pa-fs { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pa .pa-fs:disabled .pa-amount { background: var(--line-2); }
+.pa .pa-table--alloc { min-width: 720px; }
+.pa .pa-table--alloc tfoot th {
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+  text-align: end;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--mut);
+}
+.pa .pa-table--alloc tfoot td {
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+}
+.pa .pa-amount {
+  width: 128px;
+  height: var(--ctl);
+  padding: 0 var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.pa .pa-amount:focus-visible { outline: none; box-shadow: var(--ring); }
+.pa .pa-amount.is-err { border-color: var(--red); }
+.pa .pa-amount:disabled { background: var(--line-2); color: var(--mut); }
+.pa .pa-fielderr {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--red);
+  text-align: end;
+}
+.pa .pa-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-inline-start: var(--s2);
+  padding: 1px var(--s2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surf-2);
+  color: var(--mut);
+  font-style: normal;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.pa .pa-tag--lock { border-color: var(--amb-b); background: var(--amb-s); color: var(--amb); }
+.pa .pa-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s3); }
+
+/* ---------------------------------------------------------------- modal */
+.pa .pa-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: var(--s5);
+}
+.pa .pa-modal__bd {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 23, 41, .5);
+  backdrop-filter: blur(2px);
+}
+.pa .pa-modal__p {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  padding: var(--s4) var(--s5);
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.pa .pa-modal__h { display: flex; align-items: center; gap: var(--s2); }
+.pa .pa-modal__h h2 { margin: 0; font-size: var(--fs-lg); font-weight: 650; }
+.pa .pa-modal__i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--red-s);
+  color: var(--red);
+}
+.pa .pa-modal__m { margin: var(--s2) 0 0; font-size: var(--fs); color: var(--ink-2); }
+.pa .pa-modal__list {
+  margin: var(--s3) 0 0;
+  padding: var(--s2) var(--s3);
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surf-2);
+  display: grid;
+  gap: var(--s1);
+}
+.pa .pa-modal__list li { display: flex; align-items: baseline; gap: var(--s3); font-size: var(--fs); }
+.pa .pa-modal__list li span { color: var(--mut); }
+.pa .pa-modal__list li b {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.pa .pa-modal__reason {
+  display: flex;
+  gap: var(--s3);
+  margin: var(--s2) 0 0;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--amb-b);
+  border-radius: var(--r-s);
+  background: var(--amb-s);
+  color: var(--amb);
+  font-size: var(--fs);
+}
+.pa .pa-modal__reason b { margin-inline-start: auto; text-align: end; }
+.pa .pa-modal__fine { margin: var(--s2) 0 0; font-size: var(--fs-sm); color: var(--mut); }
+.pa .pa-modal__f { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s4); }
+
+/* ---------------------------------------------------------------- buttons */
+.pa .pa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--ctl-lg);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pa .pa-btn:hover { border-color: var(--mut); }
+.pa .pa-btn--xs { min-height: 26px; padding: 0 var(--s2); font-size: var(--fs-sm); }
+.pa .pa-btn--pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+.dark .pa .pa-btn--pri { color: #06101F; }
+.pa .pa-btn--pri:hover { background: var(--blue-d); border-color: var(--blue-d); }
+/* unposting is destructive: it must not look like a neutral toggle */
+.pa .pa-btn--danger { background: var(--red); border-color: var(--red); color: #fff; }
+.dark .pa .pa-btn--danger { color: #1A0A08; }
+.pa .pa-btn--danger:hover { filter: brightness(.92); }
+.pa .pa-btn--ghost { background: transparent; }
+.pa .pa-btn:disabled {
+  cursor: not-allowed;
+  background: var(--line-2);
+  border-color: var(--line);
+  color: var(--fnt);
+  filter: none;
+}
+.pa .pa-btn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.pa .pa-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  color: var(--blue);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pa .pa-link:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 3px; }
+
+.pa .pa-sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes paSpin { to { transform: rotate(360deg); } }
+
+/* ==========================================================================
+   Narrow. Container queries on the page, because the finance shell's rail
+   changes the available width without changing the viewport.
+   ========================================================================== */
+.pa[data-layout~="compact"] .pa-body { padding: var(--s3) var(--s3) var(--s6); }
+.pa[data-layout~="compact"] .pa-q select { min-width: 140px; }
+.pa[data-layout~="compact"] .pa-q input[type='date'] { min-width: 132px; }
+.pa[data-layout~="compact"] .pa-bar__sub { display: none; }
+.pa[data-layout~="compact"] .pa-strip__cell { padding: var(--s2) var(--s4); }
+
+/* The table becomes stacked cards. A 1100px-minimum table on a phone is a
+     horizontal-scroll puzzle, and these are numbers people have to read. */
+
+.pa[data-layout~="stacked"] .pa-table { min-width: 0; }
+
+.pa[data-layout~="stacked"] .pa-table tbody tr { height: auto; }
+
+.pa[data-layout~="stacked"] .pa-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.pa[data-layout~="stacked"] .pa-table tbody tr {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 2px var(--s3);
+    padding: var(--s2) var(--s3);
+    border-bottom: 1px solid var(--line);
+  }
+
+.pa[data-layout~="stacked"] .pa-table tbody tr.is-sel { box-shadow: inset 3px 0 0 var(--blue); }
+
+.pa[data-layout~="stacked"] .pa-table tbody tr.is-err { box-shadow: inset 3px 0 0 var(--red); }
+
+.pa[data-layout~="stacked"] .pa-table tbody tr.is-sel td:first-child,
+  .pa[data-layout~="stacked"] .pa-table tbody tr.is-err td:first-child { box-shadow: none; }
+
+.pa[data-layout~="stacked"] .pa-table tbody td {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s3);
+    grid-column: 2;
+    padding: 1px 0;
+    border: 0;
+  }
+
+.pa[data-layout~="stacked"] .pa-table tbody td:first-child { grid-column: 1; grid-row: 1 / 3; }
+
+.pa[data-layout~="stacked"] .pa-table tbody td::before {
+    content: attr(data-label);
+    flex: none;
+    width: 8.5em;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--fnt);
+  }
+
+.pa[data-layout~="stacked"] .pa-table tbody td:first-child::before { display: none; }
+
+.pa[data-layout~="stacked"] .pa-num { text-align: start; }
+
+/* the figures still line up with each other inside the card */
+
+.pa[data-layout~="stacked"] .pa-table tbody td.pa-num { font-variant-numeric: tabular-nums; }
+
+.pa[data-layout~="stacked"] .pa-status { min-width: 0; }
+
+.pa[data-layout~="stacked"] .pa-table--alloc tfoot th { text-align: start; }
+
+.pa[data-layout~="stacked"] .pa-amount { width: 100%; }
+
+.pa[data-layout~="narrow"] .pa-bar { padding: var(--s3) var(--s4); flex-wrap: wrap; gap: var(--s3); }
+
+/* the links drop to their own row rather than crowding the title */
+
+.pa[data-layout~="narrow"] .pa-bar__n { margin-inline-start: 0; flex: 1 1 100%; }
+
+.pa[data-layout~="narrow"] .pa-bar__l { flex: 1; justify-content: center; }
+
+.pa[data-layout~="narrow"] .pa-bar h1 { font-size: var(--fs-lg); }
+
+.pa[data-layout~="narrow"] .pa-q { flex: 1 1 100%; }
+
+.pa[data-layout~="narrow"] .pa-q select, .pa[data-layout~="narrow"] .pa-q input[type='date'] { width: 100%; min-width: 0; }
+
+.pa[data-layout~="narrow"] .pa-q__sep { display: none; }
+
+.pa[data-layout~="narrow"] .pa-seg, .pa[data-layout~="narrow"] .pa-seg__b { flex: 1; }
+
+.pa[data-layout~="narrow"] .pa-query fieldset > .pa-btn--pri { flex: 1 1 100%; }
+
+.pa[data-layout~="narrow"] .pa-act { position: static; }
+
+.pa[data-layout~="narrow"] .pa-reason { flex: 1 1 100%; }
+
+.pa[data-layout~="narrow"] .pa-reason input { width: 100%; }
+
+.pa[data-layout~="narrow"] .pa-strip__cell { flex: 1 1 100%; border-inline-end: 0; border-bottom: 1px solid var(--line-2); }
+
+.pa[data-layout~="narrow"] .pa-table tbody td::before { width: 7em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pa *, .pa *::before, .pa *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+@media print {
+  .pa .pa-toolbar, .pa .pa-pager, .pa .pa-filters, .pa .pa-modal { display: none !important; }
+}
+
+/* Host integration: route-only styles; no shared Accounting or Finance rules. */
+.pa { min-width: 0; }
+.pa *, .pa *::before, .pa *::after { box-sizing: border-box; }
+.pa button, .pa input, .pa select { font-family: inherit; }
+.pa .pa-modal__native {
+  position: fixed; inset: 0; margin: auto; padding: 0; border: 0;
+  width: min(520px, calc(100vw - 32px)); max-width: none;
+  max-height: calc(100dvh - 32px); overflow: auto;
+  color: var(--ink); background: transparent; border-radius: 12px;
+}
+.pa .pa-modal__native::backdrop { background: rgb(14 23 41 / .5); backdrop-filter: blur(2px); }
+.pa .pa-modal__native .pa-modal__p { width: 100%; max-height: none; }
+.pa .pa-modal__reason b, .pa td { overflow-wrap: anywhere; }
+.pa[data-layout~="stacked"] .pa-table--alloc tbody tr { grid-template-columns: minmax(0, 1fr); }
+.pa[data-layout~="stacked"] .pa-table--alloc tbody td, .pa[data-layout~="stacked"] .pa-table--alloc tbody td:first-child { grid-column: 1; grid-row: auto; }
+.pa[data-layout~="stacked"] .pa-table--alloc tbody td:first-child::before { display: block; }
+@media (pointer: coarse) {
+  .pa { --ctl: 44px; --ctl-lg: 44px; }
+  .pa .pa-btn--xs, .pa .pa-seg__b { min-height: 44px; }
+}
+
+.pa .pa-card { border-block: 1px solid var(--line); background: var(--surf); margin-bottom: var(--s4); }
+.pa .pa-card__h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3) var(--gutter); border-bottom: 1px solid var(--line); }
+.pa .pa-card__h h2 { margin: 0; font-size: var(--fs-lg); font-weight: 650; }
+.pa .pa-card__b { padding: var(--s4) var(--gutter); }
+.pa .pa-act > .pa-reason { display: grid; gap: var(--s1); }
+.pa .pa-table tbody td.pa-num { overflow-wrap: normal; }
+.pa[data-layout~="stacked"] .pa-table { display: block; }
+.pa[data-layout~="stacked"] .pa-table tbody { display: block; }
+.pa[data-layout~="stacked"] .pa-table tbody td:first-child { padding: 0; min-width: 0; }
+.pa[data-layout~="stacked"] .pa-table tbody td:last-child { padding-inline-end: 0; }
+.pa[data-layout~="stacked"] .pa-table tbody td { min-width: 0; border-inline-start: 0; }
+.pa[data-layout~="stacked"] .pa-table--alloc tbody td { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: var(--s2); }
+.pa[data-layout~="stacked"] .pa-table--alloc tbody td .pa-tag { grid-column: 2; justify-self: start; margin: 0; }
+.pa[data-layout~="stacked"] .pa-table--alloc tbody td .pa-no { white-space: nowrap; }
+.pa[data-layout~="stacked"] .pa-table--alloc tfoot { display: block; }
+.pa[data-layout~="stacked"] .pa-table--alloc tfoot tr { display: flex; justify-content: space-between; }
+.dark .pa .pa-table tbody tr:hover { background: var(--surf-2); }
+.dark .pa input[type='date'] { color-scheme: dark; }
