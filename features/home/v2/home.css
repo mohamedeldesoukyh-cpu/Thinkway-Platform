@@ -1129,8 +1129,7 @@
 .thinkway-home-v2 .thw-head__serial { background: #0055ff; padding: 8px 16px; }
 .thinkway-home-v2 .thw-mark .login-v2-logo { margin: 0; }
 
-/* Preserve the existing brand artwork on a light backing in dark mode. */
-.dark .thinkway-home-v2 .thw-mark { background: #fff; padding: 4px 8px; border-radius: 10px; }
+/* The shared logo retains its existing light/dark treatment. */
 .thinkway-home-v2 .thw-head__bar { min-height: 64px; height: auto; padding-block: 8px; flex-wrap: wrap; }
 .thinkway-home-v2 .thw-user { max-width: 220px; min-width: 0; }
 .thinkway-home-v2 .thw-user > button { max-width: 100%; min-height: 44px; }
