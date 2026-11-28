@@ -6,6 +6,22 @@ import { requirePermission } from "@/lib/auth/permissions-server";
 import { validPostingDate } from "@/lib/campaigns/planned-posting-date";
 
 const schema = z.object({ campaignId: z.string().uuid(), deliverableId: z.string().uuid(), plannedDate: z.string().nullable() });
+const bulkSchema = z.object({ campaignId: z.string().uuid(), lineIds: z.array(z.string().uuid()).min(1).max(1000), plannedDate: z.string() });
+export async function bulkSetPlannedDate(input: z.infer<typeof bulkSchema>) {
+  const parsed = bulkSchema.safeParse(input);
+  if (!parsed.success || !validPostingDate(parsed.data.plannedDate)) return { ok: false, message: "Enter a valid planned date and choose assignments." };
+  try {
+    const supabase = await createSupabaseServerClient();
+    const auth = await requirePermission(supabase, "campaigns.write");
+    if ("error" in auth) return { ok: false, message: auth.error };
+    const { data, error } = await supabase.rpc("bulk_set_assignment_planned_date", {
+      p_campaign: parsed.data.campaignId, p_lines: [...new Set(parsed.data.lineIds)], p_date: parsed.data.plannedDate,
+    });
+    if (error) return { ok: false, message: error.message };
+    revalidatePath("/campaigns/[id]", "page");
+    return { ok: true, message: `${data ?? 0} empty deliverable dates filled. Existing dates preserved.` };
+  } catch (error) { return { ok: false, message: error instanceof Error ? error.message : "Could not save planned dates." }; }
+}
 export async function savePlannedPostingDate(input: z.infer<typeof schema>) {
   const parsed = schema.safeParse(input);
   if (!parsed.success || (parsed.data.plannedDate !== null && !validPostingDate(parsed.data.plannedDate))) return { ok: false, message: "Enter a valid planned date." };

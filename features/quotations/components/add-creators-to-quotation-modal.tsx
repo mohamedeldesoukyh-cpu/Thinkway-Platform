@@ -8,14 +8,7 @@ import { Loader2Icon, UserPlusIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CreatorPickerDialog } from "@/features/creators/picker/creator-picker-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -25,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { QuotationCreatorPicker } from "@/features/creators/picker/quotation-creator-picker";
 import { QuotationCreatorLinkTab } from "./quotation-creator-link-tab";
 import { readDiscoverySelection } from "@/features/discovery/components/creator-search/discovery-selection-storage";
@@ -80,7 +73,8 @@ export function AddCreatorsToQuotationModal({
 }: Props) {
   const { language } = useQuotationDesignLocale();
   const [pending, startTransition] = useTransition();
-  const [source, setSource] = useState("discovery");
+  const [source, setSource] = useState("shortlist");
+  const [mode, setMode] = useState("search");
   const [linkPending, setLinkPending] = useState(false);
   const [shortlists, setShortlists] = useState<ShortlistOption[]>(initialShortlists ?? []);
   const [campaigns, setCampaigns] = useState<CampaignOption[]>(initialCampaigns ?? []);
@@ -100,6 +94,7 @@ export function AddCreatorsToQuotationModal({
   useEffect(() => {
     if (!open) return;
     setSelectedDiscoveryIds(new Set(discoverySelection.map((c) => c.unified_id)));
+    setMode("search");
     setManualName("");
     setManualPlatform("Instagram");
     setManualTier("Mid");
@@ -181,23 +176,19 @@ export function AddCreatorsToQuotationModal({
     });
   }
 
-  return (
-    <Dialog open={open} onOpenChange={(next) => { if (!pending && !linkPending) onOpenChange(next); }}>
-      <DialogContent dir={language === "ar" ? "rtl" : "ltr"} className="q-creator-import cc-dialog flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-2xl bg-white p-0 sm:max-w-2xl">
-        <DialogHeader className="shrink-0 border-b border-slate-200 px-6 py-5 pe-14">
-          <DialogTitle className="text-base font-bold tracking-tight text-slate-900"><QuotationText>Add creators</QuotationText></DialogTitle>
-          <DialogDescription>
-            Choose a source or paste a profile link to add creators to this quotation.
-          </DialogDescription>
-        </DialogHeader>
-
-        <Tabs defaultValue="sources" className="min-h-0 flex-1 overflow-y-auto bg-slate-50 px-6 py-4">
-          <TabsList className="grid h-10 w-full grid-cols-2 rounded-lg border border-slate-200 bg-slate-100 p-1">
-            <TabsTrigger value="sources" disabled={pending || linkPending}>Sources</TabsTrigger>
-            <TabsTrigger value="link" disabled={pending || linkPending}>Link</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="sources" className="space-y-3 pt-2">
+  return <CreatorPickerDialog
+    open={open} onOpenChange={next => { if (!pending && !linkPending) onOpenChange(next); }}
+    dir={language === "ar" ? "rtl" : "ltr"}
+    title="Add creators" description="Search creators, paste a profile link, or add from an existing shortlist or campaign."
+    panelLayout productionOnly selectionMode="multi" onConfirmPending={pending || linkPending}
+    confirmLabel="Add to quotation" formatConfirmLabel={count => count ? `Add ${count} creator${count === 1 ? "" : "s"} to quotation` : "Add to quotation"}
+    onConfirm={creators => runImport(() => addItemsToQuotation(quotationId, creators.map(creator => buildQuotationSeedFromCreator(creator))))}
+    headerExtra={<div className="cc-tabs">{[
+      { id: "search", label: "Search" }, { id: "link", label: "Paste link" }, { id: "sources", label: "From list or campaign" },
+    ].map(tab => <button key={tab.id} type="button" aria-pressed={mode === tab.id} disabled={pending || linkPending}
+      onClick={() => setMode(tab.id)} className={mode === tab.id ? "text-primary" : "text-muted-foreground"}>{tab.label}</button>)}</div>}
+    bodyOverride={mode === "search" ? undefined : <div className="min-h-0 overflow-y-auto px-6 py-4">
+      {mode === "link" ? <QuotationCreatorLinkTab quotationId={quotationId} onPendingChange={setLinkPending} onAdded={result => { onOpenChange(false); onAdded(result); }} /> : <div className="space-y-3">
             <div className="space-y-2">
               <Label htmlFor="quotation-creator-source">Add creators from</Label>
               <Select value={source} onValueChange={setSource} disabled={pending}>
@@ -424,19 +415,12 @@ export function AddCreatorsToQuotationModal({
               <QuotationText>Add manual row</QuotationText></Button>
           </TabsContent>
             </Tabs>
-          </TabsContent>
-          <TabsContent value="link" className="space-y-3 pt-2">
-            <QuotationCreatorLinkTab quotationId={quotationId} onPendingChange={setLinkPending} onAdded={(result) => { onOpenChange(false); onAdded(result); }} />
-          </TabsContent>
-        </Tabs>
 
-        <DialogFooter className="shrink-0 border-t border-slate-200 bg-white px-6 py-3">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pending || linkPending}>
-            <QuotationText>Close</QuotationText></Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+      </div>}
+    </div>}
+    footer={mode === "search" ? undefined : null}
+  />;
+
 }
 
 export function AddCreatorsToQuotationButton({

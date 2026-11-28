@@ -2,7 +2,8 @@
 
 import { CreatorActivitySelect } from "./creator-activity-select";
 import type { CreatorActivityFilter } from "@/lib/creators/production-filter";
-import { SearchIcon } from "lucide-react";
+import { useRef } from "react";
+import { SearchIcon, XIcon } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -46,6 +47,11 @@ export function CreatorSearchPanel({
   children,
   variant = "default",
 }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const clearButton = search ? <button type="button" aria-label="Clear creator search" title="Clear search"
+    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+    style={{ width: 28, height: 28, display: "grid", placeItems: "center" }}
+    onClick={() => { onSearchChange(""); inputRef.current?.focus(); }}><XIcon className="size-4" aria-hidden /></button> : null;
   if (variant === "panel") {
     return (
       <div
@@ -57,12 +63,15 @@ export function CreatorSearchPanel({
         <div className="relative min-w-0 flex-1">
           <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/80" />
           <input
+            ref={inputRef}
+            style={{ paddingRight: 38 }}
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
             autoFocus={autoFocus}
             className="h-9 w-full rounded-lg border border-[#e2e8f0] bg-white py-0 pr-2.5 pl-[34px] text-[13px] text-[#0f172a] outline-none transition-[border-color,box-shadow] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:shadow-[0_0_0_3px_rgba(37,99,235,0.08)]"
           />
+          {clearButton}
         </div>
         <Select value={platform} onValueChange={onPlatformChange}>
           <SelectTrigger className="h-9 min-w-[128px] rounded-lg border-[#e2e8f0] px-2.5 text-xs text-[#475569] shadow-none focus:border-[#2563eb]">
@@ -87,12 +96,15 @@ export function CreatorSearchPanel({
       <div className="relative flex-1">
         <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
+          ref={inputRef}
+          style={{ paddingRight: 38 }}
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={searchPlaceholder}
           className="pl-9"
           autoFocus={autoFocus}
         />
+        {clearButton}
       </div>
       <Select value={platform} onValueChange={onPlatformChange}>
         <SelectTrigger className="sm:w-44">
