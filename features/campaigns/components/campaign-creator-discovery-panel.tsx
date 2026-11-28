@@ -225,7 +225,7 @@ function CampaignCreatorDiscoverySheets({
           actions={
             <Button size="sm" variant="outline" onClick={() => setBrowserOpen(true)}>
               <RadarIcon className="size-3.5" data-icon="inline-start" />
-              Open browser
+              Add creators
             </Button>
           }
         />
@@ -285,6 +285,11 @@ function CampaignCreatorDiscoverySheets({
           icon={ListIcon}
           title="Campaign Shortlist"
           actions={
+            <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setBrowserOpen(true)}>
+              <RadarIcon className="size-3.5" data-icon="inline-start" />
+              Add creators
+            </Button>
             <Button
               size="sm"
               variant="outline"
@@ -294,13 +299,14 @@ function CampaignCreatorDiscoverySheets({
               <DownloadIcon className="size-3.5" data-icon="inline-start" />
               Export
             </Button>
+            </div>
           }
         />
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-4">
           <div className="space-y-4">
             {shortlist.length === 0 ? (
               <p className="text-[11px] text-muted-foreground">
-                No creators shortlisted yet. Use Creator Browser to add creators.
+                No creators shortlisted yet. Use Add creators to build this campaign shortlist.
               </p>
             ) : (
               shortlist.map((row) =>
