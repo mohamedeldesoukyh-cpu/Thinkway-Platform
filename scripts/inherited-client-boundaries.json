@@ -1495,5 +1495,11 @@
       "features/creators/picker/creator-selection-table.tsx",
       "features/discovery/components/creator-search/creator-search-suite-row.tsx"
     ]
+  },
+  {
+    "file": "features/campaigns/components/assignment-quick-actions.tsx",
+    "parents": [
+      "features/campaigns/components/assignment-hierarchy/assignment-safe-grid.tsx"
+    ]
   }
 ]

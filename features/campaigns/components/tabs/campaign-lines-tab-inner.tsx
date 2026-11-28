@@ -105,6 +105,7 @@ export function CampaignLinesTabInner({
     onComplete: refreshAfterOperationalMutation,
   });
 
+  const [quickActionsContainer, setQuickActionsContainer] = useState<HTMLDivElement | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
   const [editing, setEditing] = useState<CampaignLineWorkspace | null>(null);
@@ -305,6 +306,7 @@ export function CampaignLinesTabInner({
                     </div>
                     <span className="tw-sp" aria-hidden />
                     <div className="thinkway-aurora-tbar-right">
+                      {enableLineSheet && <div ref={setQuickActionsContainer} />}
                       <AssignmentCommercialWorkspaceDialog
                         campaignId={workspace.id}
                         currencyCode={workspace.currency_code}
@@ -342,6 +344,7 @@ export function CampaignLinesTabInner({
                   <AssignmentSafeGrid
                     campaignId={workspace.id}
                     hierarchy={assignmentHierarchy}
+                    quickActionsContainer={quickActionsContainer}
                     campaignPoExceeded={workspace.financials.po_exceeded}
                     onEditLine={openEdit}
                     onOpenInfluencerDetail={(group) => setDetailLineId(group.line.id)}
