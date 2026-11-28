@@ -1125,7 +1125,7 @@
 }
 
 /* The host delegates page scrolling to this root. */
-.thinkway-home-v2 { flex: 1 1 auto; min-height: 0; min-block-size: 0; overflow-y: auto; overflow-x: clip; width: 100%; }
+.thinkway-home-v2 { flex: 1 1 auto; min-height: 0; min-block-size: 0; overflow-y: auto; overflow-x: clip; width: 100%; scroll-padding-block-start: calc(var(--thw-header-height, 180px) + 16px); }
 .thinkway-home-v2 .thw-head__serial { background: #0055ff; padding: 8px 16px; }
 .thinkway-home-v2 .thw-mark .login-v2-logo { margin: 0; }
 

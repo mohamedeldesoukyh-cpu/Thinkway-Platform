@@ -13,7 +13,7 @@ import Link from "next/link";
    navigation keeps its own component via the `serialNavigation` slot — it
    is reused, not replaced by a decorative search box.
    ========================================================================== */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { dateLabel, loadedAtLabel } from '../format';
 import { Menu } from './icons';
 import { ThinkwayLogo } from '@/components/brand/thinkway-logo';
@@ -43,8 +43,24 @@ export function HomeHeader({
   sections: Array<{ href: string; label: string; count?: number }>;
 }) {
   const [navOpen, setNavOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    const root = header?.closest<HTMLElement>('.thinkway-home-v2');
+    if (!header || !root) return;
+    const update = () => root.style.setProperty('--thw-header-height', `${header.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <header className="thw-head">
+    <header className="thw-head" ref={headerRef} onKeyDown={e => {
+      if (e.key === 'Escape' && navOpen) {
+        setNavOpen(false);
+        headerRef.current?.querySelector<HTMLButtonElement>('.thw-navtoggle')?.focus();
+      }
+    }}>
       {serialNavigation && (
         <div className="thw-head__serial">{serialNavigation}</div>)}
 
