@@ -43,7 +43,7 @@ export function HomeHeader({
   sections: Array<{ href: string; label: string; count?: number }>;
 }) {
   const [navOpen, setNavOpen] = useState(false);
-return (
+  return (
     <header className="thw-head">
       {serialNavigation && (
         <div className="thw-head__serial">{serialNavigation}</div>)}

@@ -6,10 +6,8 @@
    home-dashboard.css and the shared masthead primitives also drive the
    executive dashboard, and this redesign must not reach them.
 
-   Responsive behaviour uses CONTAINER queries on the page root, because
-   Home renders inside the app shell whose rail changes the available width
-   without changing the viewport. The only @media rules are
-   prefers-reduced-motion and print.
+   Responsive behaviour uses viewport media queries supported by the existing
+   CSS minifier. The Media shell uses an overlay navigation rail.
    ========================================================================== */
 
 .thinkway-home-v2 {
@@ -157,18 +155,6 @@
   font-weight: 650;
   letter-spacing: -.015em;
 }
-.thinkway-home-v2 .thw-mark__g {
-  display: grid;
-  place-items: center;
-  inline-size: 26px;
-  block-size: 26px;
-  border-radius: 7px;
-  background: var(--brand);
-  color: #fff;
-  font-size: var(--fs-3);
-  font-weight: 700;
-}
-.thinkway-home-v2 .thw-mark__w { font-size: var(--fs-4); }
 
 .thinkway-home-v2 .thw-navtoggle { display: none; }
 .thinkway-home-v2 .thw-nav { display: flex; gap: var(--s1); }
@@ -192,76 +178,7 @@
   font-weight: 650;
 }
 
-.thinkway-home-v2 .thw-iconbtn {
-  display: grid;
-  place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-}
-.thinkway-home-v2 .thw-iconbtn:hover { color: var(--text); border-color: var(--faint); }
-
 .thinkway-home-v2 .thw-user { position: relative; }
-.thinkway-home-v2 .thw-user__b {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  min-block-size: 34px;
-  padding-inline: var(--s2) var(--s2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-2);
-  font-weight: 600;
-  cursor: pointer;
-}
-.thinkway-home-v2 .thw-user__av {
-  display: grid;
-  place-items: center;
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: 50%;
-  background: var(--brand-tint);
-  color: var(--brand);
-  font-size: var(--fs-1);
-  font-weight: 700;
-}
-.thinkway-home-v2 .thw-menu {
-  position: absolute;
-  inset-block-start: calc(100% + 6px);
-  inset-inline-end: 0;
-  z-index: 50;
-  inline-size: 220px;
-  padding: var(--s2);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
-}
-.thinkway-home-v2 .thw-menu__h {
-  display: grid;
-  gap: 2px;
-  margin: 0 0 var(--s2);
-  padding: var(--s2);
-  border-block-end: 1px solid var(--line-soft);
-  font-size: var(--fs-2);
-}
-.thinkway-home-v2 .thw-menu__h span { color: var(--muted); }
-.thinkway-home-v2 .thw-menu__i {
-  display: block;
-  padding: var(--s2);
-  border-radius: var(--r-ctl);
-  color: var(--text-2);
-  font-size: var(--fs-3);
-  text-decoration: none;
-}
-.thinkway-home-v2 .thw-menu__i:hover { background: var(--raised); color: var(--text); }
 
 /* ---- scope line ---- */
 .thinkway-home-v2 .thw-scope {
@@ -1103,7 +1020,7 @@
 }
 
 /* ==========================================================================
-   Responsive — container queries on the page root
+   Responsive — viewport breakpoints
    ========================================================================== */
 @media (max-width: 1280px) {
   .thinkway-home-v2 .thw-main, .thinkway-home-v2 .thw-head { --gutter: var(--s5); }
@@ -1155,7 +1072,6 @@
   .thinkway-home-v2 .thw-nav.is-open { display: flex; }
   .thinkway-home-v2 .thw-nav__l { min-block-size: 44px; }
   .thinkway-home-v2 .thw-head__bar { position: relative; }
-  .thinkway-home-v2 .thw-user__n { display: none; }
 
   .thinkway-home-v2 .thw-balances { grid-template-columns: minmax(0, 1fr); }
   .thinkway-home-v2 .thw-strip__g { grid-template-columns: minmax(0, 1fr); }
@@ -1183,7 +1099,6 @@
   .thinkway-home-v2 .thw-main, .thinkway-home-v2 .thw-head { --fs-6: 23px; --fs-7: 27px; --gutter: var(--s3); }
   .thinkway-home-v2 .thw-main { gap: var(--s4); }
   .thinkway-home-v2 .thw-focus__h { max-inline-size: none; }
-  .thinkway-home-v2 .thw-mark__w { display: none; }
   .thinkway-home-v2 .thw-scope { gap: var(--s2); font-size: var(--fs-1); }
   .thinkway-home-v2 .thw-row__v { justify-items: start; text-align: start; }
   .thinkway-home-v2 .thw-row {
@@ -1213,3 +1128,16 @@
 .thinkway-home-v2 { flex: 1 1 auto; min-height: 0; min-block-size: 0; overflow-y: auto; overflow-x: clip; width: 100%; }
 .thinkway-home-v2 .thw-head__serial { background: #0055ff; padding: 8px 16px; }
 .thinkway-home-v2 .thw-mark .login-v2-logo { margin: 0; }
+
+/* Preserve the existing brand artwork on a light backing in dark mode. */
+.dark .thinkway-home-v2 .thw-mark { background: #fff; padding: 4px 8px; border-radius: 10px; }
+.thinkway-home-v2 .thw-head__bar { min-height: 64px; height: auto; padding-block: 8px; flex-wrap: wrap; }
+.thinkway-home-v2 .thw-user { max-width: 220px; min-width: 0; }
+.thinkway-home-v2 .thw-user > button { max-width: 100%; min-height: 44px; }
+@media (max-width: 760px) {
+  .thinkway-home-v2 .thw-head__bar { gap: 8px; }
+  .thinkway-home-v2 .thw-mark { margin-inline-end: auto; }
+  .thinkway-home-v2 .thw-head__bar > .thw-sp { display: none; }
+  .thinkway-home-v2 .thw-nav { inset-block-start: 100%; }
+  .thinkway-home-v2 .thw-navtoggle { min-block-size: 44px; }
+}
