@@ -32,7 +32,8 @@ test("all six currencies preserve identity and reciprocal cross-currency convers
       const rows = [{ ...draft, costCurrency: from, fxRateToEgp: source, cost: 100, revenue: 200 }];
       const total = computeQuotationDisplayTotals(rows, to, target);
       assert.equal(total.revenue, Math.round((200 * forward + Number.EPSILON) * 100) / 100);
-      assert.equal(total.af, Math.round((20 * forward + Number.EPSILON) * 100) / 100);
+      // The displayed fee is 10% of the displayed client price, rounded in that currency.
+      assert.equal(total.af, Math.round((total.revenue * 0.1 + Number.EPSILON) * 100) / 100);
     }
   }
 });

@@ -9,6 +9,21 @@ import { rollupDeliverableCommercials } from "./quotation-deliverable-rollup";
 
 const system = { from: "AED", to: "EGP", sourceRateToEgp: 14.88, targetRateToEgp: 1 };
 
+test("54,000 EGP with 10% fee stays 59,400 after AED rollup and display conversion", () => {
+  const override = makeCreatorFx("AED", "EGP", 15.5, 1);
+  const revenue = unitClientPriceFromDisplay(54000, 1, { ...system, override });
+  const rolled = rollupDeliverableCommercials([{ quantity: 1, cost: 20000, cost_currency: "AED", commercial_input_mode: "cost_revenue", revenue, af_pct: 10 } as QuotationDeliverable], { lineCurrency: "AED", fxRateToEgp: 14.88 });
+  assert.ok(rolled);
+  assert.equal(rolled.afPct, 10);
+  const draft: QuotationRowDraft = { id: "rounding", mode: "cost_revenue", cost: 20000, revenue: rolled.revenue, costCurrency: "AED", fxRateToEgp: 14.88, gpPct: 0, gpValue: 0, afPct: rolled.afPct, revenueFxOverride: override };
+  const totals = computeQuotationDisplayTotals([draft], "EGP", 1);
+  assert.equal(totals.revenue, 54000);
+  assert.equal(totals.af, 5400);
+  assert.equal(totals.clientCost, 59400);
+  assert.equal(totals.margin, -238200);
+  assert.equal(computeQuotationRowComputed(draft).afValueEgp, 5400);
+});
+
 test("display entry preserves the entered price across repeats and adds agency fees once", () => {
   const revenue = unitClientPriceFromDisplay(554000, 3, system);
   assert.equal(creatorFxAmount(revenue / 3, system), 554000);

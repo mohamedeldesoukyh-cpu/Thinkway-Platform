@@ -119,7 +119,7 @@ export function computeQuotationRowComputed(draft: QuotationRowDraft): Quotation
   const conversion = { from: draft.costCurrency, to: "EGP", sourceRateToEgp: rate, targetRateToEgp: 1 };
   const costEgp = creatorFxAmount(r.cost, { ...conversion, override: draft.costFxOverride });
   const revenueEgp = creatorFxAmount(revenue, { ...conversion, override: draft.revenueFxOverride });
-  const afValueEgp = creatorFxAmount(af.afValue, { ...conversion, override: draft.revenueFxOverride });
+  const afValueEgp = computeAgencyFee({ revenue: revenueEgp, afPct: af.afPct }).afValue;
   const agencyMarginEgp = roundMoney(revenueEgp - costEgp + afValueEgp);
   return {
     costEgp,
@@ -174,8 +174,9 @@ export function computeQuotationDisplayTotals(drafts: QuotationRowDraft[], curre
     const row = computeQuotationRowComputed(draft);
     const conversion = { from: draft.costCurrency, to: currency, sourceRateToEgp: draft.fxRateToEgp, targetRateToEgp: rateToEgp, directRates };
     sum.cost += creatorFxAmount(draft.cost, { ...conversion, override: draft.costFxOverride });
-    sum.revenue += creatorFxAmount(row.revenue, { ...conversion, override: draft.revenueFxOverride });
-    sum.af += creatorFxAmount(row.afValue, { ...conversion, override: draft.revenueFxOverride });
+    const displayRevenue = creatorFxAmount(row.revenue, { ...conversion, override: draft.revenueFxOverride });
+    sum.revenue += displayRevenue;
+    sum.af += computeAgencyFee({ revenue: displayRevenue, afPct: row.afPct }).afValue;
     return sum;
   }, { cost: 0, revenue: 0, af: 0 });
   const cost = roundMoney(totals.cost), revenue = roundMoney(totals.revenue), af = roundMoney(totals.af);

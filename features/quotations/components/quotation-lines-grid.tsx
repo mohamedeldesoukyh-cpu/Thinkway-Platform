@@ -491,12 +491,12 @@ function QuotationPackLineRow({
         {!otherService && <section className="qx-panel"><div className="qx-panel__h"><h4>Service description</h4></div><div className="qx-panel__b"><textarea className="ta" aria-label="Package description" value={lineFields.serviceDescription} readOnly={!canManage} onChange={event => updateServiceDescription(event.target.value)} /><p className="q-help">Describe this package. The service chips remain available on the line.</p></div></section>}
         <section className="qx-panel qx-panel--int" data-editor-section="cost"><div className="qx-panel__h"><h4>Cost &amp; pricing</h4><span className="sp" /><span className="q-help">Internal — never shown to the client</span></div><div className="qx-panel__b">
           {renderCostDetails(false, true)}
-          <div className="qx-qty"><span className="qx-qty__l">Client cost before agency fees</span><b>{rowCurrency} {F(projected.revenue)}</b></div>
-          <div className="qx-qty"><span className="qx-qty__l">Agency fees (AF)</span><b>{rowCurrency} {F(projected.af)}</b></div>
-          <div className="qx-qty"><span className="qx-qty__l">GP amount</span><b>{rowCurrency} {F(projected.margin)}</b></div>
-          <div className="qx-qty"><span className="qx-qty__l">GP %</span><b>{projected.marginPct.toFixed(1)}%</b></div>
-          <div className="qx-qty"><span className="qx-qty__l" title="Gross profit divided by base cost">Markup / cost margin %</span><b>{projected.cost > 0 ? `${(projected.margin / projected.cost * 100).toFixed(1)}%` : "—"}</b></div>
-          <div className="qx-qty"><span className="qx-qty__l"><b>Client total incl. fees</b></span><b>{rowCurrency} {F(projected.clientCost)}</b></div>
+          <div className="qx-qty"><span className="qx-qty__l" style={{ fontWeight: 400 }}>Client cost before agency fees</span><span style={{ fontWeight: 400 }}>{rowCurrency} {F(projected.revenue)}</span></div>
+          <div className="qx-qty"><span className="qx-qty__l" style={{ fontWeight: 400 }}>Agency fees (AF)</span><span style={{ fontWeight: 400 }}>{rowCurrency} {F(projected.af)}</span></div>
+          <div className="qx-qty" style={{ borderTop: "2px solid #94a3b8" }}><span className="qx-qty__l"><b>Client total incl. fees</b></span><b>{rowCurrency} {F(projected.clientCost)}</b></div>
+          <div className="qx-qty"><span className="qx-qty__l" style={{ fontSize: 11, fontWeight: 400 }}>GP amount</span><span style={{ fontSize: 11, fontWeight: 400 }}>{rowCurrency} {F(projected.margin)}</span></div>
+          <div className="qx-qty"><span className="qx-qty__l" style={{ fontSize: 11, fontWeight: 400 }}>GP %</span><span style={{ fontSize: 11, fontWeight: 400, color: projected.marginPct < 0 ? "#b91c1c" : "#047857" }}>{projected.marginPct.toFixed(1)}%</span></div>
+          <div className="qx-qty"><span className="qx-qty__l" style={{ fontSize: 11, fontWeight: 400 }} title="Gross profit divided by base cost">Markup / cost margin %</span><span style={{ fontSize: 11, fontWeight: 400, color: projected.cost > 0 ? (projected.margin < 0 ? "#b91c1c" : "#047857") : undefined }}>{projected.cost > 0 ? `${(projected.margin / projected.cost * 100).toFixed(1)}%` : "—"}</span></div>
         </div></section>
       </div><footer className="qx-sh__f"><button type="button" className="b b--pri" onClick={() => setExpanded(false)}>Apply to this line</button><button type="button" className="b" onClick={cancelEditor}>Cancel</button><span className="sp" /><span className="q-help">Staged for quotation Save</span></footer></SheetContent></Sheet>}
     </div>

@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { useAccountingLockWarning } from "../campaign-accounting-lock";
 
 import {
   assignmentGridSaveErrorMessage,
@@ -145,6 +146,7 @@ export function useAssignmentGridEditSession(): AssignmentGridEditSessionValue {
 
 /** Red Edit/Cancel · green Save — unlocks the grid, then persist or discard in one shot. */
 export function AssignmentGridEditSessionToolbar() {
+  const showAccountingLockWarning = useAccountingLockWarning();
   const { hasSession, isEditing, saving, startEditing, cancelEditing, saveAll } =
     useAssignmentGridEditSession();
 
@@ -165,7 +167,7 @@ export function AssignmentGridEditSessionToolbar() {
         <button
           type="button"
           className="thinkway-campaign-btn thinkway-campaign-btn-edit"
-          onClick={startEditing}
+          onClick={() => { showAccountingLockWarning(); startEditing(); }}
           disabled={saving}
         >
           Edit

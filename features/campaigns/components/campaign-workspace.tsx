@@ -1,6 +1,6 @@
 "use client";
 import { WorkspaceUndoProvider } from "@/lib/productivity/workspace-undo";
-import { CampaignAccountingLockContext } from "./campaign-accounting-lock";
+import { CampaignAccountingLockProvider } from "./campaign-accounting-lock";
 import { buildDocumentationUnitsFromHierarchy } from "@/lib/services/deliverables/build-documentation-units";
 
 import { isClientIoGenerated } from "@/lib/campaigns/sync-campaign-header-status";
@@ -416,7 +416,7 @@ function CampaignWorkspaceViewBody({
   );
 
   return (
-    <CampaignAccountingLockContext.Provider value={Boolean(workspace.accounting_edit_locked)}>
+    <CampaignAccountingLockProvider locked={Boolean(workspace.accounting_edit_locked)} warningRequested={headerEditOpen && Boolean(workspace.accounting_edit_locked)} onWarningDismiss={() => setHeaderEditOpen(false)}>
     <CampaignCurrencyProvider workspace={workspace}>
     <CampaignOperationalRefreshProvider
       reloadOperationalBilling={reloadOperationalBilling}
@@ -425,7 +425,6 @@ function CampaignWorkspaceViewBody({
       reloadVendorIos={reloadVendorIos}
     >
     <div className="twcd thinkway-campaign-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      {workspace.accounting_edit_locked && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"><strong>Posted assignments locked.</strong> Only assignments covered by posted documents and shared campaign settings are locked. Other assignments remain editable. Unpost before correcting posted assignments. <a className="font-semibold underline" href="/finance/post-to-accounting">Open Post to Accounting</a></div>}
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
@@ -441,9 +440,9 @@ function CampaignWorkspaceViewBody({
               onOpenResolver={() => setResolverOpen(true)}
               onSelectStage={handleTabChange}
               onOpenDetails={() => setDetailsOpen(true)}
-              onEditHeader={() => { if (!workspace.accounting_edit_locked) setHeaderEditOpen(true); }}
+              onEditHeader={() => setHeaderEditOpen(true)}
               actions={
-                <fieldset disabled={workspace.accounting_edit_locked} className="contents"><CampaignHeroActions
+                <fieldset data-accounting-locked-control={workspace.accounting_edit_locked ? "true" : undefined} disabled={workspace.accounting_edit_locked} className="contents"><CampaignHeroActions
                   workspace={workspace}
                   studioSeed={campaignStudioSeed}
                   studioWorkspace={campaignStudioWorkspace}
@@ -714,7 +713,7 @@ function CampaignWorkspaceViewBody({
     </div>
     </CampaignOperationalRefreshProvider>
     </CampaignCurrencyProvider>
-    </CampaignAccountingLockContext.Provider>
+    </CampaignAccountingLockProvider>
   );
 }
 
