@@ -1,5 +1,6 @@
 "use client";
 import { useVendorUndoState } from "@/features/vendors/components/vendor-undo-state";
+import { hasCreatorManagementAgency } from "@/lib/vendors/creator-registration";
 import { VendorAgencyCard } from "../vendor-agency-card";
 import { VendorLegalAttachment } from "../vendor-legal-attachment";
 
@@ -51,6 +52,7 @@ export function VendorLegalTab({
   /** When true, render form only (parent provides shell). */
   embedded?: boolean;
 }) {
+  const [managed, setManaged] = useState(hasCreatorManagementAgency(vendor));
   const [contractStatus, setContractStatus] = useVendorUndoState(
     vendor.contract_status ?? "none"
   );
@@ -83,6 +85,9 @@ export function VendorLegalTab({
       <input type="hidden" name="exclusivity" value={exclusivity} />
 
       {state.fieldErrors&&<div role="alert" className="rounded-lg border border-red-300 p-3 text-sm text-red-700">{Object.entries(state.fieldErrors).map(([field,errors])=><p key={field}>{field.replaceAll('_',' ')}: {errors?.join(' ')}</p>)}</div>}
+      <VendorAgencyCard vendor={vendor} disabled={isPending} onManagedChange={setManaged}/>
+      {managed && <p className="text-xs text-muted-foreground">Company details are used for new IOs. Creator legal details below are retained and inactive while represented.</p>}
+      <fieldset disabled={managed} className={managed ? "min-w-0 opacity-50" : "min-w-0"}>
       <VendorFormSection icon={FileTextIcon} title="Registration & certificates" description="Legal identification and tax details used for creator registration.">
         <VendorFormGrid className="lg:grid-cols-3">
           <VendorFormField label="Legal document type" htmlFor="legal_document_type"><select id="legal_document_type" name="legal_document_type" value={documentType} onChange={e=>setDocumentType(e.target.value as 'trade_license'|'national_id')} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}><option value="trade_license">Trade License / CR</option><option value="national_id">ID</option></select></VendorFormField>
@@ -92,12 +97,13 @@ export function VendorLegalTab({
           <VendorFormField label="Document expiry" htmlFor="legal_document_expiry"><Input id="legal_document_expiry" name="legal_document_expiry" type="date" defaultValue={value('legal_document_expiry')} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/></VendorFormField>
           {([['vat_number','VAT number'],['tax_id','Tax ID']] as const).map(([key,label])=><VendorFormField key={key} label={label} htmlFor={key}><Input id={key} name={key} maxLength={100} defaultValue={key==='tax_id'?(vendor.tax_registration_number??''):value(key)} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/></VendorFormField>)}
         </VendorFormGrid>
-        <VendorAgencyCard vendor={vendor} disabled={isPending}/>
+
         <div className="mt-4 grid gap-3"><VendorLegalAttachment vendor={vendor} type={documentType} label={documentType==='trade_license'?'Trade License / CR':'ID'}/><VendorLegalAttachment vendor={vendor} type="tax_document" label="tax certificate"/></div>
       </VendorFormSection>
       <VendorFormSection icon={MapPinIcon} title="Registered address" description="Legal address for registration and invoicing."><VendorFormGrid className="lg:grid-cols-3">
         {([['legal_address_line1','Address line 1'],['legal_address_line2','Address line 2'],['legal_address_city','City'],['legal_address_country','Country'],['legal_address_postal_code','Postal code']] as const).map(([key,label])=><VendorFormField key={key} label={label} htmlFor={key}><Input id={key} name={key} defaultValue={value(key)} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/></VendorFormField>)}
       </VendorFormGrid></VendorFormSection>
+      </fieldset>
       <VendorFormSection
         icon={ScaleIcon}
         title="Legal & contract"

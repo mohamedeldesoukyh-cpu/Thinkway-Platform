@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { hasCreatorManagementAgency } from "@/lib/vendors/creator-registration";
 import type { Database } from "@/types/database";
 
 type Supabase = SupabaseClient<Database>;
@@ -41,6 +42,7 @@ type InfluencerSignals = {
   tax_registration_number: string | null;
   contract_status: string | null;
   preferred_currency?: string | null;
+  metadata?: Record<string, unknown> | null;
 };
 
 function scoreDimension(
@@ -80,6 +82,9 @@ export function computeCompletenessBreakdown(input: {
   const missing: CompletenessMissingItem[] = [];
   const docs = new Set(input.documentTypes);
 
+  const meta = input.influencer.metadata ?? {};
+  const text = (key: string) => typeof meta[key] === "string" && Boolean((meta[key] as string).trim());
+  const managed = hasCreatorManagementAgency(input.influencer);
   // Identity
   const identityChecks: Array<[boolean, CompletenessMissingItem]> = [
     [
@@ -87,8 +92,8 @@ export function computeCompletenessBreakdown(input: {
       { code: "display_name", label: "Display name", dimension: "identity" },
     ],
     [
-      Boolean(input.influencer.email?.trim() || input.influencer.phone?.trim()),
-      { code: "contact", label: "Email or phone", dimension: "identity" },
+      managed ? text("agency_email") || text("agency_phone") : Boolean(input.influencer.email?.trim() || input.influencer.phone?.trim()),
+      { code: managed ? "agency_contact" : "contact", label: managed ? "Company email or phone" : "Email or phone", dimension: "identity" },
     ],
     [
       Boolean(input.influencer.country_code?.trim()),
@@ -126,34 +131,26 @@ export function computeCompletenessBreakdown(input: {
     else missing.push(item);
   }
 
-  // Legal
-  const legalDocNeeded = [
-    ["passport", "Passport"],
-    ["national_id", "National ID"],
-    ["signed_contract", "Contract"],
-    ["tax_document", "Tax certificate"],
-  ] as const;
-  let legalPresent = 0;
-  for (const [type, label] of legalDocNeeded) {
-    if (docs.has(type)) legalPresent += 1;
-    else
-      missing.push({
-        code: type,
-        label,
-        dimension: "legal",
-      });
+  // Saved registration data and supporting documents are separate signals.
+  // Company fields are assessed separately; personal data is never overwritten.
+  const trade = managed || meta.legal_document_type === "trade_license";
+  const identityDocument = trade
+    ? docs.has('trade_license') || docs.has('trade_licence')
+    : docs.has('national_id') || docs.has('passport');
+  const legalChecks: Array<[boolean, string, string]> = [
+    [identityDocument, trade ? 'trade_license' : 'national_id', trade ? 'Trade license document' : 'ID or passport document'],
+    [managed ? text('agency_registration_number') : trade ? text('trade_license') : text('national_id_number') || text('national_id'), managed ? 'agency_registration' : 'legal_registration', managed ? 'Company registration number' : 'Legal registration number'],
+    [managed ? text('agency_address') : text('legal_address_line1') || text('address'), managed ? 'agency_address' : 'legal_address', managed ? 'Company registered address' : 'Registered address'],
+    [docs.has('signed_contract'), 'signed_contract', 'Contract'],
+    [docs.has('tax_document'), 'tax_document', 'Tax certificate'],
+  ];
+  if (input.influencer.vat_registered) {
+    legalChecks.push([managed ? text('agency_tax_number') : Boolean(input.influencer.tax_registration_number?.trim()) || text('tax_id') || text('vat_number'), 'vat_number', 'VAT / tax number']);
   }
-  if (
-    input.influencer.vat_registered &&
-    !input.influencer.tax_registration_number?.trim()
-  ) {
-    missing.push({
-      code: "vat_number",
-      label: "VAT / tax number",
-      dimension: "legal",
-    });
-  } else if (input.influencer.vat_registered) {
-    legalPresent += 1;
+  let legalPresent = 0;
+  for (const [ok, code, label] of legalChecks) {
+    if (ok) legalPresent += 1;
+    else missing.push({ code, label, dimension: 'legal' });
   }
 
   // Finance
@@ -216,7 +213,7 @@ export function computeCompletenessBreakdown(input: {
     commercial: scoreDimension(commercialPresent, commercialChecks.length),
     legal: scoreDimension(
       legalPresent,
-      legalDocNeeded.length + (input.influencer.vat_registered ? 1 : 0)
+      legalChecks.length
     ),
     finance: scoreDimension(financePresent, financeChecks.length),
     client_compliance: scoreDimension(compliancePresent, complianceTotal),
@@ -249,7 +246,7 @@ export async function refreshCommercialCreatorCompleteness(
       supabase
         .from("influencers")
         .select(
-          "display_name, email, phone, country_code, legal_name, rate_card, payment_details, payment_terms, vat_registered, tax_registration_number, contract_status"
+          "display_name, email, phone, country_code, legal_name, rate_card, payment_details, payment_terms, vat_registered, tax_registration_number, contract_status, metadata"
         )
         .eq("id", influencerId)
         .maybeSingle(),

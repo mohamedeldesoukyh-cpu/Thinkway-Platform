@@ -1,4 +1,5 @@
 "use server";
+import { creatorIoContact } from "@/lib/vendors/creator-registration";
 
 import { revalidatePath } from "next/cache";
 import { savedClientIoDocumentLayout } from "@/lib/io/client-io-document-layout";
@@ -937,7 +938,7 @@ export async function sendVendorIoAction(
         brands:brand_id(name),
         clients:client_id(name, legal_name)
       ),
-      influencers:influencer_id(email, display_name)
+      influencers:influencer_id(email, display_name, metadata, management_agency)
     `
     )
     .eq("id", id)
@@ -953,7 +954,7 @@ export async function sendVendorIoAction(
     brands: BrandRel | BrandRel[] | null;
     clients: ClientRel | ClientRel[] | null;
   };
-  type InfluencerRel = { email: string | null; display_name: string | null };
+  type InfluencerRel = { email: string | null; display_name: string | null; metadata?: Record<string, unknown>; management_agency?: string | null };
 
   const typed = vendorIo as {
     document_number: string | null;
@@ -980,10 +981,10 @@ export async function sendVendorIoAction(
     ? campaign?.brands[0] ?? null
     : campaign?.brands ?? null;
 
-  const recipientEmail = influencer?.email?.trim() ?? "";
+  const recipientEmail = influencer ? creatorIoContact(influencer) ?? "" : "";
   const manualDelivery = formData.get("delivery_method") === "manual";
   const sendByEmail = !manualDelivery && hasValidVendorEmail(recipientEmail);
-  if (!manualDelivery && !sendByEmail) return { ok: false, message: "Creator email missing or invalid. Add the creator email in the system before sending. IO generation is still available." };
+  if (!manualDelivery && !sendByEmail) return { ok: false, message: "Recipient email missing or invalid. Add the company email for a managed creator, or the creator email for a self-managed creator, before sending. IO generation is still available." };
 
   // Render before advancing delivery so campaign edits reach the attached IO.
   // Do not call generateVendorIoDocument here: it would reset workflow status.

@@ -21,7 +21,7 @@ export function VendorIoConditionsEditor({ row, effective }: { row: VendorIoRow;
   const displayed = saved ?? effective;
 
   if (!editing) return <div className="space-y-3">
-    <Button type="button" variant="outline" size="sm" disabled={row.is_superseded}
+    <Button type="button" variant="outline" size="sm" disabled={Boolean(row.is_superseded || row.sent_at || row.delivered_at || row.approved_at)}
       onClick={() => { setTerms(displayed.map(term => ({ ...term }))); setInherit(false); setMessage(""); setEditing(true); }}>
       Edit terms
     </Button>

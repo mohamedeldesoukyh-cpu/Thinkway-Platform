@@ -828,6 +828,7 @@ export async function getVendorWorkspace(
         phone: base.phone,
         country_code: base.country_code,
         legal_name: base.legal_name,
+        metadata: base.metadata as Record<string, unknown> | null,
         rate_card: (base.rate_card as Record<string, unknown> | null) ?? null,
         payment_details:
           (base.payment_details as Record<string, unknown> | null) ?? null,
