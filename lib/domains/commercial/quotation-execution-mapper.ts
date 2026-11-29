@@ -181,8 +181,8 @@ export function mapQuotationItemsToExecutionLineSeeds(input: {
     if (platforms.length === 0) continue;
 
     const service = isOtherService(item);
-    const revenue = service ? item.revenue : Math.round(item.revenue > 0 ? item.revenue : item.cost);
-    const cost = service ? item.cost : Math.round(item.cost > 0 ? item.cost : revenue);
+    const revenue = service ? item.revenue : (item.revenue > 0 ? item.revenue : item.cost);
+    const cost = service ? item.cost : (item.cost > 0 ? item.cost : revenue);
     const optionLabel =
       item.option_number != null && item.option_number > 0
         ? ` · Option ${item.option_number}`

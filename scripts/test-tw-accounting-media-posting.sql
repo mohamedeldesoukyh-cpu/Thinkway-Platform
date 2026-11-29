@@ -83,6 +83,40 @@ BEGIN
  IF (SELECT sum(amount) FROM tw_accounting_cost_accruals WHERE invoice_id=inv)<>200 THEN RAISE EXCEPTION 'Already invoiced cost was accrued twice';END IF;
  RESET ROLE;blocked:=false;BEGIN UPDATE creator_supplier_invoices SET subtotal=400 WHERE id=supplier;EXCEPTION WHEN raise_exception THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Posted supplier source can be edited';END IF;SET LOCAL ROLE authenticated;
  IF EXISTS(SELECT journal_id FROM tw_accounting_journal_lines WHERE company_id=c GROUP BY journal_id HAVING sum(debit-credit)<>0) THEN RAISE EXCEPTION 'Unbalanced journals';END IF;
+
+ -- FX regression: custom revenue and cost use independent Media rates.
+ RESET ROLE;
+ UPDATE tw_accounting_companies SET currencies=array['EGP','AED'],automatic_cost_accrual=false WHERE id=c;
+ l:=jsonb_populate_record(l,jsonb_build_object('id',gen_random_uuid(),'document_number','QA-FX-'||gen_random_uuid(),'currency_code','AED','cost_received_currency','AED','cost_received',20000,'cost',20000,'cost_before_vat',20000,'source_quotation_id',NULL,'source_quotation_item_id',NULL,'invoice_id',NULL,'revenue_locked',false,'cost_locked',false,'cost_fx_override','{"from":"AED","to":"EGP","rate":14.88,"targetRateToEgp":1}','revenue_fx_override','{"from":"AED","to":"EGP","rate":15.5,"targetRateToEgp":1}'));
+ INSERT INTO campaign_lines SELECT l.*;
+ a:=jsonb_populate_record(a,jsonb_build_object('id',gen_random_uuid(),'campaign_line_id',l.id));INSERT INTO campaign_influencers SELECT a.*;
+ inv:=gen_random_uuid();
+ INSERT INTO invoices(id,document_number,client_id,issue_date,currency,subtotal,tax_amount,total,revenue_before_vat,revenue_vat_amount,revenue_after_vat) VALUES(inv,'QA-FX-'||inv,client,'2026-01-22','AED',200,28,228,200,28,228);
+ INSERT INTO invoice_line_items(invoice_id,sort_order,description,quantity,unit_price,revenue_before_vat,revenue_vat_percent,campaign_line_id,metadata) VALUES(inv,1,'Custom revenue FX',1,100,100,14,l.id,'{"accounting_components":{"assignment_revenue":100,"usage_rights_revenue":0,"agency_fee":0}}');
+ IF tw_media_assignment_rate(l.id,'cost','AED','EGP','2026-01-22')<>14.88 THEN RAISE EXCEPTION 'Custom cost rate lost';END IF;
+ -- A second line uses a different negotiated rate; preserve both line amounts.
+ l:=jsonb_populate_record(l,jsonb_build_object('id',gen_random_uuid(),'document_number','QA-MIXED-FX-'||gen_random_uuid(),'revenue_fx_override','{"from":"AED","to":"EGP","rate":16.5,"targetRateToEgp":1}'));
+ INSERT INTO campaign_lines SELECT l.*;
+ a:=jsonb_populate_record(a,jsonb_build_object('id',gen_random_uuid(),'campaign_line_id',l.id));INSERT INTO campaign_influencers SELECT a.*;
+ INSERT INTO invoice_line_items(invoice_id,sort_order,description,quantity,unit_price,revenue_before_vat,revenue_vat_percent,campaign_line_id,metadata) VALUES(inv,2,'Second revenue FX',1,100,100,14,l.id,'{"accounting_components":{"assignment_revenue":100,"usage_rights_revenue":0,"agency_fee":0}}');
+ UPDATE invoices SET amounts_finalized_at=now() WHERE id=inv;
+ SET LOCAL ROLE authenticated;
+ q:=tw_accounting_media_source(c,'client_invoice',inv);
+ IF (q->>'rate')::numeric<>16 THEN RAISE EXCEPTION 'Mixed FX summary incorrect: %',q;END IF;
+ j:=tw_accounting_media_post(c,'client_invoice',inv,q->>'token');
+ IF (SELECT sum(debit) FROM tw_accounting_journal_lines WHERE journal_id=j)<>3648 THEN RAISE EXCEPTION 'Media FX invoice total not preserved';END IF;
+ IF jsonb_array_length((SELECT posting_mapping->'mediaFx'->'rows' FROM tw_accounting_journals WHERE id=j))<>2 THEN RAISE EXCEPTION 'Per-line FX audit missing';END IF;
+ cost:=gen_random_uuid();
+ PERFORM tw_accounting_cost_save(jsonb_build_object('id',cost,'company',c,'version',NULL,'vendor',a.influencer_id,'assignment',l.id,'date','2026-01-22','due','','currency','AED','net','20000','tax','0','expense','511001','payable','211001','vat','141001','description','Custom cost FX','reference','QA FX','supplierNumber','','supplierDate',''));
+ q:=tw_accounting_media_source(c,'internal_cost',cost);
+ IF (q->>'rate')::numeric<>14.88 THEN RAISE EXCEPTION 'Cost queue substituted system FX';END IF;
+ j:=tw_accounting_media_post(c,'internal_cost',cost,q->>'token');
+ IF (SELECT base_net FROM tw_accounting_cost_invoices WHERE id=cost)<>297600 THEN RAISE EXCEPTION 'Posted cost lost Media custom FX';END IF;
+ RESET ROLE;
+ l:=jsonb_populate_record(l,jsonb_build_object('id',gen_random_uuid(),'document_number','QA-SYSTEM-FX-'||gen_random_uuid(),'cost_fx_override',NULL,'revenue_fx_override',NULL));INSERT INTO campaign_lines SELECT l.*;
+ IF tw_media_assignment_rate(l.id,'revenue','AED','EGP','2026-01-22')<>resolve_effective_exchange_rate('AED','EGP',current_date) THEN RAISE EXCEPTION 'Media system rate not reused';END IF;
+ SET LOCAL ROLE authenticated;
+ RAISE NOTICE 'PASS: custom cost, mixed custom revenue, saved line FX audit, Media system FX';
  RAISE NOTICE 'PASS: all six document types, idempotency, partial net-only accrual clearing, pending unpost and same-serial repost';
 END $$;
 ROLLBACK;

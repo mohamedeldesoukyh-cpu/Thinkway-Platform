@@ -196,8 +196,8 @@ export async function createCampaignLine(
   const commercial = commercialResolved.value;
   const currency =
     parsed.currency_code || header?.currency_code || DEFAULT_PLATFORM_CURRENCY;
-  for (const value of [parsed.cost_fx_override, parsed.revenue_fx_override]) {
-    if (value && readCreatorFx(value)?.from !== currency) {
+  for (const [value, sourceCurrency] of [[parsed.cost_fx_override, parsed.cost_received_currency || currency], [parsed.revenue_fx_override, currency]]) {
+    if (value && readCreatorFx(value)?.from !== sourceCurrency) {
       return { ok: false, message: "The custom exchange rate is invalid or belongs to another currency." };
     }
   }

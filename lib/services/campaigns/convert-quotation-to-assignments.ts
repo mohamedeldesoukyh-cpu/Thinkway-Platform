@@ -1,4 +1,4 @@
-import { quotationConvertMoney } from "@/lib/domains/commercial/quotation-convert-money";
+import { quotationConvertMoney, quotationAssignmentMoney } from "@/lib/domains/commercial/quotation-convert-money";
 import { resolveQuotationDisplayRates } from "@/lib/commercial/quotation-fx-server";
 /**
  * Release 2.0 Phase 1 — Unified Quote → Assignment convert.
@@ -800,6 +800,7 @@ async function convertQuotationToAssignmentsUnlocked(
       deliverables: mergeUnitDeliverables(unit),
     });
 
+    const assignmentMoney = quotationAssignmentMoney(unit.primaryItem, String(row.currency || "EGP"), displayRateToEgp, directRates);
     const result = await createCampaignLine(supabase, userId, {
       campaign_id: campaignId,
       influencer_id: seed.influencerId,
@@ -812,22 +813,16 @@ async function convertQuotationToAssignmentsUnlocked(
       // commercial base here so a newly converted quotation cannot be marked
       // over its PO solely because it has an agency fee.
       po_amount: resolveLinePoBillableBase({
-        revenue_before_vat: seed.revenue,
+        revenue_before_vat: assignmentMoney.revenue,
         usage_rights_amount: 0,
         agency_fee_percent: Number(unit.primaryItem.af_pct ?? 0),
       }),
-      revenue: seed.revenue,
-      cost: seed.cost,
-      revenue_before_vat: seed.revenue,
-      cost_before_vat: seed.cost,
+      ...assignmentMoney,
       usage_rights_amount: 0,
       usage_rights_cost: 0,
       agency_fee_percent: Number(unit.primaryItem.af_pct ?? 0),
       revenue_vat_percent: 0,
       cost_vat_percent: isOtherService(unit.primaryItem) ? -1 : 0,
-      currency_code: seed.currencyCode,
-      cost_fx_override: unit.primaryItem.cost_fx_override ?? null,
-      revenue_fx_override: unit.primaryItem.revenue_fx_override ?? null,
       start_date: null,
       end_date: null,
       assignment_status: "assigned",
