@@ -28,7 +28,8 @@ export type {
 } from "@/lib/domains/commercial/types";
 
 export function normalizeCommercialLine(
-  input: NormalizeLineInput
+  input: NormalizeLineInput,
+  options?: { preserveRevenuePrecision?: boolean },
 ): NormalizedCommercialLine {
   const currency = (input.costCurrency || REPORTING_CURRENCY).toUpperCase();
   const isEgp = currency === REPORTING_CURRENCY;
@@ -43,6 +44,11 @@ export function normalizeCommercialLine(
     gpValue: input.gpValue,
   };
   const r = computeCommercials(commercial);
+  // A display-currency price can have fractional native cents. Round only
+  // after FX conversion; the quotation database retains this native precision.
+  if (options?.preserveRevenuePrecision && input.mode === "cost_revenue" && r.valid && Number.isFinite(input.revenue)) {
+    r.revenue = Number(input.revenue);
+  }
   const af = computeAgencyFee({
     revenue: r.revenue,
     afPct: input.afPct,

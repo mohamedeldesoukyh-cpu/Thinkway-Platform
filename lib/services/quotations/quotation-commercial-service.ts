@@ -138,7 +138,7 @@ export async function updateQuotationItemCommercials(
     gpValue: useRolled ? rolled!.gpValueInput : input.gp_value,
     afPct: input.af_pct,
     fxRateToEgp: rate,
-  });
+  }, { preserveRevenuePrecision: true });
 
   const masterChanges: MasterCommercialValues = {
     cost_fx_override: costOverride,
