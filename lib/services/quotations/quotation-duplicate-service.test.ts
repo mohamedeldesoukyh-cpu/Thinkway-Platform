@@ -2,6 +2,22 @@ import "./approved-quotation-immutability.env";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { quotationCopyHeader, quotationCopyItems, duplicateQuotationDocument } from "./quotation-duplicate-service";
+import { insertVersionedQuotation } from "./repositories/quotation-repository";
+
+test("new version keeps its ancestry but starts without an inherited campaign transfer", async () => {
+  let inserted: Record<string, unknown> = {};
+  const client = { from: () => ({ insert: (value: Record<string, unknown>) => {
+    inserted = value;
+    return { select: () => ({ single: async () => ({ data: { id: "new-version" }, error: null }) }) };
+  } }) };
+  await insertVersionedQuotation(client as never, { id: "original", name: "Campaign quote", campaign_header_id: "existing-campaign", client_id: "client" }, {
+    userId: "user", nextVersion: 2, versionSerial: "QT-26-20-V2", issueDate: "2026-11-29", validityDate: "2026-12-14",
+  });
+  assert.equal(inserted.campaign_header_id, null);
+  assert.equal(inserted.parent_quotation_id, "original");
+  assert.equal(inserted.status, "draft");
+  assert.equal(inserted.client_id, "client");
+});
 
 test("copy starts an independent draft while retaining commercial content and presentation order", () => {
   const source = { name: "Option A", status: "approved", serial_number: "QT-26-1", campaign_header_id: "camp",

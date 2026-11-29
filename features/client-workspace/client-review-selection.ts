@@ -234,6 +234,7 @@ export function indexClientWorkspaceListLinks(input: {
   for (const journey of input.journeys) {
     const related: ClientWorkspaceReviewLinkRow[] = [...(reviewsByJourney.get(journey.id) ?? [])];
     for (const review of unscoped) {
+      if (review.quotation_id && review.quotation_id !== journey.quotation_id) continue;
       if (
         (journey.shortlist_id && review.shortlist_id === journey.shortlist_id) ||
         (journey.quotation_id && review.quotation_id === journey.quotation_id) ||
@@ -259,8 +260,8 @@ export function indexClientWorkspaceListLinks(input: {
   const leftoverGroups = new Map<string, ClientWorkspaceReviewLinkRow[]>();
   for (const review of leftover) {
     const key =
-      review.shortlist_id?.trim() ||
       review.quotation_id?.trim() ||
+      review.shortlist_id?.trim() ||
       review.campaign_header_id?.trim();
     if (!key) continue;
     const list = leftoverGroups.get(key) ?? [];
@@ -289,13 +290,11 @@ export function clientWorkspaceListLinkForSubject(
     campaignHeaderId?: string | null;
   }
 ): ClientWorkspaceListLink | undefined {
+  const quotationId = subject.quotationId?.trim();
+  if (quotationId) return index.byQuotationId.get(quotationId);
   const campaignHeaderId = subject.campaignHeaderId?.trim();
   if (campaignHeaderId && index.byCampaignHeaderId.has(campaignHeaderId)) {
     return index.byCampaignHeaderId.get(campaignHeaderId);
-  }
-  const quotationId = subject.quotationId?.trim();
-  if (quotationId && index.byQuotationId.has(quotationId)) {
-    return index.byQuotationId.get(quotationId);
   }
   const shortlistId = subject.shortlistId?.trim();
   if (shortlistId && index.byShortlistId.has(shortlistId)) {
