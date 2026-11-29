@@ -268,8 +268,8 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 <style>
 ${IO_CLASSIC_DOCUMENT_STYLES}
 /* Use the A4 printable width in both preview and export, avoiding PDF reflow. */
-@page { size: A4; margin: 10mm; }
-.vendor-io-document .paper { width: 190mm; }
+@page { size: A4; margin: 0; }
+.vendor-io-document .paper { width: 210mm; }
 .vendor-io-document .hero { padding: 28px 32px; }
 .vendor-io-document .qsec,.vendor-io-document .section { padding: 20px 32px; }
 .vendor-io-document .qfoot { padding: 20px 32px; }
