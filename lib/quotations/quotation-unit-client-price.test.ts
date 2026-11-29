@@ -4,6 +4,7 @@ import { creatorFxAmount, makeCreatorFx } from "@/lib/commercial/creator-fx";
 import { unitClientPriceFromDisplay } from "./quotation-unit-client-price";
 import { withDeliverableCommercialPatch, computeDeliverableTotalClientCost } from "./quotation-deliverable-commercial";
 import type { QuotationDeliverable } from "@/features/quotations/types";
+import { computeQuotationDisplayTotals, computeQuotationRowComputed, type QuotationRowDraft } from "@/features/quotations/quotation-row-math";
 
 const system = { from: "AED", to: "EGP", sourceRateToEgp: 14.88, targetRateToEgp: 1 };
 
@@ -21,6 +22,9 @@ test("linked entry uses the revenue custom rate and preserves its precision", ()
   const custom = { ...system, override: makeCreatorFx("AED", "EGP", 15.5, 1) };
   const original = unitClientPriceFromDisplay(554000.01, 1, custom);
   assert.equal(creatorFxAmount(original, custom), 554000.01);
+  const draft: QuotationRowDraft = { id: "fixture", mode: "cost_revenue", cost: 20000, revenue: original, costCurrency: "AED", fxRateToEgp: 14.88, gpPct: 0, gpValue: 0, afPct: 0, revenueFxOverride: custom.override };
+  assert.equal(computeQuotationRowComputed(draft).revenueEgp, 554000.01);
+  assert.equal(computeQuotationDisplayTotals([draft], "EGP", 1).revenue, 554000.01);
   assert.equal(unitClientPriceFromDisplay(310, 1, custom), 20);
   assert.equal(unitClientPriceFromDisplay(310, 1, { ...custom, override: null }), 310 / 14.88);
 });
