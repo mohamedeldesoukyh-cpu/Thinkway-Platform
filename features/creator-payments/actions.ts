@@ -166,9 +166,9 @@ export async function recordCreatorPayments(requestId: string, input: { assignme
             if (!date || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date) throw new Error(row.creator+': enter a valid payment date.');
             // Amount/balance/IO checks happen under a database lock, after idempotent
             // retry detection. A successful retry must not fail on its reduced balance.
-            return { assignmentId:row.assignmentId, creator:row.creator, fee:item.draft.fee, vat:item.draft.vat, amount:calc.payNow, rate:calc.rate, currency:item.draft.currency, paymentDate:date };
+            return { assignmentId:row.assignmentId, creator:row.creator, fee:item.draft.fee, vat:item.draft.vat, amount:calc.payNow, rate:calc.rate, currency:item.draft.currency, paymentDate:date, payingAuxiliaryId:item.draft.payingAuxiliaryId };
         });
-        const result = await db.rpc('record_creator_payments',{p_request:requestId,p_rows:payments});
+        const result = await db.rpc('record_creator_payments_with_account',{p_request:requestId,p_rows:payments});
         if (result.error) throw new Error(result.error.message);
         revalidatePath('/campaigns','layout');
         revalidatePath('/vendors','layout');
@@ -210,7 +210,7 @@ export async function exportCreatorPayments(input: {
         const header = (await readFile(template('payments.csv'), 'latin1')).split(/\r?\n/)[0];
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         const csv = createPaymentCsv(header, input.settings, transfers.map(t => ({ bank: t.row.bank, currency: t.draft.currency, amount: t.calc.payNow, reference: t.reference, invoiceNumber: t.draft.invoiceNumber, invoiceDate: t.draft.invoiceDate, invoiceAmount: t.draft.invoiceAmount })), today);
-        const result = await db.rpc('create_creator_payment_export', { p_id: input.id, p_campaign: input.campaignId, p_date: input.settings.date, p_csv: csv, p_rows: transfers.map(t => ({ assignmentId: t.row.assignmentId, ioId: t.row.ioId, creator: t.row.creator, fee: t.draft.fee, vat: t.draft.vat, currency: t.draft.currency, rate: t.calc.rate, amount: t.calc.payNow, nickname: t.row.bank.nickname })) });
+        const result = await db.rpc('create_creator_payment_export_with_account', { p_id: input.id, p_campaign: input.campaignId, p_date: input.settings.date, p_csv: csv, p_rows: transfers.map(t => ({ assignmentId: t.row.assignmentId, ioId: t.row.ioId, creator: t.row.creator, fee: t.draft.fee, vat: t.draft.vat, currency: t.draft.currency, rate: t.calc.rate, amount: t.calc.payNow, payingAuxiliaryId:t.draft.payingAuxiliaryId, nickname: t.row.bank.nickname })) });
         if (result.error)
             throw new Error(result.error.message);
         revalidatePath(`/campaigns/${input.campaignId}`);
@@ -235,11 +235,11 @@ export async function downloadCreatorPaymentBatch(id: string) {
         return fail(e);
     }
 }
-export async function reviseCreatorPayment(input: {id:string; revision:number; amount:number; date:string; clear:boolean; reason:string}) {
+export async function reviseCreatorPayment(input: {id:string; revision:number; amount:number; date:string; clear:boolean; reason:string; payingAuxiliaryId?:string}) {
     try {
         const db=await access(true);
-        const item=z.object({id:paymentEntryIdSchema,revision:z.number().int().nonnegative(),amount:z.number().finite().nonnegative(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),clear:z.boolean(),reason:z.string().trim().min(1).max(250)}).parse(input);
-        const {error}=await db.rpc('revise_creator_payment',{p_entry:item.id,p_revision:item.revision,p_amount:item.amount,p_date:item.date,p_clear:item.clear || item.amount === 0,p_reason:item.reason});
+        const item=z.object({payingAuxiliaryId:z.string().uuid().or(z.literal('')).optional(),id:paymentEntryIdSchema,revision:z.number().int().nonnegative(),amount:z.number().finite().nonnegative(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),clear:z.boolean(),reason:z.string().trim().min(1).max(250)}).parse(input);
+        const {error}=await db.rpc('revise_creator_payment_with_account',{p_auxiliary:item.payingAuxiliaryId||null,p_entry:item.id,p_revision:item.revision,p_amount:item.amount,p_date:item.date,p_clear:item.clear || item.amount === 0,p_reason:item.reason});
         if(error) throw new Error(error.message);
         revalidatePath('/campaigns','layout'); revalidatePath('/vendors','layout'); revalidatePath('/billing');
         return {ok:true as const};
@@ -252,8 +252,8 @@ export async function recordCreatorPaymentSeries(assignmentId:string,input:{requ
         const items=z.array(z.object({requestId:z.string().uuid(),draft:paymentDraftSchema})).min(1).max(50).parse(input);
         const {rows}=await loadRows(db,{assignmentIds:[assignmentId]});
         const row=rows[0]; if(!row) throw new Error('Creator payment unavailable. Refresh payments.');
-        const payments=items.map(({requestId,draft})=>({requestId,assignmentId,creator:row.creator,fee:draft.fee,vat:draft.vat,currency:draft.currency,rate:draft.currency===row.currency?1:draft.rate,amount:draft.amount,paymentDate:draft.paymentDate}));
-        const {error}=await db.rpc('record_creator_payment_series',{p_rows:payments});
+        const payments=items.map(({requestId,draft})=>({requestId,assignmentId,creator:row.creator,fee:draft.fee,vat:draft.vat,currency:draft.currency,rate:draft.currency===row.currency?1:draft.rate,amount:draft.amount,paymentDate:draft.paymentDate,payingAuxiliaryId:draft.payingAuxiliaryId}));
+        const {error}=await db.rpc('record_creator_payment_series_with_account',{p_rows:payments});
         if(error) throw new Error(error.message);
         revalidatePath('/campaigns','layout'); revalidatePath('/vendors','layout'); revalidatePath('/billing');
         const refreshed = await loadRows(db,{assignmentIds:[assignmentId]});

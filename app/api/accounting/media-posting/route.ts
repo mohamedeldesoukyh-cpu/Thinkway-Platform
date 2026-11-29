@@ -2,6 +2,7 @@ import { queueCampaignNames } from '@/features/finance/posting-center/queue-camp
 import { loadMediaQueuePage } from '@/features/finance/posting-center/queue-page';
 import type { Row } from '@/features/finance/posting-center/redesign/types';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { accountingContext } from '@/features/accounting/setup-server';
 import { assertCsrfRequest } from '@/lib/security/csrf';
@@ -56,8 +57,10 @@ export async function POST(request: Request) {
     }
     const r = v.operation === 'post'
       ? await db.rpc('tw_accounting_media_post', { p_company: v.company, p_type: v.type, p_id: v.id, p_token: v.token })
-      : await db.rpc('tw_accounting_media_unpost', { p_company: v.company, p_type: v.type, p_id: v.id, p_version: v.version, p_reason: v.reason });
+      : await db.rpc('media_unpost_campaign', { p_company: v.company, p_type: v.type, p_id: v.id, p_version: v.version, p_reason: v.reason });
     if (r.error) return reply({ error: r.error.message }, r.error.code === '42501' ? 403 : r.error.code === '40001' ? 409 : 400);
-    return reply({ journal: r.data });
+    revalidatePath('/campaigns', 'layout');
+    revalidatePath('/billing');
+    return reply(v.operation === 'unpost' ? r.data : { journal: r.data });
   } catch (e) { return error(e); }
 }

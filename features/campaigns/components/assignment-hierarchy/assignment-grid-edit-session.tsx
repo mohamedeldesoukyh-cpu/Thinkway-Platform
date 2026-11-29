@@ -46,6 +46,11 @@ const AssignmentGridEditSessionContext = createContext<AssignmentGridEditSession
   registerFlush: () => () => {},
 });
 
+export function AssignmentPostedRowBoundary({ locked, children }: { locked: boolean; children: ReactNode }) {
+  const session = useContext(AssignmentGridEditSessionContext);
+  return <AssignmentGridEditSessionContext.Provider value={locked ? { ...session, isEditing: false, registerFlush: () => () => {} } : session}>{children}</AssignmentGridEditSessionContext.Provider>;
+}
+
 export function AssignmentGridEditSessionProvider({
   enabled,
   children,
