@@ -707,7 +707,7 @@ export async function updateCampaignLine(
     end_date: parsed.end_date,
     metadata: {
       ...((existingLineMeta.metadata as Record<string, unknown>) ?? {}),
-      ...(costFx.cost_received_currency !== currency ? { vendor_native_cost: true } : {}),
+      ...(costFx.cost_received_currency !== currency && !existingLineMeta.vendor_io_id && !existingLineMeta.metadata?.pending_vendor_io_id ? { vendor_native_cost: true } : {}),
       free_for_client: freePrice.free_for_client && revenueBeforeVat === 0 && parsed.usage_rights_amount === 0,
       client_price_before_free: freePrice.client_price_before_free,
       [LINE_ASSIGNMENT_META_KEY]: assignmentMeta,

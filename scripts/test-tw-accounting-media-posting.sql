@@ -124,7 +124,9 @@ BEGIN
  SELECT * INTO a FROM campaign_influencers WHERE id=a.id;
  IF a.currency<>'AED' OR a.cost_before_vat<>20000 THEN RAISE EXCEPTION 'Native vendor payable lost: % %',a.currency,a.cost_before_vat;END IF;
  INSERT INTO creator_payment_terms(assignment_id,campaign_id,fee,vat,updated_by) VALUES(a.id,l.campaign_header_id,20000,0,actor);
- UPDATE campaign_lines SET cost_vat_percent=14,cost_vat_exempt=false WHERE id=l.id;
+ SET LOCAL ROLE authenticated;
+ PERFORM apply_assignment_commercial_cost(l.id,'{"cost_before_vat":297600,"cost_vat_percent":14,"cost_vat_exempt":false}'::jsonb);
+ RESET ROLE;
  IF (SELECT fee FROM creator_payment_terms WHERE assignment_id=a.id)<>20000 THEN RAISE EXCEPTION 'VAT changed payable into EGP';END IF;
  IF (SELECT cost_after_vat FROM campaign_influencers WHERE id=a.id)<>22800 THEN RAISE EXCEPTION 'Native VAT total incorrect';END IF;
  supplier:=gen_random_uuid();
