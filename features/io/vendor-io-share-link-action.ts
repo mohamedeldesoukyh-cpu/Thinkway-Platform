@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/permissions-server";
-import { currentVendorSigningToken } from "@/lib/io/vendor-io-share-link";
+import { currentVendorSigningToken, hasVendorSigningDocument } from "@/lib/io/vendor-io-share-link";
 import { buildIoEmailLink } from "./queries";
 
 export async function getVendorIoShareLink(id: string): Promise<{ url?: string; message?: string }> {
@@ -12,10 +12,10 @@ export async function getVendorIoShareLink(id: string): Promise<{ url?: string; 
   const auth = await requirePermission(db, "vendor_ios.write");
   if ("error" in auth) return { message: auth.error };
   const { data: io, error } = await db.from("vendor_ios")
-    .select("status,is_superseded,approval_token_hash,approval_token_expires_at,terms_html")
+    .select("status,is_superseded,approval_token_hash,approval_token_expires_at,signing_document_html,terms_html")
     .eq("id", id).maybeSingle();
   if (error || !io) return { message: "This IO is not available." };
-  if (!(io as { terms_html: string | null }).terms_html?.trim()) {
+  if (!hasVendorSigningDocument(io)) {
     return { message: "The signing document is missing, so this link cannot be shared. Ask your administrator to review the IO before resending. No payment changes are needed to copy a valid link." };
   }
   const { data: notices, error: noticesError } = await db.from("io_notifications")

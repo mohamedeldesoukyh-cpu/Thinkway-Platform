@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { currentVendorSigningToken } from "./vendor-io-share-link";
+import { currentVendorSigningToken, hasVendorSigningDocument } from "./vendor-io-share-link";
+
+test("sharing accepts the sent snapshot even when the legacy generated document is absent", () => {
+  assert.equal(hasVendorSigningDocument({ signing_document_html: "<p>Exact emailed IO</p>", terms_html: null }), true);
+  assert.equal(hasVendorSigningDocument({ signing_document_html: null, terms_html: "<p>Legacy IO</p>" }), true);
+  assert.equal(hasVendorSigningDocument({ signing_document_html: null, terms_html: null }), false);
+  assert.equal(hasVendorSigningDocument({ signing_document_html: "  ", terms_html: "<p>Stale IO</p>" }), false);
+});
 
 test("sharing only returns the active emailed credential, never rotated, expired or completed IO links", () => {
   const token = "test-signing-credential";
