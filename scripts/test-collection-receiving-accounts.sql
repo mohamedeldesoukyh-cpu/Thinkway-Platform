@@ -1,7 +1,7 @@
 -- Development only. Fixtures and all receipt changes are rolled back.
 BEGIN;
 DO $$
-DECLARE actor uuid; company uuid; account jsonb; ver integer; aux uuid; usd uuid; receipt uuid; inv uuid; client uuid; failed boolean; req uuid:=gen_random_uuid();
+DECLARE actor uuid; company uuid; account jsonb; ver integer; aux uuid; usd uuid; receipt uuid; inv uuid; client uuid; failed boolean; req uuid:=gen_random_uuid(); before_receipt jsonb;
 BEGIN
  SELECT p.id INTO actor FROM profiles p JOIN roles r ON r.id=p.role_id WHERE r.slug='super_admin' AND p.is_active LIMIT 1;
  SELECT id INTO client FROM clients LIMIT 1;
@@ -27,6 +27,12 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM collection_audit_logs WHERE entity_id=receipt AND action='receiving_account_revised') THEN RAISE EXCEPTION 'Correction audit missing'; END IF;
  failed:=false;BEGIN PERFORM revise_collection_payment_with_account(receipt,1,80,CURRENT_DATE,'bank_transfer','','','Stale correction',aux);EXCEPTION WHEN OTHERS THEN failed:=true;END;
  IF NOT failed THEN RAISE EXCEPTION 'Stale correction accepted'; END IF;
+ SELECT to_jsonb(p) INTO before_receipt FROM payments p WHERE id=receipt;
+ PERFORM revise_collection_payment_with_account(receipt,2,90,CURRENT_DATE,'bank_transfer','QA rollback','','Bank-only annotation',aux,1);
+ IF (SELECT to_jsonb(p) FROM payments p WHERE id=receipt) IS DISTINCT FROM before_receipt THEN RAISE EXCEPTION 'Bank-only annotation edited receipt'; END IF;
+ IF (SELECT revision FROM collection_receiving_account_selections WHERE payment_id=receipt)<>2 THEN RAISE EXCEPTION 'Bank version not incremented'; END IF;
+ failed:=false;BEGIN PERFORM set_collection_receiving_account(receipt,2,1,aux,'Stale bank correction');EXCEPTION WHEN OTHERS THEN failed:=true;END;
+ IF NOT failed THEN RAISE EXCEPTION 'Stale bank annotation accepted'; END IF;
  PERFORM set_config('request.jwt.claim.sub','',true); PERFORM set_config('request.jwt.claims','{}',true);
  failed:=false;BEGIN PERFORM collection_receiving_accounts();EXCEPTION WHEN OTHERS THEN failed:=true;END;
  IF NOT failed THEN RAISE EXCEPTION 'Anonymous directory read allowed'; END IF;
