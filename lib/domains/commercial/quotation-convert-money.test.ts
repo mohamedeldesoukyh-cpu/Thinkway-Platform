@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { quotationConvertMoney } from "./quotation-convert-money";
 import { makeCreatorFx } from "@/lib/commercial/creator-fx";
 import type { QuotationItemRow } from "./quotation-detail-types";
-const item = { cost_currency: "AED", cost: 20000, revenue: 37231.18, af_value: 3723.118, fx_rate_to_egp: 14.88,
+const item = { cost_currency: "AED", cost: 20000, revenue: 37231.18, af_pct: 10, af_value: 3723.12, fx_rate_to_egp: 14.88,
   revenue_fx_override: makeCreatorFx("AED", "EGP", 15.5, 1) } as QuotationItemRow;
 test("conversion preview keeps original AED cost and uses separate revenue/cost exchange rates", () => {
  const v=quotationConvertMoney(item,"EGP",1);
@@ -11,6 +11,7 @@ test("conversion preview keeps original AED cost and uses separate revenue/cost 
  assert.equal(v.revenueRate,15.5); assert.equal(v.costRate,14.88);
  assert.equal(v.revenueRateSource,"Custom rate"); assert.equal(v.costRateSource,"System rate");
  assert.equal(v.totalDisplay,634791.62);
+ assert.equal(v.agencyFeesDisplay,57708.33, "Fees must match the quotation rather than reconvert the rounded AED fee");
 });
 test("conversion supports other display currencies and same-currency amounts",()=>{
  const usd=quotationConvertMoney(item,"USD",50);
