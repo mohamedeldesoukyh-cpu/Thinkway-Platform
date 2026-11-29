@@ -38,7 +38,7 @@ import {
   formatAssignmentDetailDate,
   initialsFromName,
 } from "@/lib/campaigns/assignment-detail-presenters";
-import { campaignMoney as formatMoney } from "@/features/campaigns/components/campaign-money";
+import { formatMoney } from "@/features/campaigns/utils";
 
 import {
   parseTermsText,
@@ -63,11 +63,12 @@ function formatIoDateTime(value: string | null | undefined): string {
 function VendorIoGeneralTab({ row }: { row: VendorIoRow }) {
   return (
     <div className="space-y-3 px-0.5">
-      {row.creator_registration && <DetailFieldGroup title="Current creator registration">
+      {row.creator_registration && <DetailFieldGroup className="!rounded-[10px] !border-border !px-3 !shadow-none" title="Current creator registration">
+        {!row.creator_registration.agency && <>
         <DetailField label={row.creator_registration.documentLabel}>{row.creator_registration.documentNumber ?? "—"}</DetailField>
         <DetailField label="Registered address">{row.creator_registration.address ?? "—"}</DetailField>
         <DetailField label="Tax ID">{row.creator_registration.taxId ?? "—"}</DetailField>
-        <DetailField label="VAT number">{row.creator_registration.vatNumber ?? "—"}</DetailField>
+        <DetailField label="VAT number">{row.creator_registration.vatNumber ?? "—"}</DetailField></>}
         {row.creator_registration.agency && Object.entries({"Management agency":row.creator_registration.agency.name,"Agency contact":row.creator_registration.agency.contact,"Agency email":row.creator_registration.agency.email,"Agency phone":row.creator_registration.agency.phone,"Agency address":row.creator_registration.agency.address,"Agency Trade License / CR":row.creator_registration.agency.registrationNumber,"Agency Tax / VAT":row.creator_registration.agency.taxNumber}).map(([label,value])=><DetailField key={label} label={label}>{value ?? "—"}</DetailField>)}
       </DetailFieldGroup>}
       <DetailFieldGroup title="Order">
@@ -105,6 +106,7 @@ function VendorIoGeneralTab({ row }: { row: VendorIoRow }) {
         <DetailField label="Amount">
           {formatMoney(row.amount, row.currency_code)}
         </DetailField>
+        <DetailField label="Recipient email">{row.influencer_email || "Not set"}</DetailField>
         <DetailField label="Currency">
           <DetailPill>{row.currency_code}</DetailPill>
         </DetailField>
@@ -157,16 +159,11 @@ function VendorIoTermsTab({ row }: { row: VendorIoRow }) {
           <VendorIoCampaignTermsEditor row={row} field="usage" />
         </DetailField>
         <DetailField label="Exclusivity" valueClassName="max-w-[70%]">
-          {row.exclusivity?.trim() || "—"}
-        </DetailField>
-        <DetailField label="Vendor payment terms" valueClassName="max-w-[70%]">
-          {row.vendor_payment_terms_label || "—"}
-        </DetailField>
-        <DetailField label="Special payment terms" valueClassName="max-w-[70%]">
-          {row.special_payment_terms?.trim() || "—"}
+          <VendorIoCampaignTermsEditor row={row} field="exclusivity" />
         </DetailField>
         <DetailField label="IO payment schedule" valueClassName="max-w-[70%]">
           <VendorIoCampaignTermsEditor row={row} />
+          <p className="mt-1 text-xs text-muted-foreground">{row.special_payment_terms?.trim() ? "Custom for this IO" : "From creator profile"}</p>
         </DetailField>
         <DetailField label="Local compliance country" valueClassName="max-w-[70%]">
           <VendorIoCampaignTermsEditor row={row} field="country" />
@@ -236,6 +233,7 @@ export function VendorIoDetailSheet({
       onOpenChange={onOpenChange}
       title={`${title} vendor IO details`}
       description={`Vendor IO details for ${ioLabel}`}
+      className="!rounded-none !bg-background"
     >
       {!row ? (
         <div className="flex flex-1 items-center justify-center p-8 text-sm text-muted-foreground">
@@ -307,7 +305,7 @@ export function VendorIoDetailSheet({
               </TabsList>
             </DetailTabList>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 px-4 py-3">
               <TabsContent value="general" className="mt-0 outline-none">
                 <VendorIoGeneralTab row={row} />
               </TabsContent>
@@ -320,7 +318,7 @@ export function VendorIoDetailSheet({
             </div>
           </Tabs>
 
-          <div className="shrink-0 border-t border-border/60 px-6 py-4">
+          <div className="shrink-0 border-t border-border bg-background px-4 py-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <VendorIoDocumentActions row={row} showSend={false} />
               <div className="flex flex-wrap items-center gap-2">

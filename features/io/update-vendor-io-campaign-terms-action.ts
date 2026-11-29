@@ -7,7 +7,7 @@ import { vendorIoCampaignTermsPatch, vendorIoCampaignTermsSchema } from "@/lib/i
 
 export async function updateVendorIoCampaignTermsAction(input: unknown): Promise<{ ok: boolean; message: string }> {
   const parsed = vendorIoCampaignTermsSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Check the usage rights, payment terms, and country selection." };
+  if (!parsed.success) return { ok: false, message: "Check the usage rights, exclusivity, payment terms, and country selection." };
   const supabase = await createSupabaseServerClient();
   const permission = await requirePermission(supabase, "vendor_ios.write");
   if ("error" in permission) return { ok: false, message: permission.error };
@@ -19,6 +19,9 @@ export async function updateVendorIoCampaignTermsAction(input: unknown): Promise
     .eq("id", values.id)
     .eq("campaign_header_id", values.campaign_header_id)
     .eq("is_superseded", false)
+    .is("sent_at", null)
+    .is("delivered_at", null)
+    .is("approved_at", null)
     .eq("updated_at", values.updated_at)
     .select("id")
     .maybeSingle();
@@ -28,5 +31,5 @@ export async function updateVendorIoCampaignTermsAction(input: unknown): Promise
   revalidatePath(`/campaigns/${values.campaign_header_id}`);
   revalidatePath("/ios/vendor");
   revalidatePath(`/ios/vendor/${values.id}/preview`);
-  return { ok: true, message: "Terms saved for this campaign IO. Preview and downloads use the updated terms." };
+  return { ok: true, message: "Terms saved for this campaign IO. New documents use these terms; issued documents stay unchanged." };
 }

@@ -27,3 +27,12 @@ test('invalid document types, email addresses and dates are rejected', () => {
     assert.equal(schema.safeParse(input).success, false);
   }
 });
+
+test('company expiry is saved separately and omitted creator details remain intact', () => {
+  const original = { legal_document_expiry: '2030-01-01', national_id_number: 'ID-1', agency_email: 'agency@example.test' };
+  const next = mergeVendorRegistrationMetadata(original, schema.parse({has_management_agency: 'true', agency_license_expiry: '2031-02-02'}));
+  assert.equal(next.legal_document_expiry, original.legal_document_expiry);
+  assert.equal(next.agency_license_expiry, '2031-02-02');
+  assert.equal(next.national_id_number, original.national_id_number);
+  assert.equal(schema.safeParse({agency_license_expiry: '2026-02-31'}).success, false);
+});

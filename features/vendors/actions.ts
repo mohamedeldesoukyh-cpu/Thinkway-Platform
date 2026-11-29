@@ -766,6 +766,9 @@ export async function updateVendorOverviewAction(
   revalidatePath(`/vendors/${parsed.data.influencer_id}`);
   revalidatePath("/ios/vendor");
   revalidatePath("/ios/vendor/[id]/preview", "page");
+  await refreshCommercialCreatorCompleteness(supabase, parsed.data.influencer_id);
+  revalidatePath("/vendors/[id]", "page");
+  revalidatePath("/vendors");
   revalidatePath("/campaigns/[id]", "page");
 
   return { ok: true, message: "Overview saved." };
@@ -824,6 +827,9 @@ export async function updateVendorLegalAction(
   revalidatePath(`/vendors/${parsed.data.influencer_id}`);
   revalidatePath("/ios/vendor");
   revalidatePath("/ios/vendor/[id]/preview", "page");
+  await refreshCommercialCreatorCompleteness(supabase, parsed.data.influencer_id);
+  revalidatePath("/vendors/[id]", "page");
+  revalidatePath("/vendors");
   revalidatePath("/campaigns/[id]", "page");
 
   return { ok: true, message: "Legal & contract saved." };
