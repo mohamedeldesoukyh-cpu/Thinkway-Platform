@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search } from 'lucide-react';
+import { Binoculars, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { loadMediaRecords } from './load-media-records';
 import { filterMediaRecords, mediaRecordHref, type MediaRecord, type MediaRecordKind } from '@/lib/navigation/media-records';
@@ -59,7 +59,7 @@ export function MediaRecordNavigator({kind, currentId, activeTab}: {kind: MediaR
       } else if (event.key === 'ArrowDown') {event.preventDefault();setOpen(true);setActive(0);}
     }}/>
     <Popover open={open} onOpenChange={value => {setOpen(value); if(value) setActive(0);}}>
-      <PopoverTrigger asChild><button type="button" className={styles.button} aria-label={`Search ${kind}`} title={`Search ${kind}`}><Search size={16}/></button></PopoverTrigger>
+      <PopoverTrigger asChild><button type="button" className={styles.button} aria-label={`Browse ${kind}`} title={`Browse ${kind}`}><Binoculars size={18} aria-hidden="true"/></button></PopoverTrigger>
       <PopoverContent className={styles.dropdown} align="start" side="bottom" aria-label={`Search ${kind}`} onOpenAutoFocus={event => {event.preventDefault(); input.current?.focus();}}>
         <input ref={input} className={styles.input} aria-label="Search number, client or name" placeholder="Number, client or name…" value={query} onChange={event => {setQuery(event.target.value);setActive(0);}} onKeyDown={event => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {event.preventDefault();focusRow(event.key === 'ArrowDown' ? 0 : matches.length-1);}
