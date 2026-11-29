@@ -84,7 +84,7 @@ DO $$ DECLARE body text; needle text; BEGIN
  EXECUTE body;
 END $$;
 
-DO $ DECLARE body text; BEGIN
+DO $$ DECLARE body text; BEGIN
  SELECT pg_get_functiondef('tw_accounting_guard_source_invoice()'::regprocedure) INTO body;
  body:=replace(body,'IF tw_accounting_invoice_snapshot(NEW) IS DISTINCT FROM tw_accounting_invoice_snapshot(OLD)', $patch$
  IF s.status='pending' AND OLD.status::text<>'void' AND NEW.status::text='void'
@@ -93,7 +93,7 @@ DO $ DECLARE body text; BEGIN
  AND EXISTS(SELECT 1 FROM media_invoice_cancellations c WHERE c.invoice_id=OLD.id AND c.journal_id=s.journal_id AND c.actor_id=auth.uid() AND c.reversal_id IS NULL) THEN RETURN NEW; END IF;
  IF tw_accounting_invoice_snapshot(NEW) IS DISTINCT FROM tw_accounting_invoice_snapshot(OLD)$patch$);
  EXECUTE body;
-END $;
+END $$;
 
 CREATE FUNCTION public.media_finish_invoice_cancellations(p_invoice uuid,p_company uuid,p_date date) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$

@@ -63,7 +63,7 @@ DO $$ DECLARE body text; old_check text; new_check text; BEGIN
  -- Finance can still record/clear payments:$patch$);
  EXECUTE body;
 END $$;
-DO $ DECLARE body text; BEGIN
+DO $$ DECLARE body text; BEGIN
  SELECT pg_get_functiondef('guard_posted_campaign_edit()'::regprocedure) INTO body;
  body:=replace(body,'IF TG_OP=''UPDATE'' AND before_row=after_row THEN', $patch$
  -- Generated columns are unavailable in NEW in a BEFORE trigger. Compare only
@@ -72,7 +72,7 @@ DO $ DECLARE body text; BEGIN
  after_row:=after_row-ARRAY(SELECT attname::text FROM pg_attribute WHERE attrelid=TG_RELID AND attgenerated<>'');
  IF TG_OP='UPDATE' AND before_row=after_row THEN$patch$);
  EXECUTE body;
-END $;
+END $$;
 
 NOTIFY pgrst,'reload schema';
 COMMIT;
