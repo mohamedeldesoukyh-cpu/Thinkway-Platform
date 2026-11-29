@@ -493,7 +493,7 @@ function QuotationPackLineRow({
           {renderCostDetails(false, true)}
           <div className="qx-qty"><span className="qx-qty__l" style={{ fontWeight: 400 }}>Client cost before agency fees</span><span style={{ fontWeight: 400 }}>{rowCurrency} {F(projected.revenue)}</span></div>
           <div className="qx-qty"><span className="qx-qty__l" style={{ fontWeight: 400 }}>Agency fees (AF)</span><span style={{ fontWeight: 400 }}>{rowCurrency} {F(projected.af)}</span></div>
-          <div className="qx-qty"><span className="qx-qty__l"><b>Client total incl. fees</b></span><b>{rowCurrency} {F(projected.clientCost)}</b></div>
+          <div className="qx-qty" style={{ borderTop: "2px solid #94a3b8" }}><span className="qx-qty__l"><b>Client total incl. fees</b></span><b>{rowCurrency} {F(projected.clientCost)}</b></div>
           <div className="qx-qty"><span className="qx-qty__l" style={{ fontSize: 12, fontWeight: 400 }}>GP amount</span><span style={{ fontSize: 12, fontWeight: 400 }}>{rowCurrency} {F(projected.margin)}</span></div>
           <div className="qx-qty"><span className="qx-qty__l" style={{ fontSize: 12, fontWeight: 400 }}>GP %</span><span style={{ fontSize: 12, fontWeight: 400, color: projected.marginPct < 0 ? "#b91c1c" : "#047857" }}>{projected.marginPct.toFixed(1)}%</span></div>
           <div className="qx-qty"><span className="qx-qty__l" style={{ fontSize: 12, fontWeight: 400 }} title="Gross profit divided by base cost">Markup / cost margin %</span><span style={{ fontSize: 12, fontWeight: 400, color: projected.cost > 0 ? (projected.margin < 0 ? "#b91c1c" : "#047857") : undefined }}>{projected.cost > 0 ? `${(projected.margin / projected.cost * 100).toFixed(1)}%` : "—"}</span></div>
