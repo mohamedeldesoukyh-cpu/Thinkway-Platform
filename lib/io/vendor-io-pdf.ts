@@ -23,6 +23,7 @@ export const INSERTION_ORDER_PDF_OPTIONS: HtmlToPdfOptions = {
   format: "A4",
   printBackground: true,
   preferCSSPageSize: true,
+  initialZoom: 1,
   margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
 };
 
@@ -50,6 +51,8 @@ export const SLIDE_DECK_PDF_OPTIONS: HtmlToPdfOptions = {
 };
 
 export type HtmlToPdfOptions = {
+  /** PDF opening magnification (1 = 100%); reader preferences may override it. */
+  initialZoom?: number;
   format?: "A4";
   width?: string;
   height?: string;
@@ -381,7 +384,20 @@ export async function renderHtmlToPdf(
     if (options.sizeAutoHeightPages) {
       await sizeAutoHeightPagesForPdf(page, options.sizeAutoHeightPages);
     }
-    const pdf = await page.pdf(options);
+    const { initialZoom, ...printOptions } = options;
+    const pdf = await page.pdf(printOptions);
+    if (initialZoom != null) {
+      const { PDFDocument, PDFName } = await import("pdf-lib");
+      const document = await PDFDocument.load(pdf);
+      const firstPage = document.getPages()[0];
+      if (firstPage) {
+        document.catalog.set(
+          PDFName.of("OpenAction"),
+          document.context.obj([firstPage.ref, PDFName.of("XYZ"), null, null, initialZoom]),
+        );
+      }
+      return { ok: true, buffer: Buffer.from(await document.save()) };
+    }
     return { ok: true, buffer: Buffer.from(pdf) };
   } catch (error) {
     const message = formatError(error);

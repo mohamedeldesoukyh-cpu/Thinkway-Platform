@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { PDFDocument, PDFArray, PDFName, PDFNumber } from "pdf-lib";
 
 import {
   renderTermsListHtml,
@@ -92,6 +93,19 @@ function fixtureData(terms: ClientIoTerm[]): VendorIoDocumentData {
 }
 
 const SCENARIOS: Array<{ name: string; terms: ClientIoTerm[] }> = [
+  {
+    name: "Long custom scope",
+    terms: [{ ...VENDOR_IO_DEFAULT_TERMS[0]!, body: [
+      "The Influencer shall deliver the agreed content subject to the following custom production schedule.",
+      "(a) Submit the script within one (1) day of receiving the brief.",
+      "(b) Share the first video draft within three (3) days of script approval.",
+      "(c) The Agency shall provide feedback within three (3) days of receiving the draft.",
+      "(d) Include one (1) concept revision and three (3) rounds of editing adjustments without changing the concept.",
+      "(e) Deliver the final video within two (2) days of receiving final feedback.",
+      "(f) Coordinate publication using audience insights and optimal posting time, subject to prior written approval.",
+      "These deadlines and revision allowances replace conflicting standard provisions for this IO only.",
+    ].join("\n\n") }, ...VENDOR_IO_DEFAULT_TERMS.slice(1)],
+  },
   { name: "Platform Default", terms: VENDOR_IO_DEFAULT_TERMS },
   { name: "UAE Default", terms: applyVendorIoComplianceCountry(VENDOR_IO_DEFAULT_TERMS, "AE") },
   {
@@ -130,6 +144,14 @@ async function assertHtmlPdfParity(name: string, terms: ClientIoTerm[]) {
   const pdfResult = await renderHtmlToPdf(html, INSERTION_ORDER_PDF_OPTIONS);
   assert.equal(pdfResult.ok, true, `${name}: PDF render failed (${pdfResult.ok ? "" : pdfResult.error})`);
   if (!pdfResult.ok) return;
+  const pdfDocument = await PDFDocument.load(pdfResult.buffer);
+  for (const page of pdfDocument.getPages()) {
+    assert.ok(Math.abs(page.getWidth() - 595.28) < 1, "A4 width");
+    assert.ok(Math.abs(page.getHeight() - 841.89) < 1, "A4 height");
+  }
+  const openAction = pdfDocument.catalog.lookup(PDFName.of("OpenAction"), PDFArray);
+  assert.equal(openAction.lookup(1, PDFName).toString(), "/XYZ");
+  assert.equal(openAction.lookup(4, PDFNumber).asNumber(), 1, "IO opens at 100%");
 
   const pdfText = await extractPdfText(pdfResult.buffer);
   const outputDir = process.env.VENDOR_IO_PARITY_OUTPUT_DIR;
