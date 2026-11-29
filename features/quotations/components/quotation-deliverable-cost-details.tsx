@@ -54,7 +54,7 @@ import {
   parseDecimalInput,
   parseUnitsInput,
 } from "@/lib/quotations/quotation-numeric-input";
-import { computeCommercials } from "@/lib/commercial/commercial-engine";
+import { computeAgencyFee, computeCommercials } from "@/lib/commercial/commercial-engine";
 import { cn } from "@/lib/utils";
 
 function stopShortcutBubble(event: React.KeyboardEvent) {
@@ -458,15 +458,17 @@ export function QuotationDeliverableCostDetails({
   );
 
   const paymentCurrency = displayCurrency || "EGP";
+  const resolvedDraft = resolveQuotationRowDraft(item, draft);
   const revenueConversion = {
     from: costCurrency, to: paymentCurrency, sourceRateToEgp: fxRate,
-    targetRateToEgp: displayFxRateToEgp ?? 1, directRates, override: draft?.revenueFxOverride,
+    targetRateToEgp: displayFxRateToEgp ?? 1, directRates, override: resolvedDraft.revenueFxOverride,
   };
-  const paymentAmount = creatorFxAmount(computedTotalClientCost, revenueConversion);
+  const displayRevenue = creatorFxAmount(computedRevenue, revenueConversion);
+  const paymentAmount = displayRevenue + computeAgencyFee({ revenue: displayRevenue, afPct }).afValue;
   const unitClientPrice = (localDeliverable.revenue ?? defaults.revenue ?? 0) / units;
   const displayUnitClientPrice = creatorFxAmount(unitClientPrice, revenueConversion);
   const revenueRate = creatorFxRate(revenueConversion);
-  const customRevenueRate = readCreatorFx(draft?.revenueFxOverride)?.from === costCurrency;
+  const customRevenueRate = readCreatorFx(resolvedDraft.revenueFxOverride)?.from === costCurrency;
   const rateLabel = `${customRevenueRate ? "Custom" : "System"} rate · 1 ${costCurrency} = ${revenueRate.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${paymentCurrency}`;
   const formatAmount = (amount: number, currency: string) => amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + currency;
   const paymentLabel = formatAmount(computedTotalClientCost, costCurrency) + (costCurrency === paymentCurrency ? "" : " / " + formatAmount(paymentAmount, paymentCurrency));

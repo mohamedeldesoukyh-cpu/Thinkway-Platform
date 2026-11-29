@@ -97,7 +97,8 @@ export function rollupDeliverableCommercials(
     const rate = fxRateForCurrency(currency, options);
     const baseRevenue = computeDeliverableClientPrice(deliverable, rate);
     const afPct = resolveDeliverableAfPct(deliverable, options.lineAfPct);
-    const afValue = computeAgencyFee({ revenue: baseRevenue, afPct }).afValue;
+    // Blend percentages before currency rounding so a 10% fee remains 10%.
+    const afValue = baseRevenue * computeAgencyFee({ revenue: baseRevenue, afPct }).afPct / 100;
     costEgp += deliverableLineCost(deliverable) * rate;
     revenueEgp += baseRevenue * rate;
     afValueEgp += afValue * rate;
