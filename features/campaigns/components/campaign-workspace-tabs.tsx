@@ -10,6 +10,7 @@ import {
 import type { CampaignWorkspaceTabId } from "@/features/campaigns/constants/campaign-workspace-tab-order";
 import { cn } from "@/lib/utils";
 
+
 export type CampaignWorkspaceTabDef = EnterpriseTabItem;
 
 type CampaignWorkspaceSortableTabsBarProps = {
@@ -77,8 +78,9 @@ export function CampaignWorkspaceTabPanel({
   children: React.ReactNode;
   className?: string;
 }) {
+
   return (
-    <div className={cn("thinkway-campaign-content min-w-0", className)}>
+    <div className={cn("thinkway-campaign-content min-w-0 border-0", className)}>
       {children}
     </div>
   );

@@ -1,3 +1,4 @@
+import type { ReceiptAccount } from "@/features/collections/receiving-accounts";
 export type BankDetails = {
     payment_type: string;
     currency: string;
@@ -48,6 +49,7 @@ export type PaymentRow = {
     bank: BankDetails;
 };
 export type PaymentDraft = {
+    payingAuxiliaryId?: string;
     paymentDate?: string;
     fee: number;
     vat: number;
@@ -61,6 +63,8 @@ export type PaymentDraft = {
     invoiceAmount?: number;
 };
 export type PaymentEntry = {
+    paying_auxiliary_id?: string | null;
+    paying_account?: ReceiptAccount | null;
     revision?: number;
     cleared_at?: string | null;
     exchange_rate?: number;

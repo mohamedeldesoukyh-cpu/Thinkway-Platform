@@ -54,6 +54,20 @@ function revalidateBilling(paths: { campaignId?: string; invoiceId?: string }) {
   if (paths.invoiceId) revalidatePath(`/billing/invoices/${paths.invoiceId}`);
 }
 
+export async function cancelInvoiceForReplacementAction(_prev: BillingActionState, form: FormData): Promise<BillingActionState> {
+  const parsed = ungenerateInvoiceSchema.safeParse(Object.fromEntries(form.entries()));
+  const version = Number(form.get("version"));
+  if (!parsed.success || !Number.isInteger(version) || version < 1) return { ok: false, message: "Reload the invoice and enter a cancellation reason." };
+  const { supabase, user } = await requireAuthUser();
+  if (!user) return { ok: false, message: "Sign in to cancel an invoice." };
+  const { error } = await supabase.rpc("media_cancel_invoice" as never, { p_invoice: parsed.data.invoice_id, p_version: version, p_reason: parsed.data.reason } as never);
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/campaigns", "layout");
+  revalidatePath("/finance/post-to-accounting");
+  revalidateBilling({ invoiceId: parsed.data.invoice_id });
+  return { ok: true, message: "Invoice cancelled. Generate a replacement for these assignments. Posting it will restore and reverse the old JV, then post the new invoice." };
+}
+
 export async function approveLineForBillingAction(_prev: BillingActionState, formData: FormData): Promise<BillingActionState> {
   const parsed = approveLineForBillingSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return { ok: false, message: "Invalid request." };

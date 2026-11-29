@@ -1,5 +1,6 @@
 "use client";
 
+import { ReceivingAccountSelect } from "@/features/collections/components/receiving-account-select";
 import { useState } from 'react';
 import { ChevronDown, Check, AlertTriangle } from 'lucide-react';
 import { VendorIoInfluencerCell } from '@/features/io/components/vendor-io-influencer-cell';
@@ -58,6 +59,7 @@ export function PlanningRow({row,draft,dirty,selected,canWrite,allowPreparation,
       </div>
       <div><label className="flab" htmlFor={`amount-${id}`}>Pay now · {draft.currency}</label><DecimalInput id={`amount-${id}`} className="in in--num" emptyZero placeholder="0.00" aria-label={`Pay now for ${row.creator} (${draft.currency})`} aria-describedby={errors.length?`errors-${id}`:undefined} aria-invalid={errors.length>0} disabled={!editable} value={Number.isFinite(calculation.payNow)?calculation.payNow:0} onValueChange={amount=>onPatch(row,{mode:'manual',amount})}/></div>
       <div><label className="flab" htmlFor={`date-${id}`}>Payment date</label><input className="in" id={`date-${id}`} type="date" disabled={!editable} value={draft.paymentDate??''} onChange={e=>onPatch(row,{paymentDate:e.target.value})}/></div>
+      <ReceivingAccountSelect label="PY Acc." purpose="creator" value={draft.payingAuxiliaryId??""} onChange={payingAuxiliaryId=>onPatch(row,{payingAuxiliaryId})} currency={draft.currency} disabled={!editable||busy}/>
       <div className="entry__acts">{dirty&&<><button className="b b--sm b--pri" disabled={!editable||busy||errors.length>0||calculation.payNow<=0||!draft.paymentDate} onClick={()=>onSave(id)}>{busy?'Saving…':'Save'}</button><button className="b b--sm" disabled={busy} onClick={()=>onDiscard(id)}>Discard</button></>}</div>
       {dirty&&<div className="entry__prev"><span className="dirty-flag"><i/>Unsaved changes</span>{!errors.length&&calculation.payNow>0&&<span>Preview after payment: <PaymentMoney value={calculation.remaining} currency={row.currency}/></span>}<span>Save records a payment already made.</span></div>}
       {!!errors.length&&<div className="cp-entry-errors" id={`errors-${id}`} role="alert">{errors.map(error=><p key={error}>{error}</p>)}</div>}

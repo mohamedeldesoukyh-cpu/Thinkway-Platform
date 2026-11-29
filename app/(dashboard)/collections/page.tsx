@@ -6,6 +6,7 @@ import { CollectionsRedesign } from "@/features/collections/components/collectio
 import { loadCollectionsRedesign } from "@/features/collections/load-redesign";
 import "@/app/styles/collections-platform-shared.css";
 import "@/app/styles/collections-fragment.css";
+import "@/app/styles/collections-receipts-redesign.css";
 
 export const dynamic = "force-dynamic";
 

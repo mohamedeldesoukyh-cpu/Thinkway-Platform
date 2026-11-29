@@ -33,12 +33,12 @@ export async function saveCollectionFollowUp(input: z.infer<typeof schema>) {
   return { ok: true };
 }
 
-export async function reviseCollectionPayment(input: { id: string; revision: number; amount: number; date: string; method: string; reference: string; notes: string; reason: string }) {
+export async function reviseCollectionPayment(input: { id: string; revision: number; amount: number; date: string; method: string; reference: string; notes: string; reason: string; receivingAuxiliaryId?: string; bankRevision?: number }) {
  const db = await createSupabaseServerClient(); const auth = await requirePermission(db, "collections.write");
  if ("error" in auth) return {ok:false,error:auth.error};
- const parsed = z.object({id:z.string().uuid(),revision:z.number().int().min(0),amount:z.number().positive().finite(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),method:z.string(),reference:z.string().max(120),notes:z.string().max(2000),reason:z.string().trim().min(1).max(500)}).safeParse(input);
+ const parsed = z.object({id:z.string().uuid(),revision:z.number().int().min(0),amount:z.number().positive().finite(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),method:z.string(),reference:z.string().max(120),notes:z.string().max(2000),reason:z.string().trim().min(1).max(500),bankRevision:z.number().int().nonnegative().optional(),receivingAuxiliaryId:z.string().uuid().or(z.literal("")).optional()}).safeParse(input);
  if (!parsed.success) return {ok:false,error:"Check the payment details and enter a correction reason."};
- const {error}=await planningDb(db).rpc("revise_collection_payment",{p_id:input.id,p_revision:input.revision,p_amount:input.amount,p_date:input.date,p_method:input.method,p_reference:input.reference,p_notes:input.notes,p_reason:input.reason});
+ const {error}=await planningDb(db).rpc("revise_collection_payment_with_account",{p_bank_revision:parsed.data.bankRevision??0,p_auxiliary:parsed.data.receivingAuxiliaryId||null,p_id:input.id,p_revision:input.revision,p_amount:input.amount,p_date:input.date,p_method:input.method,p_reference:input.reference,p_notes:input.notes,p_reason:input.reason});
  if(error) return {ok:false,error:error.message.includes('Accounting') ? 'This receipt has an Accounting journal. Reverse it from TW Accounting; posted receipts cannot be edited.' : "Could not save the correction. Refresh and check the invoice balance, payment date and your payment-edit permission."};
  for(const path of ["/collections","/billing","/treasury","/"]) revalidatePath(path);
  return {ok:true};

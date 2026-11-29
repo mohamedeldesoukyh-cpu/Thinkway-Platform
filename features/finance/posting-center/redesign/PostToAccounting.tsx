@@ -176,12 +176,14 @@ export function PostToAccounting(props: PageProps) {
     const done = new Set<string>();
 
     for (const row of batch) {
+      if (done.has(key(row))) continue;
       try {
         if (posted) {
-          await api.unpost({
+          const result = await api.unpost({
             company, type: row.type, id: row.id, operation: 'unpost',
             version: row.version, reason, token: row.token,
           });
+          result?.documents.forEach(document => done.add(key(document as Row)));
         } else {
           await api.post({
             company, type: row.type, id: row.id, operation: 'post',
@@ -489,16 +491,16 @@ export function PostToAccounting(props: PageProps) {
       <ConfirmDialog
         open={confirming && posted}
         label="Confirm accounting posting"
-        title="Unpost these documents?"
-        message={'Unpost the selected documents? Their linked JVs will become '
-          + 'pending and leave posted balances.'}
+        title="Unpost the related campaigns?"
+        message={'All posted revenue, cost and tax journals linked to the selected campaigns will become Pending and leave posted balances, including documents outside the current filter. Their existing amounts remain visible until reposting.'}
         detail={<>
           <BatchDetail rows={selectedRows} />
           <p className="pa-modal__reason">
             <span>Reason</span><b>{reasonTrimmed}</b></p>
           <p className="pa-modal__fine">
-            Journal numbers are kept. Reposting rebuilds the JV at current
-            values and reuses its serial. This is not a deletion.
+            Each campaign is unposted together. If a linked document cannot be
+            unposted, that campaign remains unchanged. Correct the sources, then
+            repost the pending documents to replace amounts on the same JVs.
           </p>
         </>}
         confirmLabel={`Confirm unposting (${selected.size})`}

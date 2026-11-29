@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { PaymentDraft, PaymentRow } from './model';
 
 export const paymentDraftSchema = z.object({
+    payingAuxiliaryId: z.string().uuid().or(z.literal('')).optional(),
     paymentDate: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/),z.literal('')]).optional(),
     fee: z.number().finite().nonnegative(), vat: z.number().min(0).max(100),
     currency: z.string().regex(/^[A-Z]{3}$/), rate: z.number().finite().positive().max(999999999),

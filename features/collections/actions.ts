@@ -231,6 +231,9 @@ export async function recordCollectionPaymentFromWorkspaceAction(
     paidAt = `${suppliedDate}T12:00:00.000Z`;
   }
 
+  const { data: receivingAccount, error: receivingError } = await planningDb(supabase).rpc("collection_receiving_account", { p_auxiliary: formData.get("receiving_auxiliary_id"), p_currency: inv.currency });
+  if (receivingError || !receivingAccount) return { ok: false, error: "Choose an active receiving account under 112001 matching the receipt currency." };
+
   const { data: payment, error } = await supabase
     .from("payments")
     .insert({
@@ -244,7 +247,7 @@ export async function recordCollectionPaymentFromWorkspaceAction(
       notes: emptyToNull(parsed.data.notes),
       paid_at: paidAt,
       recorded_by: auth.userId,
-      metadata: {},
+      metadata: { receiving_account: receivingAccount },
     } as never)
     .select("id")
     .single();

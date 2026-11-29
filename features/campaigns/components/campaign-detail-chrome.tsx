@@ -222,6 +222,7 @@ export function CampaignDetailChrome({
             type="button"
             className="tw-name-edit"
             title="Edit campaign name"
+            disabled={workspace.accounting_edit_locked}
             onClick={onEditHeader}
           >
             <h1>{workspace.name}</h1>
@@ -249,14 +250,14 @@ export function CampaignDetailChrome({
               <div><span className={styles.label}>Base cost (internal creator / vendor cost)</span><b>{headerMoney(cost)}</b></div>
               <div><span className={styles.label}>GP amount · after RS</span><b className={gp < 0 ? styles.negative : agencyFees > 0 ? styles.amber : styles.positive}>{headerMoney(gp)}</b></div>
               <div><span className={styles.label}>GP % · after RS</span><b className={gp < 0 ? styles.negative : agencyFees > 0 ? styles.amber : styles.positive}>{marginPercent.toFixed(1)}%</b></div>
-              <div><span className={styles.label}>Revenue share</span><b className={styles.negative}>{(workspace.financials.revenue_share ?? 0) > 0 ? "−" : ""}{headerMoney(workspace.financials.revenue_share ?? 0)}</b><CampaignRevenueShare campaignId={workspace.id} amountLabel="Edit revenue share" /></div>
+              <div><span className={styles.label}>Revenue share</span><b className={styles.negative}>{(workspace.financials.revenue_share ?? 0) > 0 ? "−" : ""}{headerMoney(workspace.financials.revenue_share ?? 0)}</b><fieldset disabled={workspace.accounting_edit_locked} className="contents"><CampaignRevenueShare campaignId={workspace.id} amountLabel="Edit revenue share" /></fieldset></div>
               <div><span className={styles.label}>Markup / FM %</span><b title="GP divided by base cost">{markupPercent == null ? "—" : `${markupPercent.toFixed(1)}%`}</b></div>
             </div>
           </section>
           <section aria-label="Client-facing metrics">
             <div className={styles.band}>Client-facing</div>
             <div className={styles.cells}>
-              <div><span className={styles.label}>Display currency</span><CommercialCurrencySelect appearance="header" label={null} layout="inline" value={displayCurrency} onChange={handleCurrencyChange} disabled={currencyPending} /></div>
+              <div><span className={styles.label}>Display currency</span><CommercialCurrencySelect appearance="header" label={null} layout="inline" value={displayCurrency} onChange={handleCurrencyChange} disabled={currencyPending || workspace.accounting_edit_locked} /></div>
               <div><span className={styles.label}>Client cost before agency fees</span><b>{headerMoney(clientCost)}</b></div>
               <div><span className={styles.label}>Agency fees (AF)</span><b>{headerMoney(agencyFees)}</b></div>
               <div><span className={styles.label}>Total investment</span><b>{headerMoney(revenue)}</b></div>

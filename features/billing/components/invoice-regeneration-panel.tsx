@@ -19,6 +19,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  cancelInvoiceForReplacementAction,
   regenerateInvoiceAction,
   ungenerateInvoiceAction,
   type BillingActionState,
@@ -33,11 +34,16 @@ type InvoiceRegenerationPanelProps = {
 };
 
 export function InvoiceRegenerationPanel({ invoice,accountingCorrection=false }: InvoiceRegenerationPanelProps) {
-  const [mode, setMode] = useState<"ungenerate" | "regenerate" | null>(null);
+  const [mode, setMode] = useState<"ungenerate" | "regenerate" | "cancel" | null>(null);
   const [reason, setReason] = useState("");
   const handledUngenerateRef = useRef<string | null>(null);
   const handledRegenerateRef = useRef<string | null>(null);
 
+  const [cancelState, cancelAction, cancelPending] = useActionState(async (previous: BillingActionState, form: FormData) => {
+    const next = await cancelInvoiceForReplacementAction(previous, form);
+    if (next.ok) { setMode(null); setReason(""); showSuccessToastOnce(next.message ?? "Invoice cancelled."); }
+    return next;
+  }, { ok: false } satisfies BillingActionState);
   const [ungenerateState, ungenerateAction, ungeneratePending] = useActionState(
     async (previous:BillingActionState,form:FormData)=>{
       const next=await ungenerateInvoiceAction(previous,form);
@@ -124,6 +130,7 @@ export function InvoiceRegenerationPanel({ invoice,accountingCorrection=false }:
             ↺ Regenerate invoice
           </button>
         ) : null}
+        {invoice.status !== "void" && <button type="button" className="tw-b sm" disabled={!accountingCorrection || invoice.amount_paid > 0 || invoice.regeneration_status !== "active"} title={invoice.amount_paid > 0 ? "Invoices with receipts cannot be cancelled." : !accountingCorrection ? "Unpost in Post to Accounting first." : "Cancel and generate a replacement manually"} onClick={() => setMode("cancel")}>Cancel invoice</button>}
         {invoice.ungenerate_reason ? (
           <p className="tw-gov-reason">Last un-generate reason: {invoice.ungenerate_reason}</p>
         ) : null}
@@ -133,22 +140,22 @@ export function InvoiceRegenerationPanel({ invoice,accountingCorrection=false }:
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {mode === "ungenerate" ? "Un-generate invoice" : "Regenerate invoice"}
+              {mode === "cancel" ? "Cancel invoice" : mode === "ungenerate" ? "Un-generate invoice" : "Regenerate invoice"}
             </DialogTitle>
             <DialogDescription>
-              {mode === "ungenerate"
+              {mode === "cancel" ? "This unpaid invoice will be retained as cancelled. Generate a replacement manually, including all cancelled assignments. Posting the replacement will restore and reverse the old pending JV and create a new JV. Invoices with receipts cannot be cancelled." : mode === "ungenerate"
                 ? `Unlock lines linked to ${formatDocumentNumberForDisplay(invoice.document_number)}. Invoice number ${formatDocumentNumberForDisplay(invoice.document_number)} remains reserved.`
                 : `Refresh totals from corrected campaign lines. Invoice ${formatDocumentNumberForDisplay(invoice.document_number)} will be re-locked.`}
             </DialogDescription>
           </DialogHeader>
           <form
-            action={mode === "ungenerate" ? ungenerateAction : regenerateAction}
+            action={mode === "cancel" ? cancelAction : mode === "ungenerate" ? ungenerateAction : regenerateAction}
             className="grid gap-3"
           >
             {mode === "regenerate" && coverage ? (
               <InvoiceRegenerateCoveragePanel coverage={coverage} />
             ) : null}
-            <input type="hidden" name="invoice_id" value={invoice.id} />
+            <input type="hidden" name="invoice_id" value={invoice.id} /><input type="hidden" name="version" value={invoice.version_number} />{mode === "cancel" && cancelState.message && !cancelState.ok && <p role="alert">{cancelState.message}</p>}
             <div className="grid gap-2">
               <Label htmlFor="gov_reason">Reason (required)</Label>
               <Textarea
@@ -167,14 +174,14 @@ export function InvoiceRegenerationPanel({ invoice,accountingCorrection=false }:
               </Button>
               <Button
                 type="submit"
-                variant={mode === "ungenerate" ? "destructive" : "default"}
+                variant={mode === "ungenerate" || mode === "cancel" ? "destructive" : "default"}
                 disabled={
-                  (mode === "ungenerate" ? ungeneratePending : regeneratePending) ||
+                  (mode === "cancel" ? cancelPending : mode === "ungenerate" ? ungeneratePending : regeneratePending) ||
                   !reason.trim() ||
                   (mode === "regenerate" && regenerateBlocked)
                 }
               >
-                {mode === "ungenerate"
+                {mode === "cancel" ? (cancelPending ? "Cancelling…" : "Confirm cancel invoice") : mode === "ungenerate"
                   ? ungeneratePending
                     ? "Un-generating…"
                     : "Confirm un-generate"

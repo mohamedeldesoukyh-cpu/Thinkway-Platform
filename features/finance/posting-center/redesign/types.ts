@@ -136,7 +136,7 @@ export interface PostingApi {
     company: string; type: string; id: string;
   }): Promise<AllocationData>;
   post(body: PostBody): Promise<void>;
-  unpost(body: UnpostBody): Promise<void>;
+  unpost(body: UnpostBody): Promise<void | { documents: Array<{ id: string; type: string }> }>;
   allocate(body: AllocateBody): Promise<void>;
 }
 

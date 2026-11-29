@@ -4,6 +4,7 @@ import { formatDocumentNumberForDisplay as documentLabel } from "@/lib/documents
 import { useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { SearchableSelect } from "@/components/forms/searchable-select";
+import { ReceivingAccountSelect } from "./receiving-account-select";
 import { AdvanceReceiptForm } from "./advance-receipt-form";
 import { CollectionPaymentHistory } from "./payment-history";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -76,6 +77,7 @@ function ReceiptForm({ invoices: allInvoices, preferred, asOf }: { invoices: Col
   const invoices = invoiceScope === "all" ? allInvoices : allInvoices.filter(r => r.outstanding > 0);
   const [id, setId] = useState(preferred || (invoices.length === 1 ? invoices[0].id : ""));
   const [amount, setAmount] = useState("");
+  const [receivingAuxiliaryId, setReceivingAuxiliaryId] = useState("");
   const [method, setMethod] = useState("bank_transfer");
   const [date, setDate] = useState(asOf.slice(0, 10));
   const [reference, setReference] = useState("");
@@ -87,14 +89,14 @@ function ReceiptForm({ invoices: allInvoices, preferred, asOf }: { invoices: Col
     try {
       const raw = sessionStorage.getItem("collections-receipt-draft");
       if (!raw) { toast.info("No saved draft in this browser session."); return; }
-      const draft = JSON.parse(raw); setId(draft.id ?? ""); setAmount(draft.amount ?? ""); setMethod(draft.method ?? "bank_transfer"); setDate(draft.date ?? asOf.slice(0, 10)); setReference(draft.reference ?? ""); setNotes(draft.notes ?? "");
+      const draft = JSON.parse(raw); setId(draft.id ?? ""); setAmount(draft.amount ?? ""); setMethod(draft.method ?? "bank_transfer"); setDate(draft.date ?? asOf.slice(0, 10)); setReference(draft.reference ?? ""); setNotes(draft.notes ?? ""); setReceivingAuxiliaryId(draft.receivingAuxiliaryId ?? "");
     } catch { toast.error("The saved draft could not be restored."); }
   }
   function submit() {
-    if (saving.current || pending || !row || !date || date > asOf.slice(0, 10) || !Number.isFinite(value) || value <= 0 || value > row.outstanding) return;
+    if (saving.current || pending || !receivingAuxiliaryId || !row || !date || date > asOf.slice(0, 10) || !Number.isFinite(value) || value <= 0 || value > row.outstanding) return;
     saving.current = true;
     const fd = new FormData();
-    for (const [key, v] of Object.entries({ invoice_id: id, amount, payment_method: method, reference_number: reference, notes, paid_at: date })) fd.set(key, v);
+    for (const [key, v] of Object.entries({ invoice_id: id, amount, receiving_auxiliary_id: receivingAuxiliaryId, payment_method: method, reference_number: reference, notes, paid_at: date })) fd.set(key, v);
     start(async () => {
       try {
       const result = await recordCollectionPaymentFromWorkspaceAction(fd);
@@ -106,6 +108,7 @@ function ReceiptForm({ invoices: allInvoices, preferred, asOf }: { invoices: Col
   return <form data-payment-create aria-busy={pending} className="tw-c" onSubmit={e => { e.preventDefault(); submit(); }}><Head title="Record client payment" subtitle="Record money received · partial receipts update the invoice balance"><label className="tw-f" style={{margin:0}}>Invoices<select className="tw-in" aria-label="Show invoices" value={invoiceScope} onChange={e => setInvoiceScope(e.target.value)}><option value="unsettled">Unsettled</option><option value="all">Show all invoices</option></select></label></Head>
     {!invoices.length && <div className="tw-note">No invoice matches this selection. Choose Show all invoices to include settled invoices, or change the client filter.</div>}
     <div className="tw-form">
+      <ReceivingAccountSelect value={receivingAuxiliaryId} onChange={setReceivingAuxiliaryId} currency={row?.currency} disabled={pending} />
       <div className="tw-f"><label className="tw-lbl" htmlFor="cr-invoice">Invoice</label><select className="tw-in" id="cr-invoice" required value={id} onChange={e => setId(e.target.value)}><option value="">Select invoice</option>{invoices.map(r => <option key={r.id} value={r.id}>{documentLabel(r.document_number)} · {r.client_name} · {r.currency} {money(r.outstanding)} {r.outstanding > 0 ? "open" : "· Settled"}</option>)}</select></div>
       <div className="tw-f"><label className="tw-lbl" htmlFor="cr-amount">Amount received</label><input className="tw-cwin" id="cr-amount" required max={row?.outstanding} type="number" min="0.01" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" /></div>
       <div className="tw-f"><label className="tw-lbl" htmlFor="cr-currency">Invoice currency</label><input className="tw-in" id="cr-currency" value={row?.currency ?? "Select invoice"} readOnly /></div>
@@ -117,7 +120,7 @@ function ReceiptForm({ invoices: allInvoices, preferred, asOf }: { invoices: Col
     <div className="tw-po">{[["Invoice total", row?.total], ["Already received", row?.amount_paid], ["This receipt", amount ? value : undefined], ["Remaining after", row ? row.outstanding - (Number.isFinite(value) ? value : 0) : undefined]].map(([label, v]) => <div key={String(label)}><i>{label}</i><b className={!v ? "z" : ""}>{typeof v === "number" ? money(v) : "—"}</b></div>)}</div>
     {row && row.outstanding <= 0 && <div className="tw-note">This invoice is settled. View or correct its receipts in Payment history below; no additional payment can be saved.</div>}
     {row && value > row.outstanding && <div className="tw-note wrn">This receipt exceeds the open balance. Adjust the amount before recording it.</div>}
-    <div className="tw-ch"><span className="tw-hint">Ctrl+S saves the payment. Save draft keeps details in this browser session; Load saved draft fills them back in without recording a payment.</span><span className="tw-sp" /><button type="button" className="tw-b" onClick={restore} title="Loads details saved in this browser session; does not restore a deleted payment.">Load saved draft</button><button type="button" className="tw-b" onClick={() => { sessionStorage.setItem("collections-receipt-draft", JSON.stringify({ id, amount, method, date, reference, notes })); toast.success("Draft saved in this browser session."); }}>Save draft</button><button className="tw-b pri" disabled={pending || !row || !date || !Number.isFinite(value) || value <= 0 || value > row.outstanding} type="submit" aria-keyshortcuts="Control+s Meta+s" title="Save payment (Ctrl+S)">{pending ? "Saving…" : "Save payment"}</button></div>
+    <div className="tw-ch"><span className="tw-hint">Ctrl+S saves the payment. Save draft keeps details in this browser session; Load saved draft fills them back in without recording a payment.</span><span className="tw-sp" /><button type="button" className="tw-b" onClick={restore} title="Loads details saved in this browser session; does not restore a deleted payment.">Load saved draft</button><button type="button" className="tw-b" onClick={() => { sessionStorage.setItem("collections-receipt-draft", JSON.stringify({ id, amount, method, date, reference, notes, receivingAuxiliaryId })); toast.success("Draft saved in this browser session."); }}>Save draft</button><button className="tw-b pri" disabled={pending || !row || !date || !Number.isFinite(value) || value <= 0 || value > row.outstanding} type="submit" aria-keyshortcuts="Control+s Meta+s" title="Save payment (Ctrl+S)">{pending ? "Saving…" : "Save payment"}</button></div>
   </form>;
 }
 
@@ -166,7 +169,7 @@ export function CollectionsRedesign({ data }: { data: CollectionsPageData }) {
   function record(id: string) { setReceiptType("actual"); setPreferredInvoice(id); navigate("record"); }
   function editFollowUp(kind: "contact" | "due", id: string, label: string) { setFollowUp({ kind, id, label }); setFollowDate(data.asOf.slice(0, 10)); setFollowNotes(""); setConfirmed(false); }
   const lastContact = Object.entries(data.contacts).filter(([id]) => allInvoices.some(r => r.id === id)).map(([, date]) => date).sort().at(-1);
-  return <div className="collections-suite" style={{ minWidth: 0, maxWidth: "100%", fontFamily: "var(--font-sans, Geist), sans-serif" }}>
+  return <div className="collections-suite rec-ui" style={{ minWidth: 0, maxWidth: "100%", fontFamily: "var(--font-sans, Geist), sans-serif" }}>
     <div className="tw-mast">
       <div className="tw-mh"><span className="id">A/R</span><h1>Collections</h1><span className="sub">Aging, receivables and collection performance · aged from the <b>due date</b>, as of {dateLabel(data.asOf)}</span><span className="tw-sp" /><span className="st">{currency} presentation</span></div>
       <div className="tw-mb"><span className="lb">{overdue.length ? "Blocker" : "A/R status"}</span><span><span className="msg">{summary.percent === 100 ? "Every open balance is past due" : overdue.length ? `${summary.percent?.toFixed(0)}% of open balances are past due` : "No overdue balances"}</span><br /><span className="sub">{summary.total ? summary.buckets.filter(b => b.amount > 0).map(b => `${(b.amount / summary.total * 100).toFixed(0)}% of A/R sits in ${BUCKETS[summary.buckets.indexOf(b)]}${summary.buckets.indexOf(b) ? " days" : ""}`).join(" · ") : "No open balance in this currency."}</span></span><span className="tw-sp" /><button className="go" onClick={() => navigate("aging")}>Open A/R aging</button></div>
