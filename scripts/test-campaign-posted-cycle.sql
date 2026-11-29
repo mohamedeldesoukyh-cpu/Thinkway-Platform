@@ -42,6 +42,17 @@ BEGIN
  q:=tw_accounting_media_source(c,'supplier_invoice',supplier);j2:=tw_accounting_media_post(c,'supplier_invoice',supplier,q->>'token');
 
  IF NOT campaign_accounting_edit_locked(h.id) THEN RAISE EXCEPTION 'Campaign lock missing'; END IF;
+ BEGIN
+  RESET ROLE;
+  INSERT INTO creator_payment_entries(id,campaign_id,assignment_id,io_id,creator_name,original_currency,original_amount,original_total,original_fee,vat_percent,payment_currency,exchange_rate,payment_amount,status,source,payment_date)
+  VALUES(supplier,h.id,a.id,(SELECT id FROM vendor_ios LIMIT 1),'Rollback payment','EGP',10,600,600,0,'EGP',1,10,'paid','manual',CURRENT_DATE);
+  SET LOCAL ROLE authenticated;
+  UPDATE campaign_influencers SET vendor_payment_status='pending',vendor_paid_at=NULL WHERE id=a.id;
+  PERFORM revise_creator_payment(supplier,0,NULL,NULL,true,'Rollback payment correction');
+  IF (SELECT vendor_payment_status::text FROM campaign_influencers WHERE id=a.id)<>'unpaid' THEN RAISE EXCEPTION 'Finance payment status failed while campaign posted'; END IF;
+  RAISE EXCEPTION 'Rollback payment case' USING ERRCODE='ZX002';
+ EXCEPTION WHEN SQLSTATE 'ZX002' THEN NULL;
+ END;
  blocked:=false; BEGIN UPDATE campaign_headers SET name='Forbidden' WHERE id=h.id; EXCEPTION WHEN check_violation THEN blocked:=true; END;
  IF NOT blocked THEN RAISE EXCEPTION 'Posted campaign header editable'; END IF;
  blocked:=false; BEGIN UPDATE campaign_lines SET name='Forbidden' WHERE id=l.id; EXCEPTION WHEN check_violation THEN blocked:=true; END;
@@ -81,5 +92,3 @@ BEGIN
  RAISE NOTICE 'PASS: campaign lock, atomic campaign unpost, pending original amounts, editable sources, revised VAT and same JV numbers';
 END $$;
 ROLLBACK;
-
-

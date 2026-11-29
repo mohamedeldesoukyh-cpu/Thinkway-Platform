@@ -58,9 +58,18 @@ REVOKE ALL ON FUNCTION public.campaign_posted_row_campaign(text,jsonb) FROM PUBL
 CREATE OR REPLACE FUNCTION public.guard_posted_campaign_edit() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE before_row jsonb:=CASE WHEN TG_OP<>'INSERT' THEN to_jsonb(OLD) END;
- after_row jsonb:=CASE WHEN TG_OP<>'DELETE' THEN to_jsonb(NEW) END; campaign uuid;
+ after_row jsonb:=CASE WHEN TG_OP<>'DELETE' THEN to_jsonb(NEW) END; campaign uuid; paid numeric; payable numeric;
 BEGIN
  IF TG_OP='UPDATE' AND before_row=after_row THEN RETURN NEW; END IF;
+ -- Finance can still record/clear payments: only a status derived from the
+ -- existing payment ledger may refresh, never creator or campaign input fields.
+ IF TG_OP='UPDATE' AND TG_TABLE_NAME='campaign_influencers'
+ AND (before_row-ARRAY['updated_at','vendor_payment_status','vendor_paid_at'])=(after_row-ARRAY['updated_at','vendor_payment_status','vendor_paid_at']) THEN
+  SELECT coalesce(sum(original_amount),0) INTO paid FROM creator_payment_entries WHERE assignment_id=(after_row->>'id')::uuid AND status='paid' AND cleared_at IS NULL;
+  SELECT round(coalesce((after_row->>'cost_before_vat')::numeric,(after_row->>'agreed_fee')::numeric,0)*(1+coalesce(t.vat,(after_row->>'cost_vat_percent')::numeric,0)/100),2) INTO payable FROM (SELECT 1) x LEFT JOIN creator_payment_terms t ON t.assignment_id=(after_row->>'id')::uuid;
+  IF after_row->>'vendor_payment_status'=(CASE WHEN paid>0 AND paid>=payable THEN 'paid' WHEN paid>0 THEN 'pending' ELSE 'unpaid' END)
+  AND (after_row->>'vendor_paid_at' IS NULL OR paid>=payable AND (after_row->>'vendor_paid_at')::timestamptz=now()) THEN RETURN NEW; END IF;
+ END IF;
  -- Receipts/payments may refresh derived balances while the campaign is locked.
  -- Direct campaign edits never qualify for this narrow nested-trigger exception.
  IF TG_OP='UPDATE' AND pg_trigger_depth()>1 AND TG_TABLE_NAME IN ('campaign_lines','campaign_influencers','assignment_deliverables')
