@@ -4,6 +4,15 @@ const postcss = require('postcss');
 // Conditional rules stay untouched. This preserves cascade order and specificity.
 module.exports = function optimizeCollectionsCss(text) {
   const root = postcss.parse(text), seen = new Map(), hiddenPseudos = new Set();
+  // The Collections implementation uses tw-dc2 summary cards (no tw-k tiles),
+  // whose headings contain only a title and subtitle, never toolbar controls.
+  root.walkRules(rule => {
+    const selectors = rule.selectors.filter(selector =>
+      !/\.tw-k\b/.test(selector) &&
+      !/\.tw-dc2__h (?:\.tw-(?:b|p|sp|cs)\b|> span:first-child)/.test(selector));
+    if (!selectors.length) rule.remove();
+    else rule.selectors = selectors;
+  });
   for (const rule of [...root.nodes].reverse()) {
     if (rule.type !== 'rule') continue;
     if (rule.selectors.every(selector => hiddenPseudos.has(selector))) {
