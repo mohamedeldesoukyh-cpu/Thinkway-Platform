@@ -191,6 +191,8 @@ export type CampaignLineWorkspace = {
   vendor_io_reopen_reason?: string | null;
   vendor_io_document_number: string | null;
   revenue_locked: boolean;
+  accounting_posted?: boolean;
+  invoice_budget_editable?: boolean;
   commercial_client_locked?: boolean;
   commercial_cost_locked?: boolean;
   cost_locked: boolean;

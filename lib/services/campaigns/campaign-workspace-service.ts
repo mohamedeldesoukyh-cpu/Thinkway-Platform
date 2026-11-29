@@ -283,6 +283,12 @@ export async function getCampaignWorkspace(
   const { data: documentLocks, error: documentLockError } = await supabase.rpc("assignment_commercial_locks" as never, { p_lines: [...lineIds] } as never);
   if (documentLockError) console.error("[campaign-workspace] Cannot verify document commercial locks", documentLockError.message);
   const documentLockMap = new Map(((documentLocks ?? []) as { line_id: string; cost_locked: boolean; client_locked: boolean }[]).map(lock => [lock.line_id, lock]));
+  const { data: postedLocks, error: postedLockError } = await supabase.rpc("assignment_accounting_locks" as never, { p_lines: [...lineIds] } as never);
+  if (postedLockError) throw new Error("Cannot verify posted assignment locks: " + postedLockError.message);
+  const postedLineIds = new Set(((postedLocks ?? []) as { line_id: string; posted: boolean }[]).filter(lock => lock.posted).map(lock => lock.line_id));
+  const { data: budgetOptions, error: budgetError } = await supabase.rpc("assignment_invoice_budget_options" as never, { p_lines: [...lineIds] } as never);
+  if (budgetError) throw new Error("Cannot verify revenue budget eligibility: " + budgetError.message);
+  const budgetLineIds = new Set(((budgetOptions ?? []) as { line_id: string; editable: boolean }[]).filter(row => row.editable).map(row => row.line_id));
   const lineDocMap = new Map(lines.map((l) => [l.id, l.document_number]));
   const vendorIoDocById = new Map(
     (vendorIos ?? []).map((vio) => {
@@ -614,6 +620,8 @@ export async function getCampaignWorkspace(
           vendorIoDocById.get(line.vendor_io_id) ??
           null)
         : null,
+      accounting_posted: postedLineIds.has(line.id),
+      invoice_budget_editable: budgetLineIds.has(line.id),
       revenue_locked: line.revenue_locked ?? false,
       commercial_client_locked: documentLockMap.get(line.id)?.client_locked ?? true,
       commercial_cost_locked: documentLockMap.get(line.id)?.cost_locked ?? true,

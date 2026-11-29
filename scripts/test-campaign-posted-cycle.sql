@@ -82,6 +82,8 @@ BEGIN
  IF (SELECT jsonb_agg(to_jsonb(x) ORDER BY to_jsonb(x)::text) FROM tw_accounting_journal_lines x WHERE journal_id IN(j,j2)) IS DISTINCT FROM before_lines THEN RAISE EXCEPTION 'Unpost changed journal amounts'; END IF;
  IF (SELECT subtotal FROM creator_supplier_invoices WHERE id=supplier)<>(SELECT cost_before_vat FROM campaign_influencers WHERE id=a.id) THEN RAISE EXCEPTION 'Earlier assignment changes not reflected in pending source'; END IF;
  IF campaign_accounting_edit_locked(h.id) THEN RAISE EXCEPTION 'Campaign stayed locked after all JVs pending'; END IF;
+ blocked:=false; BEGIN PERFORM media_cancel_invoice(inv,1,'Cannot cancel receipt invoice'); EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%receipts%' THEN RAISE; END IF;blocked:=true;END;
+ IF NOT blocked THEN RAISE EXCEPTION 'Cancellation accepted receipt-bearing invoice'; END IF;
  UPDATE campaign_headers SET name='Corrected campaign' WHERE id=h.id;
  PERFORM update_reopened_vendor_cost_side(h.id,l.id,'EGP',400,0,14,NULL);
  IF NOT EXISTS(SELECT 1 FROM creator_supplier_invoices WHERE id=supplier AND subtotal=400 AND vat_amount=56) THEN RAISE EXCEPTION 'Supplier correction did not synchronize'; END IF;

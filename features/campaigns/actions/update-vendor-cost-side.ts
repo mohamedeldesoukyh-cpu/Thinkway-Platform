@@ -14,6 +14,19 @@ const schema = z.object({
   fx: z.string().max(400).nullable().refine(v => v === null || readCreatorFx(v) !== null),
 });
 
+export async function reviseAssignmentRevenueBudget(input: { lineId: string; expected: number; revenue: number }) {
+  const parsed = z.object({ lineId: z.string().uuid(), expected: z.number().finite(), revenue: z.number().finite().min(0) }).safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Enter a valid revenue amount." };
+  const db = await createSupabaseServerClient();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return { ok: false, message: "Sign in to revise revenue." };
+  const { error } = await db.rpc("media_revise_assignment_revenue" as never, { p_line: input.lineId, p_expected: input.expected, p_revenue: input.revenue } as never);
+  if (error) return { ok: false, message: error.message };
+  revalidatePath("/campaigns", "layout");
+  revalidatePath("/billing", "layout");
+  return { ok: true, message: "Revenue budget revised. Issued invoices and receipts are unchanged; invoiced percentage and remaining revenue are recalculated." };
+}
+
 export async function updateVendorCostSideAction(input: z.infer<typeof schema>): Promise<UpdateAssignmentLineCommercialsResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Enter a valid currency, cost, VAT and positive FX rate." };

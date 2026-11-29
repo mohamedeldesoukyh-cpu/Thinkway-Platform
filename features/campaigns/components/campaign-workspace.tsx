@@ -425,7 +425,7 @@ function CampaignWorkspaceViewBody({
       reloadVendorIos={reloadVendorIos}
     >
     <div className="twcd thinkway-campaign-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      {workspace.accounting_edit_locked && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"><strong>Campaign locked · Posted to Accounting.</strong> Unpost all linked posted documents before editing any campaign field. <a className="font-semibold underline" href="/finance/post-to-accounting">Open Post to Accounting</a></div>}
+      {workspace.accounting_edit_locked && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"><strong>Posted assignments locked.</strong> Only assignments covered by posted documents and shared campaign settings are locked. Other assignments remain editable. Unpost before correcting posted assignments. <a className="font-semibold underline" href="/finance/post-to-accounting">Open Post to Accounting</a></div>}
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}

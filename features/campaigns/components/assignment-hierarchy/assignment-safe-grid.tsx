@@ -1,12 +1,12 @@
 "use client";
 
+import { AssignmentPostedRowBoundary } from "./assignment-grid-edit-session";
 import { createPortal } from "react-dom";
 import { AssignmentQuickActions } from "../assignment-quick-actions";
 import { campaignMoney, useCampaignCurrency, CampaignLineFinancial } from "../campaign-money";
 import { aggregateCampaignDisplayFinancials } from "@/lib/campaigns/campaign-display-financials";
 import { creatorFxAmount } from "@/lib/commercial/creator-fx";
 import {
-  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -281,7 +281,7 @@ export function AssignmentSafeGrid({
 
   const addChildDeliverable = useCallback(
     (line: CampaignLineWorkspace) => {
-      if (!gridEdit.isEditing || line.vendor_assignment_locked || pendingAdd) return;
+      if (!gridEdit.isEditing || line.vendor_assignment_locked || line.accounting_posted || pendingAdd) return;
       const platformOptions = getCreatorConnectedPlatformOptions({
         creatorPlatformAccounts: line.creator_platform_accounts,
         assignment: line.assignment,
@@ -635,6 +635,7 @@ export function AssignmentSafeGrid({
           </AssignmentGridRow>
           {preparedRows.map((row) => {
             const line = row.group.line;
+            const gates = { ...resolveAssignmentsGridGates(audienceView), enableEditActions: resolveAssignmentsGridGates(audienceView).enableEditActions && !line.accounting_posted };
             const clientBilling = assignmentClientBilling(line);
             const expanded = gates.enableExpansion && expandedIds.has(row.lineId);
             const meta = row.meta;
@@ -644,7 +645,7 @@ export function AssignmentSafeGrid({
               : [];
             const lineCurrency = resolveAssignmentLineCurrency(line);
             return (
-              <Fragment key={row.lineId}>
+              <AssignmentPostedRowBoundary key={row.lineId} locked={Boolean(line.accounting_posted)}>
                     {tryRenderRowCells(row.lineId, parentColSpan, () => (
                       <AssignmentGridRow
                         cols={gridCols}
@@ -960,7 +961,7 @@ export function AssignmentSafeGrid({
                         fallbackChildTableWidthPx={childGridAlignment.fallbackChildTableWidthPx}
                       />
                     ) : null}
-              </Fragment>
+              </AssignmentPostedRowBoundary>
             );
           })}
         </div>

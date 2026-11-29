@@ -6,8 +6,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { creatorFxRate } from "@/lib/commercial/creator-fx";
-import { updateVendorCostSideAction } from "@/features/campaigns/actions/update-vendor-cost-side";
-import { useCampaignAccountingLock } from "../campaign-accounting-lock";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { updateVendorCostSideAction, reviseAssignmentRevenueBudget } from "@/features/campaigns/actions/update-vendor-cost-side";
+
 import { useAssignmentFx } from "./use-assignment-fx";
 import { useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 import { aggregateCampaignDisplayFinancials } from "@/lib/campaigns/campaign-display-financials";
@@ -57,6 +58,8 @@ export function AssignmentCommercialPaneProvider({ campaignId, hierarchy, curren
   const [selected, setSelected] = useState<Target | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Partial<Draft>>>({});
   const [revision, setRevision] = useState<{ quotationId: string; lines: CommercialRevisionDialogLine[]; draftKey: string } | null>(null);
+  const [budget, setBudget] = useState<{ lineId: string; expected: number; revenue: number } | null>(null);
+  const [budgetError, setBudgetError] = useState<string | null>(null);
   const [height, setHeight] = useState(280);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -117,7 +120,7 @@ export function AssignmentCommercialPaneProvider({ campaignId, hierarchy, curren
   if (vendorCorrection) initial.urCost /= Number(line?.fx_cost_revenue_cross_rate || (line?.cost_received ? Number(line.cost_before_vat) / Number(line.cost_received) : 1));
   const draft = { ...initial, ...drafts[selectedKey] };
   const revenueCurrency = vendorCorrection ? line?.currency_code || hierarchy.currency_code : draft.currency;
-  const campaignPosted = useCampaignAccountingLock();
+  const campaignPosted = Boolean(line?.accounting_posted);
   const readOnly = campaignPosted || pending || gridEdit.isEditing || gridEdit.saving || isPackageChild || Boolean(child?.is_locked || child?.is_synthetic);
   const fx = useAssignmentFx(line, revenueCurrency, !readOnly && !child && (vendorCorrection || !drafts[selectedKey]), vendorCorrection ? draft.currency : undefined);
   let costCrossRate = 1;
@@ -236,7 +239,7 @@ export function AssignmentCommercialPaneProvider({ campaignId, hierarchy, curren
             {number("Cost amount", "cost")}{number("UR Cost", "urCost")}{number("Cost VAT %", "costVat", { max: 100 })}
             {total("Cost VAT", costTax.vatAmount, "cost")}{total("Cost incl. VAT", costTax.afterVat, "cost")}{total("Total cost", roundMoney(costTax.afterVat + draft.urCost), "cost")}
           </div></section>
-          <section className="acp-section acp-revenue" aria-label="Revenue"><h3>Revenue {clientLocked && <span className="acp-lock" tabIndex={0} title="Linked invoice protects revenue, currency, fees, VAT and FX. Use the finance revision workflow to change them.">Locked</span>} {vendorCorrection && <small>{revenueCurrency} · Invoice unchanged</small>} {fx.controls("revenue")}</h3><div className="acp-fields">
+          <section className="acp-section acp-revenue" aria-label="Revenue">{line.invoice_budget_editable && !child && <button type="button" className="acp-button" disabled={pending} onClick={() => { setBudgetError(null); setBudget({ lineId: line.id, expected: Number(line.revenue_before_vat), revenue: Number(line.revenue_before_vat) }); }}>Revise revenue budget</button>}<h3>Revenue {clientLocked && <span className="acp-lock" tabIndex={0} title="Linked invoice protects revenue, currency, fees, VAT and FX. Use the finance revision workflow to change them.">Locked</span>} {vendorCorrection && <small>{revenueCurrency} · Invoice unchanged</small>} {fx.controls("revenue")}</h3><div className="acp-fields">
             {number("Revenue", "revenue")}{number("UR Rev", "urRevenue")}{number("AF %", "af", { max: 100 })}{total("AF", afAmount)}{total("Rev before VAT", revenueTax.beforeVat)}{number("Rev VAT %", "revVat", { max: 100 })}{total("Rev VAT", revenueTax.vatAmount)}{total("Total Billing", revenueTax.afterVat)}
           </div>{!child && <label style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 20, paddingBottom: 12 }}><input type="checkbox" checked={draft.free_for_client} disabled={readOnly || vendorCorrection || clientLocked || fx.dirty} onChange={event => { const next = toggleFreeClientPrice(draft, draft.revenue, draft.urRevenue, event.target.checked); setDrafts(previous => ({ ...previous, [selectedKey]: { ...previous[selectedKey], free_for_client: next.free_for_client, client_price_before_free: next.client_price_before_free, revenue: next.revenue, urRevenue: next.usage } })); }} />Free for the client</label>}</section>
         </div>
@@ -254,5 +257,10 @@ export function AssignmentCommercialPaneProvider({ campaignId, hierarchy, curren
       setRevision(null);
       router.refresh();
     }}
-  />}<span ref={marker} hidden />{editor && (host ? createPortal(editor, host) : editor)}</PaneContext.Provider>;
+  />}<Dialog open={budget !== null} onOpenChange={open => { if (!open && !pending) setBudget(null); }}><DialogContent><DialogHeader><DialogTitle>Revise revenue budget</DialogTitle><DialogDescription>Issued invoice amounts stay unchanged. The invoiced percentage and uninvoiced balance will use the revised revenue. Revenue is distributed proportionally across the assignment’s deliverables and posts. Unpost all linked invoices first.</DialogDescription></DialogHeader>
+    {budget && <form className="grid gap-4" onSubmit={async event => { event.preventDefault(); if (pending) return; setPending(true); setBudgetError(null); try { const result = await reviseAssignmentRevenueBudget(budget); if (result.ok) { setBudget(null); setMessage({ ok: true, text: result.message }); router.refresh(); } else setBudgetError(result.message); } catch { setBudgetError("Unable to save. Please retry."); } finally { setPending(false); } }}>
+      <label>Assignment revenue before VAT<FormattedNumber value={budget.revenue} disabled={pending} onChange={revenue => setBudget({ ...budget, revenue })} /></label>
+      {budgetError && <p role="alert">{budgetError}</p>}<DialogFooter><button type="button" className="acp-button" disabled={pending} onClick={() => setBudget(null)}>Cancel</button><button type="submit" className="acp-button acp-primary" disabled={pending || budget.revenue === budget.expected}>{pending ? "Saving…" : "Save revenue budget"}</button></DialogFooter>
+    </form>}
+  </DialogContent></Dialog><span ref={marker} hidden />{editor && (host ? createPortal(editor, host) : editor)}</PaneContext.Provider>;
 }
