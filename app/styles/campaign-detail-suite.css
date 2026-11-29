@@ -1235,6 +1235,12 @@
   background: var(--tw-lav) !important;
 }
 
+/* Accounting status stays visible during hover and selection; unposting removes the attribute. */
+.twcd.thinkway-campaign-workspace .thinkway-campaign-asgn-table .thinkway-campaign-asgn-parent.tw-g.tw-r[data-accounting-posted="true"],
+.twcd.thinkway-campaign-workspace .thinkway-campaign-asgn-table .thinkway-campaign-asgn-parent.tw-g.tw-r[data-accounting-posted="true"] > * {
+  background: #f1f3f5 !important;
+}
+
 /* Parent dark-blue rail lives on the assignment cell (campaign-workspace border-left).
    Child band uses .tw-ad border-left — do not add per-cell inset rails. */
 .twcd .thinkway-campaign-asgn-child-hdr > *:first-child,

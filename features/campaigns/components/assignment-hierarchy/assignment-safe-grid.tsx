@@ -658,6 +658,8 @@ export function AssignmentSafeGrid({
                         )}
                         data-mobile-details={mobileDetailIds.has(row.lineId) || gridEdit.isEditing ? "open" : "closed"}
                         data-line-id={row.lineId}
+                        data-accounting-posted={line.accounting_posted ? "true" : undefined}
+                        title={line.accounting_posted ? "Posted to Accounting — unpost to unlock this assignment" : undefined}
                         data-selected={selectedLineIds.has(row.lineId) ? "true" : undefined}
                         tabIndex={gates.enableEditActions ? 0 : undefined}
                         data-assignment-editor-selected={commercialPane.selected?.lineId === line.id && !commercialPane.selected.deliverableId ? "true" : undefined}
@@ -709,6 +711,7 @@ export function AssignmentSafeGrid({
                               {!col("creator") && <AssignmentCreatorCell name={line.influencer_name ?? row.displayName} avatarUrl={line.creator_avatar_url ?? line.influencer_avatar_url ?? line.creator_profile_image_url} handle={resolveAssignmentPrimaryHandle(line)} onClick={onOpenInfluencerDetail ? () => onOpenInfluencerDetail(row.group, row) : undefined} />}
                               <p className="tw-id">
                                 <DocumentNumber value={line.document_number} />
+                                {line.accounting_posted && <Badge variant="outline" className="ml-2 border-slate-300 bg-slate-100 text-slate-600">Posted</Badge>}
                                 {(line.went_live_date || row.group.deliverables.some(d => d.workflow_status === "posted" || d.posts.some(p => p.workflow_status === "posted"))) && <Badge variant="outline" className="ml-2 campaign-went-live-badge">Went live</Badge>}
                               </p>
                               {gates.showInternalFinancials &&
