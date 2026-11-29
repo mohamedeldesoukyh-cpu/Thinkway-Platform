@@ -41,7 +41,7 @@ BEGIN
 
  q:=tw_accounting_media_source(c,'client_invoice',inv);j:=tw_accounting_media_post(c,'client_invoice',inv,q->>'token');
  IF (SELECT count(*) FROM assignment_accounting_locks(ids) WHERE posted)<>2 THEN RAISE EXCEPTION 'Expected only 2 of 10 posted assignments locked'; END IF;
- UPDATE campaign_lines SET name='Unposted line remains editable' WHERE id=ids[3];
+ UPDATE campaign_lines SET name='Unposted line remains editable',revenue_before_vat=1500,cost_before_vat=700 WHERE id=ids[3];
  blocked:=false;BEGIN UPDATE campaign_lines SET name='Forbidden' WHERE id=ids[2];EXCEPTION WHEN check_violation THEN blocked:=true;END;
  IF NOT blocked THEN RAISE EXCEPTION 'Covered partial assignment not locked';END IF;
  q:=tw_accounting_media_source(c,'client_invoice',inv);PERFORM media_unpost_campaign(c,'client_invoice',inv,(q->>'version')::integer,'QA budget correction');

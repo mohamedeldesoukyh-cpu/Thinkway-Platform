@@ -513,7 +513,7 @@ async function loadCampaignAssignmentHierarchy(
           invoice_id: invoiceLink?.invoice_id ?? null,
           invoice_document_number: invoiceLink?.document_number ?? null,
           payout_status: line?.vendor_payment_status ?? null,
-          is_locked: lockState.commercialLocked,
+          is_locked: Boolean(line?.accounting_posted) || lockState.commercialLocked,
         };
       });
     }
@@ -589,7 +589,7 @@ async function loadCampaignAssignmentHierarchy(
           line.billing_status ?? "draft"
         ),
       is_synthetic: false,
-      is_locked: lockState.commercialLocked,
+      is_locked: Boolean(line?.accounting_posted) || lockState.commercialLocked,
       locked_at: lockState.lockedAt,
       live_ad_date_locked: lockState.liveAdDateLocked,
     };
@@ -644,3 +644,4 @@ async function loadCampaignAssignmentHierarchy(
 
   return result;
 }
+
