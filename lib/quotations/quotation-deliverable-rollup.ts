@@ -118,7 +118,8 @@ export function rollupDeliverableCommercials(
     gpPctInput: deliverables.length === 1 ? Number(deliverables[0].gp_pct) || 0 : line.gpPct,
     gpValueInput: line.gpValue,
     cost: line.cost,
-    revenue: line.revenue,
+    // Keep linked display-currency entry precise through the parent draft.
+    revenue: deliverables.some(deliverable => deliverable.commercial_input_mode === "cost_revenue") ? revenue : line.revenue,
     afValue,
     afPct,
     totalClientCost,
