@@ -13,7 +13,22 @@ import {
   CLIENT_WORKSPACE_EXPIRED_TITLE,
   normalizeClientWorkspaceAccessRequest,
 } from "./expired-access";
-import { applyReviewScope } from "./persist-client-review";
+import { applyReviewScope, quotationIdsForClientShare } from "./persist-client-review";
+import { resolveCurrentQuotationIdForClientJourney } from "./live-quotation-projection";
+
+test("quotation links never inherit a parent or sibling sharing scope", async () => {
+  const noQueries = { from() { throw new Error("Must not look up siblings"); } } as never;
+  assert.deepEqual(await quotationIdsForClientShare(noQueries, "v2"), ["v2"]);
+  assert.equal(await resolveCurrentQuotationIdForClientJourney(noQueries, { quotationId: "original", shortlistId: "shared" }), "original");
+});
+
+test("copy and version rows cannot inherit another quotation's client link", () => {
+  const index = indexClientWorkspaceListLinks({ journeys: [{ id: "j1", share_token: "original-token", quotation_id: "original", shortlist_id: "shared", campaign_header_id: "campaign" }], reviews: [] });
+  propagateClientWorkspaceListLinks(index, [{ quotationId: "copy", shortlistId: "shared" }, { quotationId: "v2", shortlistId: "shared", campaignHeaderId: "campaign" }]);
+  assert.equal(clientWorkspaceListLinkForSubject(index, { quotationId: "copy", shortlistId: "shared" }), undefined);
+  assert.equal(clientWorkspaceListLinkForSubject(index, { quotationId: "v2", campaignHeaderId: "campaign" }), undefined);
+  assert.ok(clientWorkspaceListLinkForSubject(index, { quotationId: "original" }));
+});
 import {
   snapshotCreatorsFromAssignmentHierarchy,
   snapshotFromCampaignAssignments,

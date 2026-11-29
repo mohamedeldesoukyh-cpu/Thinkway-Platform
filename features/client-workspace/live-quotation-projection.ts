@@ -14,6 +14,8 @@ export async function resolveCurrentQuotationIdForClientJourney(
   supabase: SupabaseClient,
   input: { quotationId?: string | null; shortlistId?: string | null }
 ): Promise<string | null> {
+  // An explicit quotation is pinned; a newer sibling must not replace it.
+  if (input.quotationId?.trim()) return input.quotationId.trim();
   if (input.shortlistId?.trim()) {
     const { data } = await supabase
       .from("quotations")
