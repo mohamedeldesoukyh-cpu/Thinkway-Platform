@@ -57,6 +57,7 @@ test("approved document rendering returns immutable signed snapshot without rebu
 test("delivered unsigned preview keeps the exact sent snapshot", async () => {
   const db = {from(table: string) {return {select(){return this;},eq(){return this;},async maybeSingle(){return {data:table === 'vendor_io_signatures' ? null : {sent_at:'2026-11-26',signing_document_html:'<p>Original sent details</p>',terms_html:'Older generated version'},error:null};}};}} as unknown as SupabaseClient;
   assert.equal(await renderLiveVendorIoHtml(db, 'io'), '<p>Original sent details</p>');
+  assert.equal(await renderLiveVendorIoHtml(db, 'io', {prepareCurrent:true}), '<p>Original sent details</p>');
 });
 test("email GET and creator portal cannot perform an unsigned approval", () => {
   const page=readFileSync("app/io-approval/vendor/page.tsx","utf8");
