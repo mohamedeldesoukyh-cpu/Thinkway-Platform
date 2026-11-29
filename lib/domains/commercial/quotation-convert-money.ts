@@ -3,9 +3,9 @@ import { computeAgencyFee } from "@/lib/commercial/commercial-engine";
 import type { QuotationItemRow } from "./quotation-detail-types";
 
 /** Same saved line amounts and separate cost/revenue FX rules as the quotation. */
-export function quotationConvertMoney(item: QuotationItemRow, displayCurrency: string, displayRateToEgp: number) {
+export function quotationConvertMoney(item: QuotationItemRow, displayCurrency: string, displayRateToEgp: number, directRates?: Record<string, number>) {
   const currency = item.cost_currency || "EGP";
-  const conversion = { from: currency, to: displayCurrency, sourceRateToEgp: item.fx_rate_to_egp, targetRateToEgp: displayRateToEgp };
+  const conversion = { from: currency, to: displayCurrency, sourceRateToEgp: item.fx_rate_to_egp, targetRateToEgp: displayRateToEgp, directRates };
   const revenueConversion = { ...conversion, override: item.revenue_fx_override };
   const costConversion = { ...conversion, override: item.cost_fx_override };
   const revenueDisplay = creatorFxAmount(item.revenue, revenueConversion);

@@ -22,3 +22,8 @@ test("conversion supports other display currencies and same-currency amounts",()
 test("missing exchange rates are explicit errors rather than fabricated equivalents",()=>{
  assert.throws(()=>quotationConvertMoney({...item,revenue_fx_override:null,fx_rate_to_egp:0},"EGP",1),/Missing FX/);
 });
+test("preview matches quotation direct system rates while retaining custom revenue rate",()=>{
+ const v=quotationConvertMoney(item,"EGP",1,{AED:14.1593,EGP:1});
+ assert.equal(v.costDisplay,283186); assert.equal(v.revenueDisplay,577083.29);
+ assert.equal(v.totalDisplay,634791.62);
+});

@@ -1,5 +1,5 @@
 import { quotationConvertMoney } from "@/lib/domains/commercial/quotation-convert-money";
-import { resolveRateToEgp } from "@/lib/commercial/fx-server";
+import { resolveQuotationDisplayRates } from "@/lib/commercial/quotation-fx-server";
 /**
  * Release 2.0 Phase 1 — Unified Quote → Assignment convert.
  * Quotation = commercial SSOT; campaign_lines = operational SSOT.
@@ -118,6 +118,7 @@ export type ConvertQuotationToAssignmentsResult =
 
 function buildPreview(input: {
   displayRateToEgp: number;
+  directRates: Record<string, number>;
   row: Record<string, unknown>;
   units: QuotationConvertUnit[];
   selection: ReturnType<typeof summarizeQuotationConvertSelection>;
@@ -144,7 +145,7 @@ function buildPreview(input: {
     quotationSerial: (input.row.serial_number as string | null) ?? null,
     versionNumber,
     assignments: input.units.map((unit) => ({
-      ...quotationConvertMoney(unit.primaryItem, String(input.row.currency || "EGP"), input.displayRateToEgp),
+      ...quotationConvertMoney(unit.primaryItem, String(input.row.currency || "EGP"), input.displayRateToEgp, input.directRates),
       handle: unit.primaryItem.handle,
       avatarUrl: unit.primaryItem.profile_image_url,
       profileUrl: unit.primaryItem.profile_url,
@@ -467,13 +468,15 @@ async function convertQuotationToAssignmentsUnlocked(
   }
 
   let displayRateToEgp: number;
+  let directRates: Record<string, number>;
   try {
-    displayRateToEgp = await resolveRateToEgp(supabase, String(row.currency || "EGP"), row.issue_date as string | null);
+    ({ rate: displayRateToEgp, directRates } = await resolveQuotationDisplayRates(supabase, String(row.currency || "EGP"), row.issue_date as string | null));
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Display currency exchange rate is missing." };
   }
   const preview = buildPreview({
     displayRateToEgp,
+    directRates,
     row,
     units,
     selection,
