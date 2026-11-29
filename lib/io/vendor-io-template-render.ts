@@ -97,7 +97,7 @@ export function loadVendorIoTemplate(): string {
 }
 
 export function renderVendorIoHtml(data: VendorIoDocumentData): string {
-  const agency = THINKWAY_AGENCY_DEFAULTS;
+  const agency = { ...THINKWAY_AGENCY_DEFAULTS, authorizedSignatory: "Mohamed Mostafa El Desouky" };
   const docNum = escapeHtml(formatDocumentNumberForDisplay(data.documentNumber));
   const currency = data.currencyCode;
   const influencerName = display(

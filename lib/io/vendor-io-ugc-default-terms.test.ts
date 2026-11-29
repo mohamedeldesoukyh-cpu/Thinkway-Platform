@@ -60,11 +60,14 @@ test("document loader and HTML use the same UGC scope and contracted quantity", 
       influencers: { id: "creator", display_name: "Creator", country_code: "AE", categories: [], languages: [] },
       campaign_headers: { id: "campaign", document_number: "TW-TEST", name: "Test", clients: { name: "Client" }, brands: { name: "Brand" } },
       vendor_io_lines: [{ campaign_line_id: "line", campaign_lines: { id: "line", name: "Creator", document_number: "TW-TEST-C", cost_before_vat: 2250 } }],
-      assignment_deliverables: types.map(deliverable_type => ({ platform: "instagram", deliverable_type, quantity: 3, unit_cost: 750, total_cost: 2250 })),
+      assignment_deliverables: types.map(deliverable_type => ({ platform: "instagram", deliverable_type, quantity: 3, unit_cost: 750, total_cost: 2250, planned_posting_date: types.length === 1 ? "2026-12-05" : null, live_date: "2026-11-01" })),
       influencer_platform_accounts: [{ platform: "instagram", handle: "creator", is_primary: true, follower_count: 1000 }],
     });
     const doc = await loadVendorIoDocumentData(client, "io");
     assert.equal(doc.deliverables[0].quantity, 3);
+    assert.equal(doc.deliverables[0].scheduledDates, types.length === 1 ? "05/12/2026" : "—");
+    assert.match(renderVendorIoHtml(doc), /Mohamed Mostafa El Desouky/);
+    assert.doesNotMatch(renderVendorIoHtml(doc), /Summer Mostafa El Desouky/);
     assert.equal(doc.deliverables[0].totalCost, 2250);
     assert.equal(doc.terms[0].body, types.length === 1 ? VENDOR_IO_UGC_DEFAULT_TERMS[0].body : VENDOR_IO_DEFAULT_TERMS[0].body);
     assert.equal(renderVendorIoHtml(doc).includes("content production only"), types.length === 1);

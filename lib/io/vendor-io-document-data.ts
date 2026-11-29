@@ -120,7 +120,7 @@ export async function loadVendorIoDocumentData(
     ? await supabase
         .from("assignment_deliverables")
         .select(
-          "platform, deliverable_type, quantity, unit_cost, total_cost, cost_before_vat, cost_vat_amount, cost_vat_percent, live_date, campaign_line_id"
+          "platform, deliverable_type, quantity, unit_cost, total_cost, cost_before_vat, cost_vat_amount, cost_vat_percent, planned_posting_date, campaign_line_id"
         )
         .in("campaign_line_id", lineIds)
         .order("sort_order", { ascending: true })
@@ -156,7 +156,7 @@ export async function loadVendorIoDocumentData(
       quantity: number;
       unit_cost: number;
       total_cost: number;
-      live_date: string | null;
+      planned_posting_date: string | null;
     };
     return {
       platform: typed.platform,
@@ -165,8 +165,8 @@ export async function loadVendorIoDocumentData(
       unitCost: Number(typed.unit_cost ?? 0),
       totalCost: Number(typed.total_cost ?? 0),
       handle: handleByPlatform.get(typed.platform.toLowerCase()) ?? primaryAccount?.handle ?? "—",
-      scheduledDates: typed.live_date
-        ? new Date(`${typed.live_date}T00:00:00`).toLocaleDateString("en-GB")
+      scheduledDates: typed.planned_posting_date
+        ? new Date(`${typed.planned_posting_date}T00:00:00`).toLocaleDateString("en-GB")
         : "—",
     };
   });
