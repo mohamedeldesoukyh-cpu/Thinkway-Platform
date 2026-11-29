@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { parseLineAssignment } from "@/features/campaigns/line-assignment";
 import { resolveActiveVendorIoId } from "@/lib/io/vendor-io-active-link";
-import { resolveVendorIoLineAmount } from "@/lib/io/vendor-io-line-amount";
+import { resolveVendorIoLineAmount, resolveVendorIoLineCurrency } from "@/lib/io/vendor-io-line-amount";
 import {
   explainVendorIoGenerateEligibility,
   logVendorIoEligibility,
@@ -74,7 +74,7 @@ export async function generateVendorIosFromLinesAction(
   const { data: lines, error: linesError } = await supabase
     .from("campaign_lines")
     .select(
-      "id, campaign_header_id, name, revenue, revenue_before_vat, cost, cost_before_vat, currency_code, metadata, operational_status, vendor_io_id, invoice_id, billing_status"
+      "id, campaign_header_id, name, revenue, revenue_before_vat, cost, cost_before_vat, cost_received, cost_received_currency, currency_code, metadata, operational_status, vendor_io_id, invoice_id, billing_status"
     )
     .eq("campaign_header_id", campaignId)
     .neq("status", "cancelled")
@@ -97,6 +97,8 @@ export async function generateVendorIosFromLinesAction(
     cost?: number | null;
     cost_before_vat?: number | null;
     currency_code: string;
+    cost_received?: number | null;
+    cost_received_currency?: string | null;
     metadata: Record<string, unknown> | null;
     operational_status: string;
     vendor_io_id: string | null;
@@ -148,13 +150,13 @@ export async function generateVendorIosFromLinesAction(
         message: `Line "${line.name}" has no influencer assignment. Assign a creator first.`,
       };
     }
-    const key = assignment.influencer_id;
+    const key = `${assignment.influencer_id}:${resolveVendorIoLineCurrency(line)}`;
     const bucket = groups.get(key) ?? {
       influencer_id: assignment.influencer_id,
       influencer_name: assignment.influencer_name,
       lines: [],
       total_fee: 0,
-      currency: line.currency_code || "USD",
+      currency: resolveVendorIoLineCurrency(line),
     };
     bucket.lines.push(line);
     bucket.total_fee += resolveVendorIoLineAmount(line);
@@ -202,7 +204,7 @@ export async function generateVendorIosFromLinesAction(
           influencer_id: group.influencer_id,
           status: "confirmed",
           agreed_fee: group.total_fee,
-          currency: primaryLine.currency_code || "USD",
+          currency: group.currency,
           deliverable_count: 0,
         } as never)
         .select("id")

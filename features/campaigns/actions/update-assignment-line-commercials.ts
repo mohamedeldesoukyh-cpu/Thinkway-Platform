@@ -32,6 +32,9 @@ const linePatchSchema = z.object({
   revenue_vat_percent: z.number().min(0).max(100).optional(),
   cost_vat_percent: z.number().min(0).max(100).optional(),
   currency_code: z.string().trim().length(3).optional(),
+  cost_received: z.number().finite().min(0).optional(),
+  cost_received_currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  fx_rate: z.number().finite().positive().optional(),
 });
 
 const inputSchema = z.object({
@@ -190,6 +193,10 @@ export async function updateAssignmentLineCommercialsAction(
         document_number?: string | null;
       };
 
+      if (patch.cost_received != null && (patch.cost_received_currency !== (row.cost_received_currency || row.currency_code) || !patch.fx_rate || Math.abs(Math.round(patch.cost_received * patch.fx_rate * 100) / 100 - patch.cost_before_vat) > 0.001)) {
+        errors.push("Native cost and converted cost must use the same currency and exchange rate.");
+        continue;
+      }
       const metadata = (row.metadata ?? meta.metadata ?? null) as Record<
         string,
         unknown
@@ -290,9 +297,9 @@ export async function updateAssignmentLineCommercialsAction(
         cost_vat_percent: patch.cost_vat_percent ?? Number(meta.cost_vat_percent ?? 0),
         revenue_vat_exempt: patch.revenue_vat_percent != null ? patch.revenue_vat_percent === 0 : Boolean(meta.revenue_vat_exempt),
         cost_vat_exempt: patch.cost_vat_percent != null ? patch.cost_vat_percent === 0 : meta.cost_vat_exempt ?? true,
-        cost_received: currencyChanged ? patch.cost_before_vat : row.cost_received ?? undefined,
-        cost_received_currency: currencyChanged ? patch.currency_code : row.cost_received_currency ?? undefined,
-        fx_rate: currencyChanged ? 1 : meta.fx_rate ?? undefined,
+        cost_received: patch.cost_received ?? (currencyChanged ? patch.cost_before_vat : row.cost_received ?? undefined),
+        cost_received_currency: patch.cost_received_currency ?? (currencyChanged ? patch.currency_code : row.cost_received_currency ?? undefined),
+        fx_rate: patch.fx_rate ?? (currencyChanged ? 1 : meta.fx_rate ?? undefined),
         currency_code: patch.currency_code ?? row.currency_code ?? meta.currency_code ?? undefined,
         start_date: row.start_date,
         end_date: row.end_date,

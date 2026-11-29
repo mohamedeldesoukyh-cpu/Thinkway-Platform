@@ -7,7 +7,7 @@ import { resolveEffectiveVendorIoTerms } from "@/lib/io/client-io-terms";
 import { resolveVendorIoPaymentSchedule } from "@/lib/io/vendor-io-payment-terms";
 import { THINKWAY_AGENCY_DEFAULTS } from "@/lib/io/thinkway-agency-defaults";
 import type { VendorIoDocumentData, VendorIoDeliverableRow } from "@/lib/io/vendor-io-document-types";
-import { resolveVendorIoTotalDue, sumVendorIoLineAmounts } from "@/lib/io/vendor-io-line-amount";
+import { resolveVendorIoTotalDue, sumVendorIoLineAmounts, nativeVendorIoRows, vendorIoCostScale, type VendorCostLine } from "@/lib/io/vendor-io-line-amount";
 
 
 
@@ -66,7 +66,7 @@ export async function loadVendorIoDocumentData(
       .single(),
     supabase
       .from("vendor_io_lines")
-      .select("campaign_line_id, campaign_lines:campaign_line_id(id, name, document_number, metadata, cost_before_vat, cost, revenue_before_vat, revenue, usage_rights_amount, cost_vat_amount)")
+      .select("campaign_line_id, campaign_lines:campaign_line_id(id, name, document_number, metadata, cost_received, cost_received_currency, currency_code, fx_rate, cost_before_vat, cost, revenue_before_vat, revenue, usage_rights_amount, cost_vat_amount)")
       .eq("vendor_io_id", vendorIoId),
   ]);
 
@@ -116,7 +116,7 @@ export async function loadVendorIoDocumentData(
     (row) => (row as { campaign_line_id: string }).campaign_line_id
   );
 
-  const { data: deliverables } = lineIds.length
+  const { data: rawDeliverables } = lineIds.length
     ? await supabase
         .from("assignment_deliverables")
         .select(
@@ -147,6 +147,8 @@ export async function loadVendorIoDocumentData(
     typedAccounts.map((a) => [a.platform.toLowerCase(), `@${a.handle.replace(/^@/, "")}`])
   );
 
+  const nativeLines = new Map<string,VendorCostLine>((lineLinks ?? []).map(row => { const line=unwrapRelation(row.campaign_lines) as VendorCostLine & {id: string}; return [line.id,line]; }));
+  const deliverables = nativeVendorIoRows(rawDeliverables ?? [],nativeLines,typedVio.currency_code);
   const deliverableRows: VendorIoDeliverableRow[] = (deliverables ?? []).map((row) => {
     const typed = row as {
       platform: string;
@@ -174,6 +176,10 @@ export async function loadVendorIoDocumentData(
     name: string;
     document_number: string | null;
     metadata: Record<string, unknown> | null;
+    cost_received?: number | null;
+    cost_received_currency?: string | null;
+    currency_code?: string | null;
+    fx_rate?: number | null;
     cost_before_vat: number | null;
     cost: number | null;
     revenue_before_vat: number | null;
@@ -188,9 +194,11 @@ export async function loadVendorIoDocumentData(
         campaign_line_id: string;
         campaign_lines: LinkedCampaignLine | LinkedCampaignLine[] | null;
       };
-      return unwrapRelation(typed.campaign_lines);
+      const line=unwrapRelation(typed.campaign_lines); if(!line)return null;
+      const scale=vendorIoCostScale(line,typedVio.currency_code);
+      return {...line,cost_before_vat:Math.round(Number(line.cost_before_vat||0)*scale*100)/100,cost:Math.round(Number(line.cost||0)*scale*100)/100,cost_vat_amount:Math.round(Number(line.cost_vat_amount||0)*scale*100)/100};
     })
-    .filter((line): line is LinkedCampaignLine => line != null);
+    .filter((line) => line != null);
 
   const contentCreationFee = deliverableRows.reduce((sum, d) => sum + d.totalCost, 0);
   const lineSubtotal =
@@ -329,4 +337,3 @@ export async function loadVendorIoDocumentData(
       .filter((n): n is string => Boolean(n)),
   };
 }
-

@@ -284,7 +284,7 @@ export async function createCampaignLine(
     fx_snapshot_at: costFx.fx_snapshot_at,
     start_date: parsed.start_date,
     end_date: parsed.end_date,
-    metadata: { [LINE_ASSIGNMENT_META_KEY]: assignmentMeta },
+    metadata: { [LINE_ASSIGNMENT_META_KEY]: assignmentMeta, ...(costFx.cost_received_currency !== currency ? { vendor_native_cost: true } : {}) },
     source_quotation_id: parsed.source_quotation_id ?? null,
     source_quotation_item_id: parsed.source_quotation_item_id ?? null,
     created_by: userId,
@@ -707,6 +707,7 @@ export async function updateCampaignLine(
     end_date: parsed.end_date,
     metadata: {
       ...((existingLineMeta.metadata as Record<string, unknown>) ?? {}),
+      ...(costFx.cost_received_currency !== currency ? { vendor_native_cost: true } : {}),
       free_for_client: freePrice.free_for_client && revenueBeforeVat === 0 && parsed.usage_rights_amount === 0,
       client_price_before_free: freePrice.client_price_before_free,
       [LINE_ASSIGNMENT_META_KEY]: assignmentMeta,
