@@ -1,7 +1,7 @@
 -- Dev only: all fixture documents, accounts and serials roll back.
 BEGIN;
 DO $$
-DECLARE actor uuid;c uuid;client uuid;inv uuid:=gen_random_uuid();supplier uuid:=gen_random_uuid();cost uuid;note uuid;j uuid;j2 uuid;v integer;serial text;q jsonb;r jsonb;blocked boolean;k text;t text;l campaign_lines%ROWTYPE;a campaign_influencers%ROWTYPE; h campaign_headers%ROWTYPE; before_journals jsonb; before_lines jsonb;
+DECLARE actor uuid;c uuid;client uuid;inv uuid:=gen_random_uuid();supplier uuid:=gen_random_uuid();cost uuid;note uuid;j uuid;j2 uuid;v integer;serial text;q jsonb;r jsonb;blocked boolean;k text;t text;l campaign_lines%ROWTYPE;a campaign_influencers%ROWTYPE; h campaign_headers%ROWTYPE; before_journals jsonb; before_lines jsonb; receipt_jv uuid; receipt_id uuid; receipt_before jsonb; receipt_jv_before jsonb;
 BEGIN
  SELECT p.id INTO actor FROM profiles p JOIN roles ro ON ro.id=p.role_id WHERE ro.slug='super_admin' AND p.is_active LIMIT 1;
  PERFORM set_config('request.jwt.claim.sub',actor::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated','aal','aal2')::text,true);
@@ -42,6 +42,11 @@ BEGIN
  q:=tw_accounting_media_source(c,'supplier_invoice',supplier);j2:=tw_accounting_media_post(c,'supplier_invoice',supplier,q->>'token');
 
  IF NOT campaign_accounting_edit_locked(h.id) THEN RAISE EXCEPTION 'Campaign lock missing'; END IF;
+ q:=tw_accounting_receipt_quote(inv,c,100,CURRENT_DATE);
+ receipt_jv:=tw_accounting_record_receipt(gen_random_uuid(),inv,c,100,CURRENT_DATE,'bank_transfer','','',CURRENT_DATE,'111001','712001','722001',q);
+ SELECT payment_id INTO receipt_id FROM tw_accounting_receipts WHERE journal_id=receipt_jv;
+ SELECT to_jsonb(p) INTO receipt_before FROM payments p WHERE id=receipt_id;
+ SELECT to_jsonb(x) INTO receipt_jv_before FROM tw_accounting_journals x WHERE id=receipt_jv;
  BEGIN
   RESET ROLE;
   INSERT INTO creator_payment_entries(id,campaign_id,assignment_id,io_id,creator_name,original_currency,original_amount,original_total,original_fee,vat_percent,payment_currency,exchange_rate,payment_amount,status,source,payment_date)
@@ -81,6 +86,10 @@ BEGIN
  PERFORM update_reopened_vendor_cost_side(h.id,l.id,'EGP',400,0,14,NULL);
  IF NOT EXISTS(SELECT 1 FROM creator_supplier_invoices WHERE id=supplier AND subtotal=400 AND vat_amount=56) THEN RAISE EXCEPTION 'Supplier correction did not synchronize'; END IF;
  UPDATE invoices SET regeneration_status='pending_regeneration',status='draft' WHERE id=inv;
+ -- In-progress draft lines may be rebuilt, but an underpaid total cannot be finalized.
+ UPDATE invoices SET subtotal=50,tax_amount=7,total=57,revenue_before_vat=50,revenue_vat_amount=7,revenue_after_vat=57 WHERE id=inv;
+ blocked:=false; BEGIN UPDATE invoices SET regeneration_status='active' WHERE id=inv; EXCEPTION WHEN check_violation THEN blocked:=true; END;
+ IF NOT blocked THEN RAISE EXCEPTION 'Invoice below received amount finalized'; END IF;
  UPDATE invoice_line_items SET unit_price=1200,revenue_before_vat=1200,metadata='{"accounting_components":{"assignment_revenue":1200,"usage_rights_revenue":0,"agency_fee":0},"operational_source_amount":1200}' WHERE invoice_id=inv;
  UPDATE invoices SET regeneration_status='active',version_number=version_number+1,amounts_finalized_at=now() WHERE id=inv;
  q:=tw_accounting_media_source(c,'client_invoice',inv);PERFORM tw_accounting_media_post(c,'client_invoice',inv,q->>'token');
@@ -89,6 +98,8 @@ BEGIN
  IF (SELECT sum(debit) FROM tw_accounting_journal_lines WHERE journal_id=j2 AND account_code='141001')<>56 THEN RAISE EXCEPTION 'Reposted VAT not revised'; END IF;
  IF (SELECT sum(credit) FROM tw_accounting_journal_lines WHERE journal_id=j AND account_code='231001')<>168 THEN RAISE EXCEPTION 'Reposted revenue VAT not revised'; END IF;
  IF NOT campaign_accounting_edit_locked(h.id) THEN RAISE EXCEPTION 'Repost did not relock'; END IF;
+ IF (SELECT to_jsonb(p) FROM payments p WHERE id=receipt_id) IS DISTINCT FROM receipt_before OR (SELECT to_jsonb(x) FROM tw_accounting_journals x WHERE id=receipt_jv) IS DISTINCT FROM receipt_jv_before THEN RAISE EXCEPTION 'Receipt or cash JV changed during invoice correction'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM invoices WHERE id=inv AND amount_paid=100 AND total=1368 AND status='partial') THEN RAISE EXCEPTION 'Corrected receivable balance/status incorrect'; END IF;
  IF EXISTS(SELECT journal_id FROM tw_accounting_journal_lines WHERE company_id=c GROUP BY journal_id HAVING sum(debit-credit)<>0) THEN RAISE EXCEPTION 'Unbalanced JVs'; END IF;
  RAISE NOTICE 'PASS: campaign lock, atomic campaign unpost, pending original amounts, editable sources, revised VAT and same JV numbers';
 END $$;
