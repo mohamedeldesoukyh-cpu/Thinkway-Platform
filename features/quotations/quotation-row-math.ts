@@ -111,10 +111,14 @@ export function computeQuotationRowComputed(draft: QuotationRowDraft): Quotation
     afPct: draft.afPct,
     gpValue: r.gpValue,
   });
+  // Display-currency entry can produce fractional native cents. Convert the original
+  // fixed price before rounding, otherwise the linked fields and FX summary diverge.
+  const revenue = draft.mode === "cost_revenue" && Number.isFinite(draft.revenue) && draft.revenue >= 0
+    ? draft.revenue : r.revenue;
   const rate = effectiveFxRate(draft);
   const conversion = { from: draft.costCurrency, to: "EGP", sourceRateToEgp: rate, targetRateToEgp: 1 };
   const costEgp = creatorFxAmount(r.cost, { ...conversion, override: draft.costFxOverride });
-  const revenueEgp = creatorFxAmount(r.revenue, { ...conversion, override: draft.revenueFxOverride });
+  const revenueEgp = creatorFxAmount(revenue, { ...conversion, override: draft.revenueFxOverride });
   const afValueEgp = creatorFxAmount(af.afValue, { ...conversion, override: draft.revenueFxOverride });
   const agencyMarginEgp = roundMoney(revenueEgp - costEgp + afValueEgp);
   return {
@@ -122,7 +126,7 @@ export function computeQuotationRowComputed(draft: QuotationRowDraft): Quotation
     revenueEgp,
     gpValueEgp: roundMoney(revenueEgp - costEgp),
     gpPct: r.gpPct,
-    revenue: r.revenue,
+    revenue,
     gpValue: r.gpValue,
     afPct: af.afPct,
     afValue: af.afValue,

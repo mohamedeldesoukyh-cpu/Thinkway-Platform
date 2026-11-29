@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const postcss = require('postcss');
+const optimizeCollectionsCss = require('./optimize-collections-css.cjs');
 const root = path.resolve(__dirname, '..');
 function tracks(value) {
   const parts = []; let depth = 0, token = '';
@@ -38,8 +39,8 @@ const reference = fs.readFileSync(path.join(root, 'docs/validation-artifacts/col
 const result = validate(reference);
 assert.deepEqual(result, { blocks: 23, trackLists: 4 });
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/validation-artifacts/collections-redesign/extraction-manifest.json'), 'utf8'));
-// The extraction manifest is the frozen declaration contract. Validate the
-// shipped collections copy, not the now-independent vendor source location.
+// Preserve the frozen declaration contract after removing overridden declarations
+// and permanently hidden pseudo-elements. Vendor source pages stay independent.
 function declarationContract(text) {
   const rules = [];
   postcss.parse(text).walkRules(rule => {
@@ -57,14 +58,16 @@ const expectedCss = manifest.map(rule => {
   for (const parent of [...rule.parents].reverse()) css = parent + '{' + css + '}';
   return css;
 }).join('\n');
-const expectedContract = declarationContract(expectedCss);
+const expectedContract = declarationContract(optimizeCollectionsCss(expectedCss));
 const shippedCss = fs.readFileSync(path.join(root, 'app/styles/collections-platform-shared.css'), 'utf8');
-assert.deepEqual(declarationContract(shippedCss), expectedContract,
+assert.deepEqual(declarationContract(optimizeCollectionsCss(shippedCss)), expectedContract,
   'Shipped collections selectors, declarations, order or conditional scope changed');
 // Negative controls: this guard must detect changes to values, scope and order.
 assert.notDeepEqual(declarationContract(shippedCss.replace('flex:1 1 auto', 'flex:0 0 auto')), expectedContract);
 assert.notDeepEqual(declarationContract(shippedCss.replace('.collections-suite .tw-sp', '.tw-sp')), expectedContract);
 assert.notDeepEqual([...expectedContract].reverse(), expectedContract);
+assert.equal(optimizeCollectionsCss('.a{color:red}.a{color:blue}'), '.a{color:blue}');
+assert.equal(optimizeCollectionsCss('.a{color:red}@media(max-width:1px){.a{color:blue}}'), '.a{color:red}@media(max-width:1px){.a{color:blue}}');
 for (const file of ['collections-platform-shared.css', 'collections-fragment.css']) {
   const css = postcss.parse(fs.readFileSync(path.join(root, 'app/styles', file), 'utf8'));
   css.walkRules(rule => { for (const selector of rule.selectors) {

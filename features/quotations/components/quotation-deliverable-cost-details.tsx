@@ -3,7 +3,8 @@
 import { useQuotationDirectRates } from "./quotation-direct-rates-context";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { toast } from "sonner";
-import { creatorFxAmount } from "@/lib/commercial/creator-fx";
+import { creatorFxAmount, creatorFxRate, readCreatorFx } from "@/lib/commercial/creator-fx";
+import { unitClientPriceFromDisplay } from "@/lib/quotations/quotation-unit-client-price";
 import { resolveCommercialRateToEgp } from "@/features/quotations/actions";
 
 import { QuotationCreatorFxFields } from "./quotation-creator-fx-fields";
@@ -203,6 +204,7 @@ function DraftDecimalInput({
 } & Omit<ComponentProps<typeof Input>, "value" | "onChange">) {
   const [text, setText] = useState(() => displayDecimalText(value, blankWhenZero));
   const focusedRef = useRef(false);
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     if (!focusedRef.current) setText(displayDecimalText(value, blankWhenZero));
@@ -215,10 +217,12 @@ function DraftDecimalInput({
       value={text}
       onFocus={(event) => {
         focusedRef.current = true;
+        dirtyRef.current = false;
         props.onFocus?.(event);
       }}
       onChange={(event) => {
         const next = event.target.value;
+        dirtyRef.current = true;
         setText(next);
         // Live-commit so outside-close keeps typed values even without blur.
         onCommit(parseDecimalInput(next));
@@ -226,8 +230,8 @@ function DraftDecimalInput({
       onBlur={(event) => {
         focusedRef.current = false;
         const parsed = parseDecimalInput(text);
-        onCommit(parsed);
-        setText(displayDecimalText(parsed, blankWhenZero));
+        if (dirtyRef.current) onCommit(parsed);
+        setText(displayDecimalText(dirtyRef.current ? parsed : value, blankWhenZero));
         props.onBlur?.(event);
       }}
       onKeyDown={(event) => {
@@ -238,6 +242,7 @@ function DraftDecimalInput({
         event.stopPropagation();
         event.preventDefault();
         const target = event.currentTarget;
+        dirtyRef.current = true;
         const merged = mergePastedNumericText(
           text,
           event.clipboardData.getData("text"),
@@ -453,10 +458,16 @@ export function QuotationDeliverableCostDetails({
   );
 
   const paymentCurrency = displayCurrency || "EGP";
-  const paymentAmount = creatorFxAmount(computedTotalClientCost, {
+  const revenueConversion = {
     from: costCurrency, to: paymentCurrency, sourceRateToEgp: fxRate,
     targetRateToEgp: displayFxRateToEgp ?? 1, directRates, override: draft?.revenueFxOverride,
-  });
+  };
+  const paymentAmount = creatorFxAmount(computedTotalClientCost, revenueConversion);
+  const unitClientPrice = (localDeliverable.revenue ?? defaults.revenue ?? 0) / units;
+  const displayUnitClientPrice = creatorFxAmount(unitClientPrice, revenueConversion);
+  const revenueRate = creatorFxRate(revenueConversion);
+  const customRevenueRate = readCreatorFx(draft?.revenueFxOverride)?.from === costCurrency;
+  const rateLabel = `${customRevenueRate ? "Custom" : "System"} rate · 1 ${costCurrency} = ${revenueRate.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${paymentCurrency}`;
   const formatAmount = (amount: number, currency: string) => amount.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + currency;
   const paymentLabel = formatAmount(computedTotalClientCost, costCurrency) + (costCurrency === paymentCurrency ? "" : " / " + formatAmount(paymentAmount, paymentCurrency));
 
@@ -478,6 +489,17 @@ export function QuotationDeliverableCostDetails({
       onLiveChange?.(next);
     }
   }
+
+  const unitClientPriceFields = (inputClass: string) => <div className="col-span-full grid min-w-0 gap-3 sm:grid-cols-2">
+    <Field label={`Unit client cost before agency fees · ${costCurrency}`} navField>
+      <DraftDecimalInput aria-label={`Unit client cost before agency fees in ${costCurrency}`} className={inputClass} inputMode="decimal" value={unitClientPrice} disabled={currencyPending} onCommit={next => patchLocal({ revenue: next * units })} />
+      {costCurrency !== paymentCurrency && <p className="mt-1 text-[10px] leading-4 text-muted-foreground">≈ {formatAmount(displayUnitClientPrice, paymentCurrency)} · {rateLabel}</p>}
+    </Field>
+    {costCurrency !== paymentCurrency && <Field label={`Unit client cost before agency fees · ${paymentCurrency} (display)`} navField>
+      <DraftDecimalInput aria-label={`Unit client cost before agency fees in ${paymentCurrency} display currency`} className={inputClass} inputMode="decimal" value={displayUnitClientPrice} disabled={currencyPending} onCommit={next => patchLocal({ revenue: unitClientPriceFromDisplay(Math.max(0, next), units, revenueConversion) })} />
+      <p className="mt-1 text-[10px] leading-4 text-muted-foreground">≈ {formatAmount(unitClientPrice, costCurrency)} · {rateLabel}</p>
+    </Field>}
+  </div>;
 
   function handleOpenChange(next: boolean) {
     if (next) {
@@ -654,16 +676,7 @@ export function QuotationDeliverableCostDetails({
             <p className="pt-1 text-xs font-semibold text-[#1e3a8a]">Free</p>
           </Field>
         ) : mode === "cost_revenue" ? (
-          <Field label="Unit client price" navField>
-            <DraftDecimalInput
-              className={INPUT_CLASS}
-              inputMode="decimal"
-              blankWhenZero
-              placeholder="00.0"
-              value={(localDeliverable.revenue ?? defaults.revenue ?? 0) / units}
-              onCommit={(next) => patchLocal({ revenue: next * units })}
-            />
-          </Field>
+          unitClientPriceFields(INPUT_CLASS)
         ) : (
           <Field label={QUOTATION_CLIENT_LABELS.clientCost}>
             <p className="pt-1 text-xs font-semibold tabular-nums text-[#1e3a8a]">
@@ -774,7 +787,7 @@ export function QuotationDeliverableCostDetails({
       <Field label="Currency" navField><select aria-label="Cost currency" className="sel" value={costCurrency} disabled={currencyPending} onChange={event => void changeEntryCurrency(event.target.value)}>{COMMERCIAL_CURRENCIES.map(code => <option key={code}>{code}</option>)}</select></Field>
       <div className="col-span-full"><Field label="How the client price is derived" navField><select aria-label="Pricing calculation" className="sel" value={mode} disabled={freeForClient} onChange={event => patchLocal({ commercial_input_mode: event.target.value as CommercialInputMode })}>{Object.entries(COMMERCIAL_INPUT_MODE_LABELS).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></Field></div>
       {!freeForClient && (mode === "cost_markup_pct" || mode === "cost_gp_pct") && <Field label={mode === "cost_markup_pct" ? "Markup %" : "GP margin %"} navField><DraftDecimalInput aria-label={mode === "cost_markup_pct" ? "Markup percent" : "GP margin percent"} className="in in--num" value={gpPct} onCommit={next => patchLocal({ gp_pct: next })} /></Field>}
-      {!freeForClient && mode === "cost_revenue" && <Field label="Unit client cost before agency fees" navField><DraftDecimalInput aria-label="Unit client cost before agency fees" className="in in--num" value={(localDeliverable.revenue ?? defaults.revenue ?? 0) / units} onCommit={next => patchLocal({ revenue: next * units })} /></Field>}
+      {!freeForClient && mode === "cost_revenue" && unitClientPriceFields("in in--num")}
       {!freeForClient && mode === "cost_gp_value" && <Field label="GP value" navField><DraftDecimalInput aria-label="GP value" className="in in--num" value={gpValue} onCommit={next => patchLocal({ gp_value: next })} /></Field>}
       <Field label="Agency fee %" navField><DraftDecimalInput aria-label="Agency fee percent" className="in in--num" value={afPct} onCommit={next => patchLocal({ af_pct: next })} /></Field>
       <div className="col-span-full" style={{ paddingTop: 20 }}><label className="q-inline-select-all"><input type="checkbox" checked={freeForClient} onChange={event => patchLocal({ free_for_client: event.target.checked })} />Free for the client</label></div>

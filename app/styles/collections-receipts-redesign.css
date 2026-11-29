@@ -1,18 +1,34 @@
 /* Collections overrides; base controls retain their accessible styles. */
 .rec-ui{--tw-ink:#15171c;--tw-ink2:#3a3f47;--tw-mut:#5f656e;--tw-blue:#0047e0;--tw-bi:#0036b4;--tw-soft:#f6f5f2;--tw-hair:#e6e4de;--tw-line:#e6e4de;background:#faf9f6;padding:16px}
 .rec-ui .tw-mast,.rec-ui .tw-c{border:1px solid var(--tw-line);border-radius:8px;box-shadow:none;background:white}
-.rec-ui .tw-mh{background:linear-gradient(110deg,#003bc8,#1768f4);padding:20px 24px;min-height:96px;align-items:center}
+.rec-ui .tw-mh{background:linear-gradient(110deg,#003bc8,#1768f4);padding:10px 16px;min-height:50px;align-items:center}
 .rec-ui .tw-mh::after,.rec-ui .tw-mh::before{display:none}
 .rec-ui .tw-mb,.rec-ui .tw-note{background:var(--tw-soft);color:var(--tw-ink2)}
+.rec-ui .tw-mb{padding:7px 16px;gap:8px}
+.rec-ui .tw-mb .lb,.rec-ui .tw-mb .sub{color:var(--tw-mut)}
+.rec-ui .tw-mb > span:nth-child(2){display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;flex:1;min-width:0}
+.rec-ui .tw-mb br,.rec-ui .tw-mb .tw-sp{display:none}
+.rec-ui .tw-mr{padding:8px 12px;gap:8px 12px}
+.rec-ui .rec-tabs{display:flex;flex:1;flex-wrap:wrap;gap:5px;min-width:0}
+.rec-ui .rec-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rec-ui .rec-filters #collections-client{width:200px}
+.rec-ui .tw-mast .tw-b,.rec-ui .tw-mast .tw-in{min-height:34px;padding:6px 9px;font-size:12px}
+.rec-ui .tw-ms2 > div{padding:8px 12px}
+.rec-ui .tw-note{margin:0 12px 8px;padding:7px 10px}
+.rec-ui #panel-record > .tw-ch{padding:6px 14px 10px}
 
 .rec-ui .tw-b{min-height:44px;height:auto;padding:10px 14px;border-radius:5px;box-shadow:none}
 .rec-ui .tw-b.pri{background:var(--tw-blue);color:white}
 .rec-ui .tw-in{min-height:44px;height:auto!important;border-radius:5px;background:white;max-width:100%;min-width:0}
-.rec-ui .tw-form{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));padding:22px 20px;gap:20px}
-.rec-ui .receiving-account{grid-column:span 2;display:flex;flex-direction:column;align-items:stretch}
+.rec-ui .tw-form{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));padding:14px;gap:12px}
+.rec-ui .receiving-account{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px}
+.rec-ui .receiving-account > label,.rec-ui .receiving-account > select,.rec-ui .receiving-account > [role="alert"]{grid-column:1 / -1}
+.rec-ui .receiving-account > button{min-height:30px;padding:4px 8px;font-size:11px}
+.rec-ui .receiving-account > small{line-height:1.4;color:var(--tw-mut)}
 
 .rec-ui table th{background:var(--tw-soft)!important;white-space:nowrap!important}
 .rec-ui table td.tabular-nums{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
 .collections-payment-dialog{border-radius:10px!important;background:white!important;max-height:90dvh;overflow:auto}
 .collections-payment-dialog input,.collections-payment-dialog select,.collections-payment-dialog button{min-height:44px}
 @media(max-width:700px){.rec-ui{padding:8px}.rec-ui .tw-mh{flex-wrap:wrap}.rec-ui .tw-form,.rec-ui .tw-deck,.rec-ui .tw-stmt2{grid-template-columns:minmax(0,1fr)}.rec-ui .receiving-account{grid-column:auto}.rec-ui .tw-ms2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.rec-ui .tw-mh .sub{flex-basis:100%;order:1}.rec-ui .rec-tabs,.rec-ui .rec-filters{flex-basis:100%}.rec-ui .rec-filters #collections-client{flex:1;min-width:140px;width:auto}.rec-ui .tw-mast .tw-b,.rec-ui .tw-mast .tw-in,.rec-ui .tw-mb .go,.rec-ui .receiving-account > button{min-height:44px}.rec-ui .tw-mb .lb{display:none}}
