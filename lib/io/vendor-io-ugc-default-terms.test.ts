@@ -86,3 +86,20 @@ test("new agreement composition selects UGC default while preserving saved agree
   const saved = await composeCreatorAgreementTerms(mockClient({ creator_agreement_templates: { id: "template", terms_text: "Custom agreement" } }), scope);
   assert.equal(saved.termsText, "Custom agreement");
 });
+
+test("managed creator documents show company details once and omit all expiry dates", async () => {
+  const client = mockClient({
+    vendor_ios: { id: "io", amount: 20000, currency_code: "AED", status: "draft", influencer_id: "creator", campaign_header_id: "campaign", exclusivity: "Banking category, UAE, 30 days", special_payment_terms: "50% advance, 50% on completion", created_at: "2026-11-29" },
+    influencers: { id: "creator", display_name: "Creator Name", categories: [], languages: [], email: "private@example.test", country_code: "AE", metadata: { has_management_agency: true, legal_document_type: "national_id", national_id_number: "PRIVATE-ID", legal_document_expiry: "2031-01-01", agency_license_expiry: "2032-02-02", legal_address_line1: "Private home", agency_name: "Company Legal Name", agency_email: "company@example.test", agency_address: "Company office", agency_registration_number: "COMPANY-123" } },
+    campaign_headers: { id: "campaign", name: "Test", clients: { name: "Client" }, brands: { name: "Brand" } },
+    vendor_io_lines: [], assignment_deliverables: [], influencer_platform_accounts: [],
+  });
+  const html = renderVendorIoHtml(await loadVendorIoDocumentData(client, "io"));
+  assert.match(html, /Creator Name/);
+  assert.match(html, /Company Legal Name/);
+  assert.equal(html.split("company@example.test").length - 1, 1);
+  assert.equal(html.split("Company office").length - 1, 1);
+  assert.doesNotMatch(html, /private@example.test|Private home|PRIVATE-ID|2031-01-01|2032-02-02|Document expiry|License expiry/);
+  assert.match(html, /Banking category, UAE, 30 days/);
+  assert.match(html, /50% advance, 50% on completion/);
+});

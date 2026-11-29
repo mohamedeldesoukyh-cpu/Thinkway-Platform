@@ -1,4 +1,4 @@
-import { creatorRegistration } from '@/lib/vendors/creator-registration';
+import { creatorRegistration, creatorIoContact } from '@/lib/vendors/creator-registration';
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 import { resolveVendorIoPaymentSchedule } from "@/lib/io/vendor-io-payment-terms";
 import { formatPaymentTermsLabel } from "@/lib/vendors/format-utils";
@@ -128,7 +128,7 @@ export function mapVendorIoQueryRow(row: VendorIoQueryRow): VendorIoRow {
     assignment_document_number: line?.document_number ?? null,
     influencer_id: row.influencer_id,
     influencer_name: usableInfluencerDisplayName(influencer?.display_name) ?? "—",
-    influencer_email: influencer?.email?.trim() || null,
+    influencer_email: influencer ? creatorIoContact(influencer) : null,
     creator_registration: creatorRegistration(influencer ?? {}),
     creator_avatar_url: null,
     vendor_io_terms_text: influencer?.vendor_io_terms_text ?? null,

@@ -60,7 +60,7 @@ test("saved trade registration raises legal completeness without becoming person
   const influencer = { display_name: "Creator", email: null, phone: null, country_code: "AE", legal_name: null, rate_card: null, payment_details: null, payment_terms: null, vat_registered: true, tax_registration_number: null, contract_status: null };
   const base = { influencer, platformCount: 1, documentTypes: ["trade_license", "tax_document"] };
   const before = computeCompletenessBreakdown(base);
-  const after = computeCompletenessBreakdown({ ...base, influencer: { ...influencer, metadata: { legal_document_type: "trade_license", trade_license: "123", legal_address_line1: "Registered office", vat_number: "VAT-1", has_management_agency: true, agency_email: "agency@example.com", agency_phone: "123" } } });
+  const after = computeCompletenessBreakdown({ ...base, influencer: { ...influencer, metadata: { legal_document_type: "trade_license", trade_license: "123", legal_address_line1: "Registered office", vat_number: "VAT-1", has_management_agency: false, agency_email: "agency@example.com", agency_phone: "123" } } });
   assert.ok(after.overall > before.overall);
   assert.equal(after.dimensions.legal, 83);
   assert.ok(after.missing.some(item => item.code === "contact"));
@@ -68,4 +68,18 @@ test("saved trade registration raises legal completeness without becoming person
   assert.ok(!after.missing.some(item => ["passport", "national_id", "trade_license", "legal_registration", "legal_address", "vat_number"].includes(item.code)));
   const noUploads = computeCompletenessBreakdown({ ...base, documentTypes: [], influencer: { ...influencer, metadata: { legal_document_type: "trade_license", trade_license: "123" } } });
   assert.ok(noUploads.missing.some(item => item.code === "trade_license"));
+});
+
+test("managed completeness uses company legal/contact data without changing personal data", () => {
+  const influencer = { display_name: "Creator", email: null, phone: null, country_code: "AE", legal_name: null, rate_card: null, payment_details: null, payment_terms: null, vat_registered: true, tax_registration_number: null, contract_status: null,
+    metadata: {has_management_agency: true, agency_email: "company@example.test", agency_registration_number: "CR-1", agency_address: "Company office", agency_tax_number: "VAT-1"} };
+  const result = computeCompletenessBreakdown({influencer, platformCount: 1, documentTypes: ["trade_license", "tax_document"]});
+  assert.equal(result.dimensions.identity, 100);
+  assert.equal(result.dimensions.legal, 83);
+  assert.equal(influencer.email, null);
+  assert.equal(influencer.legal_name, null);
+  const missing = computeCompletenessBreakdown({influencer: {...influencer, metadata: {has_management_agency: true}}, platformCount: 1, documentTypes: []});
+  assert.ok(missing.missing.some(item => item.code === "agency_contact"));
+  assert.ok(missing.missing.some(item => item.code === "agency_registration"));
+  assert.ok(missing.missing.some(item => item.code === "agency_address"));
 });

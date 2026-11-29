@@ -10,6 +10,7 @@ export const vendorIoCampaignTermsSchema = z.object({
   id: z.string().uuid(),
   campaign_header_id: z.string().uuid(),
   updated_at: z.string().datetime({ offset: true }),
+  exclusivity: z.string().trim().max(2000).optional(),
   usage_rights: z.string().trim().max(2000),
   special_payment_terms: z.string().trim().max(500),
   compliance_country_code: z.enum(["", "AE", "EG"]),
@@ -17,6 +18,7 @@ export const vendorIoCampaignTermsSchema = z.object({
 
 export function vendorIoCampaignTermsPatch(input: z.infer<typeof vendorIoCampaignTermsSchema>, actorId: string) {
   return {
+    ...(input.exclusivity !== undefined ? { exclusivity: input.exclusivity || null } : {}),
     usage_rights: input.usage_rights || null,
     special_payment_terms: input.special_payment_terms || null,
     compliance_country_code: input.compliance_country_code || null,

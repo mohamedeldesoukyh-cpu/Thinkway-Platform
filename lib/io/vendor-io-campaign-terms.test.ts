@@ -66,3 +66,11 @@ test("campaign patch only edits IO commercial fields and validates length and co
   assert.equal(resolveVendorIoPaymentSchedule({ specialPaymentTerms: patch.special_payment_terms, vendorPaymentTerms: "net_90" }), patch.special_payment_terms);
   assert.equal(resolveVendorIoPaymentSchedule({ specialPaymentTerms: cleared.special_payment_terms, vendorPaymentTerms: "net_90" }), "Net 90");
 });
+
+test("exclusivity saves only on the selected IO and can be cleared", () => {
+  const base = { id: "00000000-0000-4000-8000-000000000001", campaign_header_id: "00000000-0000-4000-8000-000000000002", updated_at: "2026-11-29T12:00:00Z", usage_rights: "", special_payment_terms: "", compliance_country_code: "" };
+  assert.equal(vendorIoCampaignTermsPatch(vendorIoCampaignTermsSchema.parse({...base, exclusivity: "  Banking category, UAE, 30 days  "}), "actor").exclusivity, "Banking category, UAE, 30 days");
+  assert.equal(vendorIoCampaignTermsPatch(vendorIoCampaignTermsSchema.parse({...base, exclusivity: ""}), "actor").exclusivity, null);
+  assert.ok(!Object.hasOwn(vendorIoCampaignTermsPatch(vendorIoCampaignTermsSchema.parse(base), "actor"), "exclusivity"));
+  assert.equal(vendorIoCampaignTermsSchema.safeParse({...base, exclusivity: "x".repeat(2001)}).success, false);
+});

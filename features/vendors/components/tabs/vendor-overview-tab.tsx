@@ -1,5 +1,6 @@
 "use client";
 import { useVendorUndoState } from "@/features/vendors/components/vendor-undo-state";
+import { hasCreatorManagementAgency } from "@/lib/vendors/creator-registration";
 import { VendorLegalSummary } from "../vendor-legal-summary";
 import { VendorAgencyCard } from "../vendor-agency-card";
 
@@ -62,6 +63,7 @@ export function VendorOverviewTab({
   onCancel?: () => void;
   shortcutsEnabled?: boolean;
 }) {
+  const [managed, setManaged] = useState(hasCreatorManagementAgency(vendor));
   const [status, setStatus] = useVendorUndoState(vendor.status);
   const [country, setCountry] = useVendorUndoState(vendor.country_code ?? "");
   const [nationality, setNationality] = useVendorUndoState(vendor.nationality ?? "");
@@ -151,6 +153,9 @@ export function VendorOverviewTab({
               <VendorFormField label="Legal / registered name" htmlFor="legal_name">
                 <Input
                   id="legal_name"
+                  readOnly={managed}
+                  aria-disabled={managed}
+                  style={managed ? {opacity:0.5} : undefined}
                   name="legal_name"
                   className={VENDOR_FORM_INPUT_CLASS}
                   defaultValue={vendor.legal_name ?? ""}
@@ -199,6 +204,9 @@ export function VendorOverviewTab({
               <VendorFormField label="City" htmlFor="city">
                 <Input
                   id="city"
+                  readOnly={managed}
+                  aria-disabled={managed}
+                  style={managed ? {opacity:0.5} : undefined}
                   name="city"
                   className={VENDOR_FORM_INPUT_CLASS}
                   defaultValue={vendor.city ?? ""}
@@ -231,6 +239,9 @@ export function VendorOverviewTab({
               <VendorFormField label="Email" htmlFor="email">
                 <Input
                   id="email"
+                  readOnly={managed}
+                  aria-disabled={managed}
+                  style={managed ? {opacity:0.5} : undefined}
                   name="email"
                   type="email"
                   className={VENDOR_FORM_INPUT_CLASS}
@@ -241,6 +252,9 @@ export function VendorOverviewTab({
               <VendorFormField label="Phone" htmlFor="phone">
                 <Input
                   id="phone"
+                  readOnly={managed}
+                  aria-disabled={managed}
+                  style={managed ? {opacity:0.5} : undefined}
                   name="phone"
                   className={VENDOR_FORM_INPUT_CLASS}
                   defaultValue={vendor.phone ?? ""}
@@ -298,7 +312,7 @@ export function VendorOverviewTab({
                 disabled={isPending}
               />
             </VendorFormField>
-            <VendorAgencyCard vendor={vendor} disabled={isPending}/>
+            <VendorAgencyCard vendor={vendor} disabled={isPending} onManagedChange={setManaged}/>
           </VendorFormSection>
 
           <VendorFormSection

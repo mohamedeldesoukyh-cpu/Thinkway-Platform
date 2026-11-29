@@ -154,13 +154,13 @@ function VendorWorkspaceContent({
   );
 
   const jumpToMissing = (code:string) => {
-    const tab = code==='display_name'||code==='contact'||code==='country'?'overview':code==='rates'?'commercial':code==='platform'?'platforms':['vat_number','legal_registration','legal_address'].includes(code)?'contracts':code==='bank'||code==='bank_verified'||code==='payment_terms'?'billing':'documents';
+    const tab = code==='display_name'||code==='contact'||code==='country'?'overview':code==='rates'?'commercial':code==='platform'?'platforms':['vat_number','legal_registration','legal_address','agency_contact','agency_registration','agency_address'].includes(code)?'contracts':code==='bank'||code==='bank_verified'||code==='payment_terms'?'billing':'documents';
     if(!session.editing)session.start();
     setMissingTarget(code); handleTabChange(tab);
   };
   useEffect(()=>{
     if(!missingTarget) return;
-    const selectors:Record<string,string>={display_name:'#display_name',contact:'#email',country:'#creator-country',rates:'[name="base_rate"]',platform:'#creator-add-platform',vat_number:'#tax_id',legal_registration:'#trade_license, #national_id_number',legal_address:'#legal_address_line1',payment_terms:'#creator-payment-terms',bank:'.cbd-field input',bank_verified:'.cbd-field input'};
+    const selectors:Record<string,string>={agency_contact:'[name="agency_email"]',agency_registration:'[name="agency_registration_number"]',agency_address:'[name="agency_address"]',display_name:'#display_name',contact:'#email',country:'#creator-country',rates:'[name="base_rate"]',platform:'#creator-add-platform',vat_number:'#tax_id',legal_registration:'#trade_license, #national_id_number',legal_address:'#legal_address_line1',payment_terms:'#creator-payment-terms',bank:'.cbd-field input',bank_verified:'.cbd-field input'};
     const selector=selectors[missingTarget]??'#creator-missing-document button';
     let done=false;
     const focus=()=>{const field=document.querySelector<HTMLElement>(selector);if(!field||!field.getClientRects().length)return;field.scrollIntoView({block:'center',behavior:'smooth'});field.focus({preventScroll:true});done=true;};

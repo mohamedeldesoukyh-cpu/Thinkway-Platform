@@ -28,6 +28,9 @@ export async function updateVendorIoConditionsAction(input: unknown) {
     .eq("id", id)
     .eq("campaign_header_id", campaignId)
     .eq("is_superseded", false)
+    .is("sent_at", null)
+    .is("delivered_at", null)
+    .is("approved_at", null)
     .eq("updated_at", updatedAt)
     .select("id")
     .maybeSingle();

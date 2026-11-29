@@ -14,7 +14,7 @@ import { updateVendorIoCampaignTermsAction } from "@/features/io/update-vendor-i
 import { VENDOR_IO_PAYMENT_PRESETS } from "@/lib/io/vendor-io-campaign-terms";
 import { normalizeVendorIoCountry, resolveVendorIoCountry, vendorIoCountryLabel } from "@/lib/io/vendor-io-country";
 
-type Field = "payment" | "usage" | "country";
+type Field = "payment" | "usage" | "country" | "exclusivity";
 const selectClass = "min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: Field; onSaved: () => void }) {
@@ -24,19 +24,20 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
   const current = row.special_payment_terms?.trim() ?? "";
   const [payment, setPayment] = useState(!current ? "inherit" : VENDOR_IO_PAYMENT_PRESETS.some(p => p === current) ? current : "custom");
   const [manual, setManual] = useState(current);
+  const [exclusivity, setExclusivity] = useState(row.exclusivity ?? "");
   const [usage, setUsage] = useState(row.usage_rights ?? "");
   const [country, setCountry] = useState(row.compliance_country_code ?? "");
   const inheritedCountry = normalizeVendorIoCountry(row.creator_country_code);
 
   return (
-    <form className="space-y-5" onSubmit={event => {
+    <form className="space-y-4 px-5 pb-5" onSubmit={event => {
       event.preventDefault();
       setMessage("");
       startTransition(async () => {
         try {
           const result = await updateVendorIoCampaignTermsAction({
             id: row.id, campaign_header_id: row.campaign_header_id, updated_at: row.updated_at,
-            usage_rights: usage,
+            usage_rights: usage, exclusivity,
             special_payment_terms: payment === "inherit" ? "" : payment === "custom" ? manual : payment,
             compliance_country_code: country,
           });
@@ -57,10 +58,17 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
         <p className="text-xs text-muted-foreground">Appears under Usage Period in the IO’s Engagement section.</p>
       </div>
       <div className="space-y-2">
+        <Label htmlFor={`exclusivity-${row.id}`}>Exclusivity</Label>
+        <Textarea id={`exclusivity-${row.id}`} value={exclusivity} onChange={e => setExclusivity(e.target.value)}
+          maxLength={2000} rows={2} autoFocus={field === "exclusivity"} disabled={pending}
+          placeholder="Non-exclusive, or specify the agreed category, territory and period" />
+        <p className="text-xs text-muted-foreground">Leave blank for non-exclusive. Appears in the IO’s Engagement section.</p>
+      </div>
+      <div className="space-y-2">
         <Label htmlFor={`payment-${row.id}`}>Payment terms</Label>
         <select id={`payment-${row.id}`} className={selectClass} value={payment}
           onChange={e => setPayment(e.target.value)} disabled={pending} autoFocus={field === "payment"}>
-          <option value="inherit">Use CRM default — {row.vendor_payment_terms_label}</option>
+          <option value="inherit">Use creator profile — {row.vendor_payment_terms_label}</option>
           {VENDOR_IO_PAYMENT_PRESETS.map(value => <option key={value} value={value}>{value}</option>)}
           <option value="custom">Custom / manual input</option>
         </select>
@@ -74,14 +82,14 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
         <Label htmlFor={`country-${row.id}`}>Local compliance country</Label>
         <select id={`country-${row.id}`} className={selectClass} value={country}
           onChange={e => setCountry(e.target.value)} disabled={pending} autoFocus={field === "country"}>
-          <option value="">{inheritedCountry ? `Use CRM country — ${vendorIoCountryLabel(inheritedCountry)}` : "Use existing default — Egypt"}</option>
+          <option value="">{inheritedCountry ? `Use creator country — ${vendorIoCountryLabel(inheritedCountry)}` : "Use existing default — Egypt"}</option>
           <option value="AE">United Arab Emirates</option>
           <option value="EG">Egypt</option>
         </select>
         <p className="text-xs text-muted-foreground">Sets the local-compliance clause. The governing-law clause remains Egypt.</p>
       </div>
       {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 border-t border-border pt-4">
         <Button type="button" variant="outline" onClick={onSaved} disabled={pending}>Cancel</Button>
         <Button type="submit" disabled={pending || (payment === "custom" && !manual.trim())}>
           {pending ? "Saving…" : "Save IO terms"}
@@ -94,19 +102,20 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
 export function VendorIoCampaignTermsEditor({ row, field = "payment" }: { row: VendorIoRow; field?: Field }) {
   const [open, setOpen] = useState(false);
   const label = field === "usage" ? row.usage_rights?.trim() || "Set usage rights"
+    : field === "exclusivity" ? row.exclusivity?.trim() || "Non-exclusive"
     : field === "country" ? vendorIoCountryLabel(resolveVendorIoCountry(row.compliance_country_code, row.creator_country_code))
     : row.effective_payment_terms_label || "Set payment terms";
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild>
-      <button type="button" disabled={row.is_superseded}
-        aria-label={`Edit ${field === "usage" ? "usage rights" : field === "country" ? "compliance country" : "payment terms"} for ${row.influencer_name}`}
-        className="min-h-11 w-full rounded-md px-1 py-2 text-left text-xs leading-snug text-primary underline decoration-dotted underline-offset-4 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+      <button type="button" disabled={Boolean(row.is_superseded || row.sent_at || row.delivered_at || row.approved_at)}
+        aria-label={`Edit ${field === "usage" ? "usage rights" : field === "exclusivity" ? "exclusivity" : field === "country" ? "compliance country" : "payment terms"} for ${row.influencer_name}`}
+        className="min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm leading-snug text-primary hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
         {label}
       </button>
     </DialogTrigger>
-    <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-      <DialogHeader>
-        <DialogTitle>Campaign IO terms</DialogTitle>
+    <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-xl border border-border bg-background p-0 sm:max-w-xl">
+      <DialogHeader className="border-b border-border bg-muted/30 px-5 py-4 pr-12">
+        <DialogTitle className="text-base font-bold tracking-tight">Campaign IO terms</DialogTitle>
         <DialogDescription>{row.influencer_name} · {formatDocumentNumberForDisplay(row.document_number)}. Changes apply only to this IO in {row.campaign_name}.</DialogDescription>
       </DialogHeader>
       {open && <CampaignTermsForm key={`${row.id}:${row.updated_at}`} row={row} field={field} onSaved={() => setOpen(false)} />}

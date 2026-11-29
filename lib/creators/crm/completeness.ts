@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { hasCreatorManagementAgency } from "@/lib/vendors/creator-registration";
 import type { Database } from "@/types/database";
 
 type Supabase = SupabaseClient<Database>;
@@ -81,6 +82,9 @@ export function computeCompletenessBreakdown(input: {
   const missing: CompletenessMissingItem[] = [];
   const docs = new Set(input.documentTypes);
 
+  const meta = input.influencer.metadata ?? {};
+  const text = (key: string) => typeof meta[key] === "string" && Boolean((meta[key] as string).trim());
+  const managed = hasCreatorManagementAgency(input.influencer);
   // Identity
   const identityChecks: Array<[boolean, CompletenessMissingItem]> = [
     [
@@ -88,8 +92,8 @@ export function computeCompletenessBreakdown(input: {
       { code: "display_name", label: "Display name", dimension: "identity" },
     ],
     [
-      Boolean(input.influencer.email?.trim() || input.influencer.phone?.trim()),
-      { code: "contact", label: "Email or phone", dimension: "identity" },
+      managed ? text("agency_email") || text("agency_phone") : Boolean(input.influencer.email?.trim() || input.influencer.phone?.trim()),
+      { code: managed ? "agency_contact" : "contact", label: managed ? "Company email or phone" : "Email or phone", dimension: "identity" },
     ],
     [
       Boolean(input.influencer.country_code?.trim()),
@@ -128,22 +132,20 @@ export function computeCompletenessBreakdown(input: {
   }
 
   // Saved registration data and supporting documents are separate signals.
-  // Agency names and contacts never satisfy the creator's identity/contact fields.
-  const meta = input.influencer.metadata ?? {};
-  const text = (key: string) => typeof meta[key] === 'string' && Boolean((meta[key] as string).trim());
-  const trade = meta.legal_document_type === 'trade_license';
+  // Company fields are assessed separately; personal data is never overwritten.
+  const trade = managed || meta.legal_document_type === "trade_license";
   const identityDocument = trade
     ? docs.has('trade_license') || docs.has('trade_licence')
     : docs.has('national_id') || docs.has('passport');
   const legalChecks: Array<[boolean, string, string]> = [
     [identityDocument, trade ? 'trade_license' : 'national_id', trade ? 'Trade license document' : 'ID or passport document'],
-    [trade ? text('trade_license') : text('national_id_number') || text('national_id'), 'legal_registration', 'Legal registration number'],
-    [text('legal_address_line1') || text('address'), 'legal_address', 'Registered address'],
+    [managed ? text('agency_registration_number') : trade ? text('trade_license') : text('national_id_number') || text('national_id'), managed ? 'agency_registration' : 'legal_registration', managed ? 'Company registration number' : 'Legal registration number'],
+    [managed ? text('agency_address') : text('legal_address_line1') || text('address'), managed ? 'agency_address' : 'legal_address', managed ? 'Company registered address' : 'Registered address'],
     [docs.has('signed_contract'), 'signed_contract', 'Contract'],
     [docs.has('tax_document'), 'tax_document', 'Tax certificate'],
   ];
   if (input.influencer.vat_registered) {
-    legalChecks.push([Boolean(input.influencer.tax_registration_number?.trim()) || text('tax_id') || text('vat_number'), 'vat_number', 'VAT / tax number']);
+    legalChecks.push([managed ? text('agency_tax_number') : Boolean(input.influencer.tax_registration_number?.trim()) || text('tax_id') || text('vat_number'), 'vat_number', 'VAT / tax number']);
   }
   let legalPresent = 0;
   for (const [ok, code, label] of legalChecks) {

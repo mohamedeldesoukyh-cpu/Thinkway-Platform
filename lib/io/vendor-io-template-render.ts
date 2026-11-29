@@ -135,14 +135,13 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
     `<div class="qgrid2">
    ${card(
      "Influencer / Agency",
-     fld("Name", influencerName) +
-       fld(data.influencer.registration?.documentLabel ?? "National ID / Trade License", display(data.influencer.nationalId)) +
-       (data.influencer.registration?.documentExpiry ? fld("Document expiry", display(data.influencer.registration.documentExpiry)) : "") +
-       (data.influencer.registration?.taxId ? fld("Tax ID", display(data.influencer.registration.taxId)) : "") +
-       (data.influencer.registration?.vatNumber ? fld("VAT number", display(data.influencer.registration.vatNumber)) : "") +
-       (data.influencer.registration?.agency ? Object.entries({"Management agency":data.influencer.registration.agency.name,"Agency contact":data.influencer.registration.agency.contact,"Agency email":data.influencer.registration.agency.email,"Agency phone":data.influencer.registration.agency.phone,"Agency address":data.influencer.registration.agency.address,"Agency Trade License / CR":data.influencer.registration.agency.registrationNumber,"Agency Tax / VAT":data.influencer.registration.agency.taxNumber}).filter(([,value])=>value).map(([label,value])=>fld(label,display(value))).join("") : "") +
-       fld("Email", display(data.influencer.email)) +
-       `<div class="qf"><span class="k">Address</span><span class="v" style="max-width:60%">${display(data.influencer.address)}</span></div>`
+     fld("Creator", influencerName) +
+       (data.influencer.registration?.agency
+         ? Object.entries({"Company":data.influencer.registration.agency.name,"Representative":data.influencer.registration.agency.contact,"Email":data.influencer.registration.agency.email,"Phone":data.influencer.registration.agency.phone,"Address":data.influencer.registration.agency.address,"Trade License / CR":data.influencer.registration.agency.registrationNumber,"Tax / VAT":data.influencer.registration.agency.taxNumber}).filter(([,value])=>value).map(([label,value])=>fld(label,display(value))).join("")
+         : fld(data.influencer.registration?.documentLabel ?? "National ID / Trade License", display(data.influencer.nationalId)) +
+           (data.influencer.registration?.taxId ? fld("Tax ID", display(data.influencer.registration.taxId)) : "") +
+           (data.influencer.registration?.vatNumber ? fld("VAT number", display(data.influencer.registration.vatNumber)) : "") +
+           fld("Email", display(data.influencer.email)) + fld("Address", display(data.influencer.address)))
    )}
    ${card(
      "Agency",

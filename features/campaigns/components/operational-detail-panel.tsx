@@ -42,6 +42,7 @@ export const OPERATIONAL_DETAIL_SHEET_DETAIL_CLASS = cn(
 );
 
 type OperationalDetailSheetProps = {
+  className?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -60,6 +61,7 @@ export function OperationalDetailSheet({
   description,
   children,
   variant = "operational",
+  className,
   dismissOnFocusOutside = true,
 }: OperationalDetailSheetProps) {
   const isDetail = variant === "detail";
@@ -71,7 +73,7 @@ export function OperationalDetailSheet({
         showOverlay={false}
         onFocusOutside={dismissOnFocusOutside ? undefined : (event) => event.preventDefault()}
         style={isDetail ? OPERATIONAL_DETAIL_SHEET_DETAIL_STYLE : OPERATIONAL_DETAIL_SHEET_STYLE}
-        className={cn("wr-operational-drawer", isDetail ? OPERATIONAL_DETAIL_SHEET_DETAIL_CLASS : OPERATIONAL_DETAIL_SHEET_CLASS)}
+        className={cn("wr-operational-drawer", isDetail ? OPERATIONAL_DETAIL_SHEET_DETAIL_CLASS : OPERATIONAL_DETAIL_SHEET_CLASS, className)}
       >
         <SheetTitle className="sr-only">{title}</SheetTitle>
         {description ? (
