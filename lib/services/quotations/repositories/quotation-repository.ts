@@ -55,7 +55,7 @@ export async function buildItemInsertRows(
       gpValue: seed.gp_value,
       afPct: seed.af_pct,
       fxRateToEgp: rate,
-    });
+    }, { preserveRevenuePrecision: true });
     rows.push({
       quotation_id: quotationId,
       influencer_id: seed.influencer_id ?? null,
