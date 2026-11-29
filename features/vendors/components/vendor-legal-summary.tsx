@@ -1,0 +1,23 @@
+import { creatorRegistration } from "@/lib/vendors/creator-registration";
+import type { VendorDetail } from "@/types/database";
+
+export function VendorLegalSummary({ vendor }: { vendor: VendorDetail }) {
+  const registration = creatorRegistration(vendor);
+  const rows = [
+    ["Creator legal / registered name", vendor.legal_name],
+    [registration.documentLabel, registration.documentNumber],
+    ["Document expiry", registration.documentExpiry],
+    ["Creator Tax ID", registration.taxId],
+    ["Creator VAT number", registration.vatNumber],
+    ["Registered address", registration.address],
+  ];
+  const agency = registration.agency;
+  const agencyRows = agency ? [["Agency legal name", agency.name], ["Agency contact", agency.contact], ["Agency email", agency.email], ["Agency phone", agency.phone], ["Agency registered address", agency.address], ["Agency Trade License / CR", agency.registrationNumber], ["Agency Tax / VAT", agency.taxNumber]] : [];
+  const details = (items: (string | null | undefined)[][]) => <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{items.filter(([, value]) => Boolean(value)).map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm">{value}</dd></div>)}</dl>;
+  return <section aria-label="Saved legal registration" className="rounded-xl border bg-card p-5">
+    <h2 className="text-sm font-semibold">Saved legal registration</h2>
+    <p className="mb-4 mt-1 text-xs text-muted-foreground">Saved in Legal &amp; contracts. Agency contacts are separate from the creator’s personal details.</p>
+    {details(rows)}
+    {agency && <div className="mt-4 border-t pt-4"><h3 className="mb-3 text-sm font-semibold">Management agency</h3>{details(agencyRows)}</div>}
+  </section>;
+}

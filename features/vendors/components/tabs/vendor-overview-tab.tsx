@@ -1,5 +1,6 @@
 "use client";
 import { useVendorUndoState } from "@/features/vendors/components/vendor-undo-state";
+import { VendorLegalSummary } from "../vendor-legal-summary";
 import { VendorAgencyCard } from "../vendor-agency-card";
 
 import { useActionState, useEffect, useState } from "react";
@@ -128,6 +129,7 @@ export function VendorOverviewTab({
           <input type="hidden" name="gender" value={gender} />
           <input type="hidden" name="vendor_io_terms_text" value={vendorIoTermsPayload} />
 
+          <VendorLegalSummary vendor={vendor} />
           <VendorFormSection
             icon={UserIcon}
             title="Profile"

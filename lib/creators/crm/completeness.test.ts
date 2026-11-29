@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { computeCompletenessBreakdown } from "./completeness";
 
-test("computeCompletenessBreakdown flags missing bank and passport", () => {
+test("computeCompletenessBreakdown flags missing bank and identity document", () => {
   const result = computeCompletenessBreakdown({
     influencer: {
       display_name: "Ada",
@@ -25,7 +25,7 @@ test("computeCompletenessBreakdown flags missing bank and passport", () => {
   });
 
   assert.ok(result.overall < 100);
-  assert.ok(result.missing.some((m) => m.code === "passport"));
+  assert.ok(result.missing.some((m) => m.code === "national_id"));
   assert.ok(result.missing.some((m) => m.code === "bank"));
   assert.equal(result.dimensions.identity > 0, true);
 });
@@ -54,4 +54,18 @@ test("computeCompletenessBreakdown client compliance missing docs", () => {
 
   assert.ok(result.missing.some((m) => m.code === "client_trade_licence"));
   assert.ok(result.dimensions.client_compliance < 100);
+});
+
+test("saved trade registration raises legal completeness without becoming personal contact data", () => {
+  const influencer = { display_name: "Creator", email: null, phone: null, country_code: "AE", legal_name: null, rate_card: null, payment_details: null, payment_terms: null, vat_registered: true, tax_registration_number: null, contract_status: null };
+  const base = { influencer, platformCount: 1, documentTypes: ["trade_license", "tax_document"] };
+  const before = computeCompletenessBreakdown(base);
+  const after = computeCompletenessBreakdown({ ...base, influencer: { ...influencer, metadata: { legal_document_type: "trade_license", trade_license: "123", legal_address_line1: "Registered office", vat_number: "VAT-1", has_management_agency: true, agency_email: "agency@example.com", agency_phone: "123" } } });
+  assert.ok(after.overall > before.overall);
+  assert.equal(after.dimensions.legal, 83);
+  assert.ok(after.missing.some(item => item.code === "contact"));
+  assert.ok(after.missing.some(item => item.code === "signed_contract"));
+  assert.ok(!after.missing.some(item => ["passport", "national_id", "trade_license", "legal_registration", "legal_address", "vat_number"].includes(item.code)));
+  const noUploads = computeCompletenessBreakdown({ ...base, documentTypes: [], influencer: { ...influencer, metadata: { legal_document_type: "trade_license", trade_license: "123" } } });
+  assert.ok(noUploads.missing.some(item => item.code === "trade_license"));
 });
