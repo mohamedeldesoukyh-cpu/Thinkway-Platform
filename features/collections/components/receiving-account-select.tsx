@@ -18,7 +18,7 @@ export function ReceivingAccountSelect({ value, onChange, currency, disabled, fo
   const missing = value && !available.some(a => a.id === value);
   return <div className="tw-f receiving-account grid min-w-0 gap-2 text-sm"><label htmlFor={id}>{label}{required ? " · required" : ""}</label>
     <select id={id} className="tw-in min-h-11 w-full rounded-md border bg-white px-3" form={form} required={required} value={value} disabled={disabled || loading || !!error} onChange={e => onChange(e.target.value)} aria-describedby={`${id}-help`}>
-      <option value="">{loading ? "Loading accounts…" : "Choose receiving account"}</option>
+      <option value="">{loading ? "Loading accounts…" : "Choose bank account"}</option>
       {missing && <option value={value} disabled>Account unavailable or currency mismatch — choose another</option>}
       {available.map(a => <option key={a.id} value={a.id}>{a.parent_auxiliary_id ? "↳ " : ""}{a.number} · {a.name}{new Set(accounts.map(a => a.company_id)).size > 1 ? ` · ${a.company_name}` : ""}</option>)}
     </select>
