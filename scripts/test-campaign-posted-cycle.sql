@@ -75,6 +75,7 @@ BEGIN
  IF jsonb_array_length(r->'documents')<>2 THEN RAISE EXCEPTION 'Campaign unpost missed documents: %',r; END IF;
  IF EXISTS(SELECT 1 FROM tw_accounting_journals WHERE id IN(j,j2) AND status<>'pending') THEN RAISE EXCEPTION 'JVs not pending'; END IF;
  IF (SELECT jsonb_agg(to_jsonb(x) ORDER BY to_jsonb(x)::text) FROM tw_accounting_journal_lines x WHERE journal_id IN(j,j2)) IS DISTINCT FROM before_lines THEN RAISE EXCEPTION 'Unpost changed journal amounts'; END IF;
+ IF (SELECT subtotal FROM creator_supplier_invoices WHERE id=supplier)<>(SELECT cost_before_vat FROM campaign_influencers WHERE id=a.id) THEN RAISE EXCEPTION 'Earlier assignment changes not reflected in pending source'; END IF;
  IF campaign_accounting_edit_locked(h.id) THEN RAISE EXCEPTION 'Campaign stayed locked after all JVs pending'; END IF;
  UPDATE campaign_headers SET name='Corrected campaign' WHERE id=h.id;
  PERFORM update_reopened_vendor_cost_side(h.id,l.id,'EGP',400,0,14,NULL);

@@ -1,5 +1,5 @@
 BEGIN;
-CREATE FUNCTION public.media_source_campaigns(p_type text,p_id uuid) RETURNS TABLE(campaign_id uuid)
+CREATE OR REPLACE FUNCTION public.media_source_campaigns(p_type text,p_id uuid) RETURNS TABLE(campaign_id uuid)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
  SELECT DISTINCT x FROM (
  SELECT campaign_header_id x FROM invoices WHERE p_type='client_invoice' AND id=p_id
@@ -14,7 +14,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
 $$;
 REVOKE ALL ON FUNCTION public.media_source_campaigns(text,uuid) FROM PUBLIC,anon,authenticated,service_role;
 
-CREATE FUNCTION public.media_campaign_documents(p_campaigns uuid[]) RETURNS TABLE(company_id uuid,source_type text,source_id uuid,version integer,status text)
+CREATE OR REPLACE FUNCTION public.media_campaign_documents(p_campaigns uuid[]) RETURNS TABLE(company_id uuid,source_type text,source_id uuid,version integer,status text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
  SELECT d.* FROM (
  SELECT s.company_id,'client_invoice'::text,s.invoice_id,s.version,s.status FROM tw_accounting_invoice_submissions s WHERE s.status IN ('posted','pending')
@@ -25,7 +25,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
 $$;
 REVOKE ALL ON FUNCTION public.media_campaign_documents(uuid[]) FROM PUBLIC,anon,authenticated,service_role;
 
-CREATE FUNCTION public.media_unpost_campaign(p_company uuid,p_type text,p_id uuid,p_version integer,p_reason text) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.media_unpost_campaign(p_company uuid,p_type text,p_id uuid,p_version integer,p_reason text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE campaigns uuid[]; campaign uuid; doc record; source jsonb; changed jsonb:='[]';
 BEGIN
@@ -51,6 +51,17 @@ BEGIN
  LOOP
   PERFORM tw_accounting_media_unpost(doc.company_id,doc.source_type,doc.source_id,doc.version,p_reason);
   changed:=changed||jsonb_build_array(jsonb_build_object('id',doc.source_id,'type',doc.source_type));
+ END LOOP;
+ -- Include assignment corrections made before campaign locking was introduced.
+ -- Only source invoices change here: pending JV lines remain untouched until repost.
+ FOR doc IN SELECT i.id,i.assignment_id,a.cost_before_vat,a.cost_vat_percent,a.currency
+  FROM media_campaign_documents(campaigns) d JOIN creator_supplier_invoices i ON d.source_type='supplier_invoice' AND i.id=d.source_id
+  JOIN campaign_influencers a ON a.id=i.assignment_id
+  WHERE d.company_id=p_company AND d.status='pending'
+  AND (i.subtotal,i.vat_amount,i.currency) IS DISTINCT FROM (a.cost_before_vat,round(a.cost_before_vat*a.cost_vat_percent/100,2),a.currency)
+ LOOP
+  IF (SELECT count(*) FROM creator_supplier_invoices WHERE assignment_id=doc.assignment_id)<>1 THEN RAISE EXCEPTION 'Multiple supplier invoices exist for an edited assignment. Review their amounts in Finance before unposting the campaign.'; END IF;
+  UPDATE creator_supplier_invoices SET subtotal=doc.cost_before_vat,vat_amount=round(doc.cost_before_vat*doc.cost_vat_percent/100,2),currency=doc.currency,revision=revision+1 WHERE id=doc.id;
  END LOOP;
  RETURN jsonb_build_object('documents',changed);
 END $$;
