@@ -67,6 +67,9 @@ test("document loader and HTML use the same UGC scope and contracted quantity", 
     assert.equal(doc.deliverables[0].quantity, 3);
     assert.equal(doc.deliverables[0].scheduledDates, types.length === 1 ? "05 Dec 2026" : "—");
     assert.match(renderVendorIoHtml(doc), /Mohamed Mostafa El Desouky/);
+    const hero = renderVendorIoHtml(doc).match(/<div class="hpills">([\s\S]*?)<\/div>/)?.[1] ?? "";
+    assert.doesNotMatch(hero, /<span class="hp">[—–\s-]*<\/span>/);
+    assert.match(hero, /Brand · Brand/);
     assert.doesNotMatch(renderVendorIoHtml(doc), /Summer Mostafa El Desouky/);
     assert.equal(doc.deliverables[0].totalCost, 2250);
     assert.equal(doc.terms[0].body, types.length === 1 ? VENDOR_IO_UGC_DEFAULT_TERMS[0].body : VENDOR_IO_DEFAULT_TERMS[0].body);

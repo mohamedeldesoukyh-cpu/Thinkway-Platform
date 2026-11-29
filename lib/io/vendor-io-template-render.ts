@@ -119,9 +119,15 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
   );
 
   const duration = formatDuration(data.campaign.startDate, data.campaign.endDate);
+  const hasValue = (value: string | null | undefined) => Boolean(value?.trim() && !/^[—–\s-]+$/.test(value.trim()));
+  const headerBadges = [
+    hasValue(data.campaign.brandName) ? 'Brand · ' + display(data.campaign.brandName) : null,
+    hasValue(duration) ? duration : null,
+    hasValue(data.campaign.channels) ? display(data.campaign.channels) : null,
+  ].filter(Boolean).map(value => '<span class="hp">' + value + '</span>').join('');
   const hero = `<div class="hero"><div class="mkw"><span class="mk"></span><div class="logo-text">THINKWAY</div></div>
   <div class="htype"><div class="lbl">Vendor Insertion Order · ${docNum}</div><h1>${display(data.campaign.brandName)}</h1>
-  <div class="hpills"><span class="hp">Brand · ${display(data.campaign.brandName)}</span><span class="hp">${duration}</span><span class="hp">${display(data.campaign.channels)}</span></div></div></div>`;
+  ${headerBadges ? `<div class="hpills">${headerBadges}</div>` : ""}</div></div>`;
 
   const parties = sec(
     "1",

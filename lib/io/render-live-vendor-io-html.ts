@@ -3,17 +3,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadVendorIoDocumentData } from "@/lib/io/vendor-io-document-data";
 import { renderVendorIoHtml } from "@/lib/io/vendor-io-template-render";
 
-/** Preview delivered snapshots; explicit sends may prepare current data. Signed IOs are immutable. */
+/** Preview and resend the same delivered snapshot. Unissued IOs use current data. */
 export async function renderLiveVendorIoHtml(
   supabase: SupabaseClient,
   vendorIoId: string,
-  options: { prepareCurrent?: boolean } = {}
+  _options: { prepareCurrent?: boolean } = {}
 ): Promise<string> {
   const { data: signed, error } = await supabase.from("vendor_io_signatures")
     .select("signed_html").eq("vendor_io_id", vendorIoId).maybeSingle();
   if (error) throw new Error("Could not verify the signed IO document. Please try again.");
   if (signed) return signed.signed_html;
-  if (!options.prepareCurrent) {
+  {
     const { data: delivered, error: snapshotError } = await supabase.from("vendor_ios")
       .select("signing_document_html, terms_html, sent_at, delivered_at, approved_at")
       .eq("id", vendorIoId).maybeSingle();
