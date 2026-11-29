@@ -38,7 +38,7 @@ export function quotationAssignmentMoney(item: QuotationItemRow, displayCurrency
     fx_rate: amounts.costRate,
     fx_from_currency: nativeCurrency,
     fx_to_currency: displayCurrency,
-    cost_fx_override: nativeCurrency === displayCurrency ? item.cost_fx_override : null,
+    cost_fx_override: item.cost_fx_override ?? null,
     revenue_fx_override: nativeCurrency === displayCurrency ? item.revenue_fx_override : null,
   };
 }
