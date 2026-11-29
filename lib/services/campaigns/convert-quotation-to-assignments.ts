@@ -1,3 +1,5 @@
+import { quotationConvertMoney } from "@/lib/domains/commercial/quotation-convert-money";
+import { resolveQuotationDisplayRates } from "@/lib/commercial/quotation-fx-server";
 /**
  * Release 2.0 Phase 1 — Unified Quote → Assignment convert.
  * Quotation = commercial SSOT; campaign_lines = operational SSOT.
@@ -67,7 +69,11 @@ export type ConvertQuotationToAssignmentsInput = {
   itemIds?: string[];
 };
 
-export type ConvertAssignmentPreviewRow = {
+export type ConvertAssignmentPreviewRow = ReturnType<typeof quotationConvertMoney> & {
+  handle: string | null;
+  avatarUrl: string | null;
+  profileUrl: string | null;
+  serviceDescription: string | null;
   kind: "item" | "package";
   name: string;
   revenue: number;
@@ -111,6 +117,8 @@ export type ConvertQuotationToAssignmentsResult =
   | { ok: false; message: string };
 
 function buildPreview(input: {
+  displayRateToEgp: number;
+  directRates: Record<string, number>;
   row: Record<string, unknown>;
   units: QuotationConvertUnit[];
   selection: ReturnType<typeof summarizeQuotationConvertSelection>;
@@ -137,6 +145,11 @@ function buildPreview(input: {
     quotationSerial: (input.row.serial_number as string | null) ?? null,
     versionNumber,
     assignments: input.units.map((unit) => ({
+      ...quotationConvertMoney(unit.primaryItem, String(input.row.currency || "EGP"), input.displayRateToEgp, input.directRates),
+      handle: unit.primaryItem.handle,
+      avatarUrl: unit.primaryItem.profile_image_url,
+      profileUrl: unit.primaryItem.profile_url,
+      serviceDescription: unit.primaryItem.service_description,
       kind: unit.kind,
       name:
         unit.kind === "package"
@@ -454,7 +467,16 @@ async function convertQuotationToAssignmentsUnlocked(
     };
   }
 
+  let displayRateToEgp: number;
+  let directRates: Record<string, number>;
+  try {
+    ({ rate: displayRateToEgp, directRates } = await resolveQuotationDisplayRates(supabase, String(row.currency || "EGP"), row.issue_date as string | null));
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Display currency exchange rate is missing." };
+  }
   const preview = buildPreview({
+    displayRateToEgp,
+    directRates,
     row,
     units,
     selection,

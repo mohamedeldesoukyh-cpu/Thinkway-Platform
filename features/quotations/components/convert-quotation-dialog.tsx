@@ -1,3 +1,4 @@
+import { ConvertAssignmentCard } from "./convert-assignment-card";
 
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 
@@ -106,7 +107,7 @@ export function ConvertQuotationDialog({ detail, open, onOpenChange, itemIds }: 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Convert to Campaign</DialogTitle>
           <DialogDescription>
@@ -151,7 +152,9 @@ export function ConvertQuotationDialog({ detail, open, onOpenChange, itemIds }: 
                 </div>
               ) : null}
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <details className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer font-medium">What moves to the campaign</summary>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-border p-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     Will be copied
@@ -174,50 +177,29 @@ export function ConvertQuotationDialog({ detail, open, onOpenChange, itemIds }: 
                 </div>
               </div>
 
+              </details>
+
               <div className="rounded-lg border border-border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Dry-run preview
+                    Assignment preview
                   </p>
                   <Badge variant="outline">
-                    Header → {preview.preview.headerStatus}
+                    Campaign status: {preview.preview.headerStatus}
                   </Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {preview.preview.packageCount} package · {preview.preview.itemCount}{" "}
                   item · {preview.skippedAlternatives} alternative(s) skipped
                 </p>
-                <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs">
-                  {assignments.map((row) => (
-                    <li
-                      key={row.primaryItemId}
-                      className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-2 py-1.5"
-                    >
-                      <span>
-                        <Badge variant="outline" className="mr-1.5 text-[10px]">
-                          {row.kind}
-                        </Badge>
-                        {row.name}
-                        <span className="ml-1 text-muted-foreground">
-                          · {row.deliverableCount} deliv. · {row.memberCount} creator(s)
-                        </span>
-                      </span>
-                      <span className="font-mono tabular-nums">
-                        {row.revenue.toLocaleString()} / {row.cost.toLocaleString()}
-                      </span>
-                    </li>
-                  ))}
+                <ul className="mt-3 max-h-[50vh] space-y-3 overflow-y-auto">
+                  {assignments.map(row => <ConvertAssignmentCard key={row.primaryItemId} row={row} />)}
                 </ul>
-                {preview.snapshotHash ? (
-                  <p className="mt-2 truncate font-mono text-[10px] text-muted-foreground">
-                    Snapshot {preview.snapshotHash.slice(0, 16)}…
-                  </p>
-                ) : null}
               </div>
 
               {preview.warnings.length > 0 ? (
                 <div className="rounded-lg border border-border px-3 py-2">
-                  <p className="text-xs font-semibold">Warnings</p>
+                  <p className="text-xs font-semibold">Conversion notes</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
                     {preview.warnings.map((w) => (
                       <li key={w}>{w}</li>
