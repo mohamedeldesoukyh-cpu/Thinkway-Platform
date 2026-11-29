@@ -267,6 +267,17 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 ${IO_CLASSIC_DOCUMENT_STYLES}
+/* Use the A4 printable width in both preview and export, avoiding PDF reflow. */
+@page { size: A4; margin: 10mm; }
+.vendor-io-document .paper { width: 190mm; }
+.vendor-io-document .hero { padding: 28px 32px; }
+.vendor-io-document .qsec,.vendor-io-document .section { padding: 20px 32px; }
+.vendor-io-document .qfoot { padding: 20px 32px; }
+.vendor-io-document .qgrid2 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+.vendor-io-document .terms-list li > span:last-child { white-space: pre-line; }
+.vendor-io-document .qgrand { gap: 12px; }
+.vendor-io-document .qgrand .gv { white-space: nowrap; font-size: 24px; }
+@media print { .vendor-io-document .paper { width: 100%; } }
 @media print { .vendor-io-document .qsec:has(> .qgrid2) { break-inside: avoid; page-break-inside: avoid; } }
 </style>
 </head>
