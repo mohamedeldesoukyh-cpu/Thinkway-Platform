@@ -1,0 +1,55 @@
+/* Collections only: the warm, compact Post to Accounting design language. */
+.collections-suite {
+  --tw-ink:#15171c; --tw-ink2:#3a3f47; --tw-mut:#5f656e;
+  --tw-blue:#0047e0; --tw-bi:#0036b4; --tw-soft:#f6f5f2;
+  --tw-hair:#e6e4de; --tw-line:#e6e4de; --tw-lav:#eef2ff;
+  --tw-ring:0 0 0 1px #e6e4de;
+  color:var(--tw-ink); background:#faf9f6; padding:16px;
+}
+.collections-suite .tw-mast,.collections-suite .tw-c {border:1px solid var(--tw-line);border-radius:8px;box-shadow:none;background:white}
+.collections-suite .tw-mh {background:linear-gradient(110deg,#003bc8,#1768f4);padding:20px 24px;min-height:96px;align-items:center}
+.collections-suite .tw-mh::after,.collections-suite .tw-mh::before {display:none}
+.collections-suite .tw-mh h1 {font-size:24px;letter-spacing:-.7px;font-weight:650}
+.collections-suite .tw-mh .sub {font-size:13px;line-height:1.5}
+.collections-suite .tw-mb {background:#f6f5f2;color:var(--tw-ink2);padding:16px 24px;border-bottom:1px solid var(--tw-line)}
+.collections-suite .tw-mb .sub,.collections-suite .tw-mb .lb {color:var(--tw-mut)}
+.collections-suite .tw-mb .go {background:white;color:var(--tw-bi);border:1px solid var(--tw-line);border-radius:5px;min-height:44px}
+.collections-suite .tw-mr {padding:16px;gap:8px;background:white}
+.collections-suite .tw-b {min-height:44px;height:auto;padding:10px 14px;border-radius:5px;box-shadow:none;font-size:13px;color:var(--tw-ink2);border-color:var(--tw-line);justify-content:center}
+.collections-suite .tw-b.sm {min-height:44px;height:auto;font-size:12px;border-radius:5px}
+.collections-suite .tw-b.pri {background:var(--tw-blue);color:white;border-color:var(--tw-blue);box-shadow:none}
+.collections-suite .tw-b.pri:hover {background:var(--tw-bi);color:white}
+.collections-suite .tw-b:focus-visible,.collections-suite .tw-in:focus-visible {outline:2px solid var(--tw-blue);outline-offset:3px}
+.collections-suite .tw-in {min-height:44px;height:auto!important;border:1px solid #d8d7d1;border-radius:5px;background:white;color:var(--tw-ink);font-size:14px;max-width:100%;min-width:0;box-shadow:none}
+.collections-suite .tw-ms2 {background:#fff;border-top:1px solid var(--tw-line)}
+.collections-suite .tw-ms2>div {padding:18px;border-color:var(--tw-line)}
+.collections-suite .tw-ms2 b {font-variant-numeric:tabular-nums;letter-spacing:-.5px;white-space:nowrap}
+.collections-suite .tw-ch {padding:18px 20px;background:#fff;border-color:var(--tw-line)}
+.collections-suite .tw-ct {font-size:16px;font-weight:650;color:var(--tw-ink)}
+.collections-suite .tw-cs,.collections-suite .tw-hint {font-size:12px;color:var(--tw-mut);line-height:1.5}
+.collections-suite .tw-note {background:#f6f5f2;color:var(--tw-mut);border-radius:5px;padding:14px 18px;font-size:13px;line-height:1.6}
+.collections-suite .tw-form {grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));padding:22px 20px;gap:20px;background:white}
+.collections-suite .tw-f {min-width:0;gap:7px;font-size:12px;color:var(--tw-mut);font-weight:600}
+.collections-suite .receiving-account {grid-column:span 2;display:flex;flex-direction:column;align-items:stretch}
+.collections-suite .receiving-account small {font-size:12px;font-weight:400;line-height:1.5;text-transform:none;letter-spacing:0}
+.collections-suite .receiving-account button {align-self:flex-start}
+.collections-suite .tw-sc {max-width:100%;overscroll-behavior:contain}
+.collections-suite table th {background:#f6f5f2!important;color:var(--tw-mut);font-size:11px;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap!important}
+.collections-suite table td {font-size:13px;line-height:1.5;border-color:var(--tw-line);vertical-align:top}
+.collections-suite table td.whitespace-nowrap,.collections-suite table td.tabular-nums {white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-variant-numeric:tabular-nums}
+.collections-suite table tbody tr:hover {background:#faf9f6}
+.collections-payment-dialog {border:1px solid #e6e4de!important;border-radius:10px!important;box-shadow:0 24px 80px #15171c26!important;background:#fff!important;color:#15171c;max-height:90dvh;overflow:auto}
+.collections-payment-dialog input,.collections-payment-dialog select,.collections-payment-dialog textarea {min-height:44px;border-color:#d8d7d1;border-radius:5px}
+.collections-payment-dialog button {min-height:44px;border-radius:5px}
+@media(max-width:700px) {
+ .collections-suite {padding:8px}
+ .collections-suite .tw-mh,.collections-suite .tw-mb {padding:18px;flex-wrap:wrap}
+ .collections-suite .tw-mh .sub {flex-basis:100%}
+ .collections-suite .tw-form {grid-template-columns:minmax(0,1fr);padding:16px}
+ .collections-suite .receiving-account {grid-column:auto}
+ .collections-suite .tw-ch {padding:16px;align-items:stretch}
+ .collections-suite .tw-ch>.tw-in {width:100%!important}
+ .collections-suite .tw-deck {grid-template-columns:minmax(0,1fr)}
+ .collections-suite .tw-ms2 {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .collections-suite .tw-stmt2 {grid-template-columns:minmax(0,1fr)}
+}

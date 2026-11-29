@@ -1,4 +1,5 @@
 "use client";
+import { ReceivingAccountSelect } from "@/features/collections/components/receiving-account-select";
 import { paymentCurrencyRate } from "./payment-plan";
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -12,7 +13,7 @@ import { recordCreatorPaymentSeries, reviseCreatorPayment } from './actions';
 import type { PaymentDraft, PaymentEntry, PaymentRow } from './model';
 
 export function PaymentRecordEditor({row,payment,clear=false,onClose,onSaved}:{row:PaymentRow;payment?:PaymentEntry;clear?:boolean;onClose:()=>void;onSaved:(row?:PaymentRow)=>void | Promise<void>}) {
-    const [items,setItems]=useState<{requestId:string;draft:PaymentDraft}[]>(()=>[{requestId:crypto.randomUUID(),draft:payment?{...defaultPaymentDraft(row),amount:Number(payment.payment_amount),currency:payment.payment_currency,rate:Number(payment.exchange_rate??1),paymentDate:payment.payment_date??''}:defaultPaymentDraft(row)}]);
+    const [items,setItems]=useState<{requestId:string;draft:PaymentDraft}[]>(()=>[{requestId:crypto.randomUUID(),draft:payment?{...defaultPaymentDraft(row),amount:Number(payment.payment_amount),currency:payment.payment_currency,rate:Number(payment.exchange_rate??1),paymentDate:payment.payment_date??'',payingAuxiliaryId:payment.paying_auxiliary_id??''}:defaultPaymentDraft(row)}]);
     const nextSequence = row.nextPaymentSequence ?? Math.max(0,...(row.history ?? []).map(p=>Number(p.payment_sequence ?? 0))) + 1;
     const [reason,setReason]=useState('');
     const [busy,setBusy]=useState(false);
@@ -31,7 +32,7 @@ export function PaymentRecordEditor({row,payment,clear=false,onClose,onSaved}:{r
         setBusy(true);setError('');
         try {
             const draft=items[0].draft;
-            const result: {ok:true;row?:PaymentRow}|{ok:false;message:string}=payment?await reviseCreatorPayment({id:payment.id,revision:payment.revision??0,amount:draft.amount,date:draft.paymentDate??'',clear,reason}):await recordCreatorPaymentSeries(row.assignmentId,items);
+            const result: {ok:true;row?:PaymentRow}|{ok:false;message:string}=payment?await reviseCreatorPayment({id:payment.id,revision:payment.revision??0,amount:draft.amount,date:draft.paymentDate??'',clear,reason,payingAuxiliaryId:draft.payingAuxiliaryId}):await recordCreatorPaymentSeries(row.assignmentId,items);
             if(!result.ok){setError(result.message);return;}
             toast.success((clear || (payment && items[0].draft.amount === 0))?'Payment cleared. Other payments are unchanged.':payment?'Payment revised. Balances updated.':'Payments recorded. Balances updated.');
             await onSaved(result.row);onClose();
@@ -46,6 +47,7 @@ export function PaymentRecordEditor({row,payment,clear=false,onClose,onSaved}:{r
             <label className="text-sm">Payment date<input className="h-10 w-full rounded-md border px-3" type="date" disabled={busy} value={item.draft.paymentDate??''} onChange={e=>patch(index,{paymentDate:e.target.value})}/></label>
             <label className="text-sm">Currency<select className="h-10 w-full rounded-md border px-3" disabled={busy||!!payment} value={item.draft.currency} onChange={e=>patch(index,{currency:e.target.value,rate:paymentCurrencyRate(row,e.target.value)})}>{[...new Set([...COMMERCIAL_CURRENCIES,row.currency,item.draft.currency])].map(c=><option key={c}>{c}</option>)}</select></label>
             {item.draft.currency!==row.currency&&<label className="text-sm">1 {row.currency} in {item.draft.currency}<DecimalInput precision={6} disabled={busy||!!payment} value={item.draft.rate} onValueChange={rate=>patch(index,{rate})}/><small>Original amount: {item.draft.rate>0?(item.draft.amount/item.draft.rate).toFixed(2):'—'} {row.currency}</small></label>}
+            <ReceivingAccountSelect label="PY Acc." purpose="creator" required={!payment} value={item.draft.payingAuxiliaryId??""} onChange={payingAuxiliaryId=>patch(index,{payingAuxiliaryId})} currency={item.draft.currency} disabled={busy}/>
             {!payment&&items.length>1&&<Button variant="outline" disabled={busy} onClick={()=>setItems(current=>current.filter((_,i)=>i!==index))}>Remove unsaved row</Button>}
         </fieldset>)}
         {!payment&&<Button variant="outline" disabled={busy||items.length>=50} onClick={()=>setItems(current=>[...current,{requestId:crypto.randomUUID(),draft:defaultPaymentDraft(row)}])}>+ Add another payment</Button>}

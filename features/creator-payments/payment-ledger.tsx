@@ -40,14 +40,14 @@ export function PaymentLedger({ rows, batches, canWrite, onSaved, onExport }: {
             </div>
         </div>
         <div className="cp-table-scroll" tabIndex={0} role="region" aria-label="Creator payment records table"><table className="cp-table cp-ledger-table">
-            <colgroup>{[138,144,undefined,128,104,118].map((width, i) => <col key={i} style={{ width }}/>)}</colgroup>
-            <thead><tr>{['Payment #','Against Vendor IO','Creator','Amount','Status','Paid date'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+            <colgroup>{[138,144,undefined,128,200,104,118].map((width, i) => <col key={i} style={{ width }}/>)}</colgroup>
+            <thead><tr>{['Payment #','Against Vendor IO','Creator','Amount','PY Acc.','Status','Paid date'].map(label => <th key={label}>{label}</th>)}</tr></thead>
             <tbody>{[...entries.values()].filter(({row})=>`${row.creator} ${row.username??''} ${row.ioNumber}`.toLowerCase().includes(search.toLowerCase())).map(({ row, entry }) => <tr key={entry.id} className={entry.status==='revision_pending'?'cp-held-payment':undefined}>
                 <td data-label="Payment" className="cp-code"><button className="cp-ledger-open" aria-label={`Open ${paymentNumber(entry)} for ${row.creator}`} onClick={() => setDetail({ row, entry })}>{paymentNumber(entry)}</button></td>
                 <td data-label="Vendor IO" className="cp-code"><VendorIoLink id={row.ioId} number={row.ioNumber}/></td>
                 <td data-label="Creator"><VendorIoInfluencerCell creatorId={row.creatorId} name={row.creator} handle={row.username}/></td>
                 <td data-label="Amount" className="numeric">{amount(entry)}</td>
-                <td data-label="Status"><span className={`cp-pill ${!entry.cleared_at && entry.status === 'paid' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{status(entry)}</span></td>
+                <td data-label="PY Acc.">{entry.paying_account?.name??"Not recorded"}</td><td data-label="Status"><span className={`cp-pill ${!entry.cleared_at && entry.status === 'paid' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{status(entry)}</span></td>
                 <td data-label="Paid date">{paidDate(entry)}</td>
             </tr>)}{!entries.size && <tr><td colSpan={6} className="cp-empty">No payment records yet. Use Record payment for payments already made, or Payment planning to prepare a bank export.</td></tr>}{entries.size>0&&![...entries.values()].some(({row})=>`${row.creator} ${row.username??''} ${row.ioNumber}`.toLowerCase().includes(search.toLowerCase()))&&<tr><td colSpan={6} className="cp-empty">No records match your search.</td></tr>}</tbody>
         </table></div>
