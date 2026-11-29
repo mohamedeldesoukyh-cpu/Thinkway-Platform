@@ -14,8 +14,7 @@ import {
   defaultQuotationClientSelection,
   quotationIsMovedToCampaign,
 } from "./client-review-selection";
-import { loadShortlistPoolCreators } from "./create-from-shortlist";
-import { overlayQuotationOnShortlistCreators, isPricedClientInvestment } from "./selection-flow";
+import { isPricedClientInvestment } from "./selection-flow";
 import { quotationItemSnapshotCreator } from "./quotation-client-overlay";
 import { quotationItemsForClient, quotationReviewBlockers } from "./source-readiness";
 import type { ClientReviewSourceSnapshot, ClientReviewSourceSnapshotCreator } from "./types";
@@ -112,19 +111,8 @@ export async function createClientReviewFromQuotation(
       : null;
     return enrichSnapshotCreatorFromUnified(base, unified ?? undefined);
   });
-  let pooledCreators = snapshotCreators;
-  if (detail.shortlist_id) {
-    try {
-      const shortlistPool = await loadShortlistPoolCreators(supabase, detail.shortlist_id);
-      if (shortlistPool) {
-        pooledCreators = overlayQuotationOnShortlistCreators(shortlistPool, snapshotCreators, {
-          currency: detail.currency,
-        });
-      }
-    } catch {
-      pooledCreators = snapshotCreators;
-    }
-  }
+  // Shortlist provenance must never add creators from other quotations to this workspace.
+  const pooledCreators = snapshotCreators;
   const selection = defaultQuotationClientSelection(
     pooledCreators.map((creator) => creator.creatorId),
     movedToCampaign

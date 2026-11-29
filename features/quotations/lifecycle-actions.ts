@@ -309,16 +309,7 @@ export async function previewConvertQuotationToCampaign(input: {
       headerStatus: "planning";
       copied: readonly string[];
       remainsOnQuotation: readonly string[];
-      assignments: Array<{
-        kind: "item" | "package";
-        name: string;
-        revenue: number;
-        cost: number;
-        afPct: number;
-        memberCount: number;
-        deliverableCount: number;
-        primaryItemId: string;
-      }>;
+      assignments: import("@/lib/services/campaigns/convert-quotation-to-assignments").ConvertAssignmentPreviewRow[];
       packageCount: number;
       itemCount: number;
       quotationSerial: string | null;
