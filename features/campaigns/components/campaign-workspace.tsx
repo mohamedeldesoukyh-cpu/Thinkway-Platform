@@ -1,5 +1,6 @@
 "use client";
 import { WorkspaceUndoProvider } from "@/lib/productivity/workspace-undo";
+import { CampaignAccountingLockContext } from "./campaign-accounting-lock";
 import { buildDocumentationUnitsFromHierarchy } from "@/lib/services/deliverables/build-documentation-units";
 
 import { isClientIoGenerated } from "@/lib/campaigns/sync-campaign-header-status";
@@ -415,6 +416,7 @@ function CampaignWorkspaceViewBody({
   );
 
   return (
+    <CampaignAccountingLockContext.Provider value={Boolean(workspace.accounting_edit_locked)}>
     <CampaignCurrencyProvider workspace={workspace}>
     <CampaignOperationalRefreshProvider
       reloadOperationalBilling={reloadOperationalBilling}
@@ -423,6 +425,7 @@ function CampaignWorkspaceViewBody({
       reloadVendorIos={reloadVendorIos}
     >
     <div className="twcd thinkway-campaign-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {workspace.accounting_edit_locked && <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"><strong>Campaign locked · Posted to Accounting.</strong> Unpost all linked posted documents before editing any campaign field. <a className="font-semibold underline" href="/finance/post-to-accounting">Open Post to Accounting</a></div>}
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
@@ -438,16 +441,16 @@ function CampaignWorkspaceViewBody({
               onOpenResolver={() => setResolverOpen(true)}
               onSelectStage={handleTabChange}
               onOpenDetails={() => setDetailsOpen(true)}
-              onEditHeader={() => setHeaderEditOpen(true)}
+              onEditHeader={() => { if (!workspace.accounting_edit_locked) setHeaderEditOpen(true); }}
               actions={
-                <CampaignHeroActions
+                <fieldset disabled={workspace.accounting_edit_locked} className="contents"><CampaignHeroActions
                   workspace={workspace}
                   studioSeed={campaignStudioSeed}
                   studioWorkspace={campaignStudioWorkspace}
                   onNavigateToTab={handleTabChange}
                   onDuplicate={() => setDuplicateOpen(true)}
                   onOpenDetails={() => setDetailsOpen(true)}
-                />
+                /></fieldset>
               }
               stepper={
                 <CampaignWorkspaceSortableTabsBar
@@ -692,7 +695,7 @@ function CampaignWorkspaceViewBody({
         teams={teams}
         groups={groups}
         currencyOptions={currencyOptions}
-        open={headerEditOpen}
+        open={headerEditOpen && !workspace.accounting_edit_locked}
         onOpenChange={setHeaderEditOpen}
       />
 
@@ -711,6 +714,7 @@ function CampaignWorkspaceViewBody({
     </div>
     </CampaignOperationalRefreshProvider>
     </CampaignCurrencyProvider>
+    </CampaignAccountingLockContext.Provider>
   );
 }
 

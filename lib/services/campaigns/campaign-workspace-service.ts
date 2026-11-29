@@ -827,7 +827,10 @@ export async function getCampaignWorkspace(
       }
     : null;
 
+  const { data: accountingEditLocked, error: accountingLockError } = await supabase.rpc("campaign_accounting_edit_locked" as never, { p_campaign: campaignId } as never);
+  if (accountingLockError) throw new Error("Cannot verify the campaign Accounting lock. Reload before editing.");
   const workspace = {
+    accounting_edit_locked: Boolean(accountingEditLocked),
     id: headerRow.id,
     document_number: headerRow.document_number,
     name: headerRow.name,

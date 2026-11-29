@@ -9,6 +9,7 @@ import {
 } from "@/components/workspace/enterprise-tabs";
 import type { CampaignWorkspaceTabId } from "@/features/campaigns/constants/campaign-workspace-tab-order";
 import { cn } from "@/lib/utils";
+import { useCampaignAccountingLock } from "./campaign-accounting-lock";
 
 export type CampaignWorkspaceTabDef = EnterpriseTabItem;
 
@@ -77,9 +78,10 @@ export function CampaignWorkspaceTabPanel({
   children: React.ReactNode;
   className?: string;
 }) {
+  const locked = useCampaignAccountingLock();
   return (
-    <div className={cn("thinkway-campaign-content min-w-0", className)}>
+    <fieldset disabled={locked} className={cn("thinkway-campaign-content min-w-0 border-0", className)} aria-label={locked ? "Campaign read only: posted to Accounting" : undefined}>
       {children}
-    </div>
+    </fieldset>
   );
 }

@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { creatorFxRate } from "@/lib/commercial/creator-fx";
 import { updateVendorCostSideAction } from "@/features/campaigns/actions/update-vendor-cost-side";
+import { useCampaignAccountingLock } from "../campaign-accounting-lock";
 import { useAssignmentFx } from "./use-assignment-fx";
 import { useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 import { aggregateCampaignDisplayFinancials } from "@/lib/campaigns/campaign-display-financials";
@@ -116,7 +117,8 @@ export function AssignmentCommercialPaneProvider({ campaignId, hierarchy, curren
   if (vendorCorrection) initial.urCost /= Number(line?.fx_cost_revenue_cross_rate || (line?.cost_received ? Number(line.cost_before_vat) / Number(line.cost_received) : 1));
   const draft = { ...initial, ...drafts[selectedKey] };
   const revenueCurrency = vendorCorrection ? line?.currency_code || hierarchy.currency_code : draft.currency;
-  const readOnly = pending || gridEdit.isEditing || gridEdit.saving || isPackageChild || Boolean(child?.is_locked || child?.is_synthetic);
+  const campaignPosted = useCampaignAccountingLock();
+  const readOnly = campaignPosted || pending || gridEdit.isEditing || gridEdit.saving || isPackageChild || Boolean(child?.is_locked || child?.is_synthetic);
   const fx = useAssignmentFx(line, revenueCurrency, !readOnly && !child && (vendorCorrection || !drafts[selectedKey]), vendorCorrection ? draft.currency : undefined);
   let costCrossRate = 1;
   try {

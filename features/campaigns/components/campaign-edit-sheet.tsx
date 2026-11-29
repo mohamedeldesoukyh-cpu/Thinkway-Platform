@@ -97,7 +97,7 @@ export function CampaignEditSheet({
 
   return (
     <OperationalDetailSheet
-      open={open}
+      open={open && !workspace.accounting_edit_locked}
       onOpenChange={onOpenChange}
       title="Edit campaign"
       description={`Update operational details for ${campaignLabel}`}
