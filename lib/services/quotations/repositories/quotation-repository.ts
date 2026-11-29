@@ -1007,7 +1007,8 @@ export async function insertVersionedQuotation(
       shortlist_id: row.shortlist_id ?? null,
       client_id: row.client_id ?? null,
       brand_id: row.brand_id ?? null,
-      campaign_header_id: row.campaign_header_id ?? null,
+      // A version retains its quotation ancestry, not its parent's transfer state.
+      campaign_header_id: null,
       is_temporary_client: row.is_temporary_client ?? false,
       is_temporary_brand: row.is_temporary_brand ?? false,
       temporary_client_name: row.temporary_client_name ?? null,

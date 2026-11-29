@@ -15,7 +15,6 @@ import { isReusableClientReviewTip } from "./status";
 import {
   clientReviewSharePeekExists,
   clientSelectionsEqual,
-  collectQuotationFamilyIds,
   campaignClientReviewIdsToStop,
   mergePersistedClientSelection,
   restoreStatusAfterClientLinkStop,
@@ -129,25 +128,11 @@ function shareLookupClient(supabase: SupabaseClient): SupabaseClient {
 }
 
 export async function quotationIdsForClientShare(
-  supabase: SupabaseClient,
+  _supabase: SupabaseClient,
   quotationId: string
 ): Promise<string[]> {
-  const { data } = await supabase
-    .from("quotations")
-    .select("id, parent_quotation_id")
-    .eq("id", quotationId)
-    .maybeSingle();
-  const row = data as { id?: string; parent_quotation_id?: string | null } | null;
-  const rootId = row?.parent_quotation_id?.trim() || quotationId;
-  const { data: family } = await supabase
-    .from("quotations")
-    .select("id")
-    .or(`id.eq.${rootId},parent_quotation_id.eq.${rootId}`);
-  return collectQuotationFamilyIds({
-    quotationId,
-    parentQuotationId: row?.parent_quotation_id,
-    familyIds: (family ?? []).map((item) => (item as { id?: string | null }).id),
-  });
+  // Client sharing belongs to this document, never its parent or siblings.
+  return [quotationId.trim()].filter(Boolean);
 }
 
 function fingerprintsEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
@@ -218,6 +203,9 @@ async function findJourneyForScope(
   supabase: SupabaseClient,
   input: Pick<PersistClientReviewInput, "shortlistId" | "quotationId" | "campaignHeaderId" | "source">
 ): Promise<JourneyRow | null> {
+  if (input.source === "quotation" && input.quotationId) {
+    return findJourneyByColumn(supabase, "quotation_id", input.quotationId);
+  }
   if (input.shortlistId) {
     const journey = await findJourneyByColumn(supabase, "shortlist_id", input.shortlistId);
     if (journey) return journey;
@@ -505,6 +493,8 @@ export type PersistClientReviewInput = {
 export async function persistClientReview(
   input: PersistClientReviewInput
 ): Promise<CreateClientReviewResult> {
+  // Shortlist provenance must not join independent quotation share journeys.
+  if (input.source === "quotation") input = { ...input, shortlistId: null };
   const { supabase } = input;
   const origin = input.origin.replace(/\/$/, "");
   let existingQuery = supabase
@@ -594,7 +584,7 @@ export async function persistClientReview(
   if (!journey) {
     journey = await createJourney(supabase, {
       token,
-      shortlistId: input.shortlistId,
+      shortlistId: input.source === "quotation" ? null : input.shortlistId,
       quotationId: input.quotationId,
       campaignHeaderId: input.campaignHeaderId,
     });
@@ -710,6 +700,7 @@ export async function persistClientReview(
       } as never)
       .eq("journey_id", journey.id)
       .eq("source", "quotation")
+      .eq("quotation_id", input.quotationId)
       .neq("id", review.id)
       .in("status", ["awaiting_review", "changes_requested"]);
   }
@@ -942,6 +933,9 @@ async function loadReviewsForLinkScope(
   if (quotationId) {
     const quotationIds = await quotationIdsForClientShare(db, quotationId);
     for (const id of quotationIds) filters.push(`quotation_id.eq.${id}`);
+  }
+  if (scope.source === "quotation") {
+    filters.splice(0, filters.length, `quotation_id.eq.${scope.quotationId}`);
   }
   if (filters.length === 0) {
     return { ok: true, reviews: [], journey };
