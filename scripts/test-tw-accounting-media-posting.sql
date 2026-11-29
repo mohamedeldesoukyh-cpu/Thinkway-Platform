@@ -116,6 +116,28 @@ BEGIN
  l:=jsonb_populate_record(l,jsonb_build_object('id',gen_random_uuid(),'document_number','QA-SYSTEM-FX-'||gen_random_uuid(),'cost_fx_override',NULL,'revenue_fx_override',NULL));INSERT INTO campaign_lines SELECT l.*;
  IF tw_media_assignment_rate(l.id,'revenue','AED','EGP','2026-01-22')<>resolve_effective_exchange_rate('AED','EGP',current_date) THEN RAISE EXCEPTION 'Media system rate not reused';END IF;
  SET LOCAL ROLE authenticated;
+ RESET ROLE;
+ -- Converted quotation: EGP client billing, AED supplier payable and accounting source.
+ l:=jsonb_populate_record(l,jsonb_build_object('id',gen_random_uuid(),'document_number','QA-NATIVE-COST-'||gen_random_uuid(),'currency_code','EGP','revenue_before_vat',554000,'revenue',554000,'cost',297600,'cost_before_vat',297600,'cost_received',20000,'cost_received_currency','AED','fx_rate',14.88,'cost_fx_override','{"from":"AED","to":"EGP","rate":14.88,"targetRateToEgp":1}','revenue_fx_override',NULL,'cost_vat_percent',0,'cost_vat_exempt',true,'metadata','{"vendor_native_cost":true}'::jsonb));
+ INSERT INTO campaign_lines SELECT l.*;
+ a:=jsonb_populate_record(a,jsonb_build_object('id',gen_random_uuid(),'campaign_line_id',l.id));INSERT INTO campaign_influencers SELECT a.*;
+ SELECT * INTO a FROM campaign_influencers WHERE id=a.id;
+ IF a.currency<>'AED' OR a.cost_before_vat<>20000 THEN RAISE EXCEPTION 'Native vendor payable lost: % %',a.currency,a.cost_before_vat;END IF;
+ INSERT INTO creator_payment_terms(assignment_id,campaign_id,fee,vat,updated_by) VALUES(a.id,l.campaign_header_id,20000,0,actor);
+ SET LOCAL ROLE authenticated;
+ PERFORM apply_assignment_commercial_cost(l.id,'{"cost_before_vat":297600,"cost_vat_percent":14,"cost_vat_exempt":false}'::jsonb);
+ RESET ROLE;
+ IF (SELECT fee FROM creator_payment_terms WHERE assignment_id=a.id)<>20000 THEN RAISE EXCEPTION 'VAT changed payable into EGP';END IF;
+ IF (SELECT cost_after_vat FROM campaign_influencers WHERE id=a.id)<>22800 THEN RAISE EXCEPTION 'Native VAT total incorrect';END IF;
+ supplier:=gen_random_uuid();
+ INSERT INTO creator_supplier_invoices(id,request_id,assignment_id,status,invoice_number,invoice_date,country_code,currency,supplier_name,subtotal,vat_amount,confirmed,recorded_by) VALUES(supplier,gen_random_uuid(),a.id,'received','QA-NATIVE-SUP-'||supplier,'2026-01-23','AE','AED','Isolated native payable',20000,2800,true,actor);
+ SET LOCAL ROLE authenticated;
+ q:=tw_accounting_media_source(c,'supplier_invoice',supplier);
+ IF q->>'currency'<>'AED' OR (q->>'rate')::numeric<>14.88 THEN RAISE EXCEPTION 'Supplier posting lost native AED/custom FX: %',q;END IF;
+ j:=tw_accounting_media_post(c,'supplier_invoice',supplier,q->>'token');
+ IF (SELECT sum(debit) FROM tw_accounting_journal_lines WHERE journal_id=j)<>339264 THEN RAISE EXCEPTION 'Native supplier posting base amount incorrect';END IF;
+ RESET ROLE;
+ RAISE NOTICE 'PASS: AED creator payable, native VAT/payment terms and supplier posting at Media rate';
  RAISE NOTICE 'PASS: custom cost, mixed custom revenue, saved line FX audit, Media system FX';
  RAISE NOTICE 'PASS: all six document types, idempotency, partial net-only accrual clearing, pending unpost and same-serial repost';
 END $$;
