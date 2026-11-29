@@ -38,7 +38,7 @@ export async function reviseVendorIoBatch(
   const { data: lines, error: linesError } = await supabase
     .from("campaign_lines")
     .select(
-      "id, name, revenue, revenue_before_vat, cost, cost_before_vat, vendor_io_id"
+      "id, name, revenue, revenue_before_vat, cost, cost_before_vat, cost_received, cost_received_currency, currency_code, vendor_io_id"
     )
     .eq("campaign_header_id", campaignId)
     .in("id", lineIds);
@@ -54,6 +54,9 @@ export async function reviseVendorIoBatch(
     revenue_before_vat?: number | null;
     cost?: number | null;
     cost_before_vat?: number | null;
+    cost_received?: number | null;
+    cost_received_currency?: string | null;
+    currency_code?: string | null;
     vendor_io_id: string | null;
   };
   const typed = (lines ?? []) as LineRow[];
@@ -152,7 +155,7 @@ export async function reviseVendorIoBatch(
       lineIds: groupLines.map((l) => l.id),
     });
 
-    const groupTotal = sumVendorIoLineAmounts(groupLines);
+    const groupTotal = sumVendorIoLineAmounts(groupLines, old.currency_code);
 
     const { error: supersedeError } = await supabase
       .from("vendor_ios")

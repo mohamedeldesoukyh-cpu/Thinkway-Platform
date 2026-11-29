@@ -20,6 +20,8 @@ export function vendorIoAmountDriftsFromLineCost(
 
 export function lineCostDriftsFromVendorIoAmount(line: {
   cost_before_vat?: number | null;
+  cost_received?: number | null;
+  cost_received_currency?: string | null;
   cost?: number | null;
   revenue_before_vat?: number | null;
   revenue?: number | null;
@@ -48,7 +50,7 @@ export async function findVendorIoAmountDriftForCampaign(
 ): Promise<VendorIoAmountDriftRow[]> {
   let query = supabase
     .from("campaign_lines")
-    .select("id, cost_before_vat, cost, revenue_before_vat, revenue, vendor_io_id")
+    .select("id, cost_received, cost_received_currency, currency_code, cost_before_vat, cost, revenue_before_vat, revenue, vendor_io_id")
     .eq("campaign_header_id", campaignHeaderId)
     .not("vendor_io_id", "is", null);
 
@@ -62,6 +64,8 @@ export async function findVendorIoAmountDriftForCampaign(
   type LineRow = {
     id: string;
     cost_before_vat: number | null;
+    cost_received?: number | null;
+    cost_received_currency?: string | null;
     cost: number | null;
     revenue_before_vat: number | null;
     revenue: number | null;
@@ -78,13 +82,13 @@ export async function findVendorIoAmountDriftForCampaign(
 
     const { data: vio } = await supabase
       .from("vendor_ios")
-      .select("amount")
+      .select("amount,currency_code")
       .eq("id", activeVendorIoId)
       .maybeSingle();
 
     if (!vio) continue;
 
-    const lineCost = resolveVendorIoLineAmount(raw);
+    const lineCost = resolveVendorIoLineAmount(raw, vio.currency_code);
     const vioAmount = Number((vio as { amount: number }).amount);
 
     if (vendorIoAmountDriftsFromLineCost(lineCost, vioAmount)) {
