@@ -681,14 +681,12 @@ function ShortlistWorkspaceBody({
     );
     if (!ok) return;
 
-    startTransition(async () => {
-      try {
-        await mutate({ action: "remove", itemIds: selectedItemIdList });
-        clearSelection();
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Unable to remove creators.");
-      }
-    });
+    try {
+      await mutate({ action: "remove", itemIds: selectedItemIdList });
+      clearSelection();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to remove creators.");
+    }
   }
 
   function handleBulkMove() {
