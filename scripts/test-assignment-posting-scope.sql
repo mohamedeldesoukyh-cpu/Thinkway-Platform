@@ -1,7 +1,7 @@
 -- Dev only: all fixture documents, accounts and serials roll back.
 BEGIN;
 DO $$
-DECLARE ids uuid[]; ix integer; clone campaign_lines%ROWTYPE; child uuid:=gen_random_uuid(); actor uuid;c uuid;client uuid;inv uuid:=gen_random_uuid();supplier uuid:=gen_random_uuid();cost uuid;note uuid;j uuid;j2 uuid;v integer;serial text;q jsonb;r jsonb;blocked boolean;k text;t text;l campaign_lines%ROWTYPE;a campaign_influencers%ROWTYPE; h campaign_headers%ROWTYPE; before_journals jsonb; before_lines jsonb; receipt_jv uuid; receipt_id uuid; receipt_before jsonb; receipt_jv_before jsonb;
+DECLARE pub uuid:=gen_random_uuid(); pub_before jsonb; line_before jsonb; field_name text; ids uuid[]; ix integer; clone campaign_lines%ROWTYPE; child uuid:=gen_random_uuid(); actor uuid;c uuid;client uuid;inv uuid:=gen_random_uuid();supplier uuid:=gen_random_uuid();cost uuid;note uuid;j uuid;j2 uuid;v integer;serial text;q jsonb;r jsonb;blocked boolean;k text;t text;l campaign_lines%ROWTYPE;a campaign_influencers%ROWTYPE; h campaign_headers%ROWTYPE; before_journals jsonb; before_lines jsonb; receipt_jv uuid; receipt_id uuid; receipt_before jsonb; receipt_jv_before jsonb;
 BEGIN
  SELECT p.id INTO actor FROM profiles p JOIN roles ro ON ro.id=p.role_id WHERE ro.slug='super_admin' AND p.is_active LIMIT 1;
  PERFORM set_config('request.jwt.claim.sub',actor::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',actor,'role','authenticated','aal','aal2')::text,true);
@@ -26,6 +26,8 @@ BEGIN
  INSERT INTO assignment_deliverables(id,campaign_header_id,campaign_line_id,sort_order,platform,deliverable_type,quantity,revenue_before_vat,invoiced_amount) VALUES(child,h.id,l.id,1,'instagram','reel',1,1000,500);
  a:=jsonb_populate_record(a,jsonb_build_object('id',gen_random_uuid(),'campaign_line_id',l.id,'agreed_fee',600,'cost_before_vat',600,'cost_after_vat',600,'vendor_payment_status','unpaid'));
  a.campaign_header_id:=h.id; INSERT INTO campaign_influencers SELECT a.*;
+ INSERT INTO campaign_publications(id,campaign_header_id,campaign_line_id,assignment_deliverable_id,influencer_id,platform,publication_type,content_url,status)
+ VALUES(pub,h.id,l.id,child,a.influencer_id,'instagram','reel','https://example.com/rollback-metrics','published');
  SET LOCAL ROLE authenticated;
  r:=tw_accounting_create_client(c,'QA queue client '||inv,'QA queue client '||inv,'direct','EGP','EG');client:=(r->>'id')::uuid;
  PERFORM tw_accounting_mapping_save(c,'assignment_cost','511001',NULL,0);
@@ -41,6 +43,41 @@ BEGIN
 
  q:=tw_accounting_media_source(c,'client_invoice',inv);j:=tw_accounting_media_post(c,'client_invoice',inv,q->>'token');
  IF (SELECT count(*) FROM assignment_accounting_locks(ids) WHERE posted)<>2 THEN RAISE EXCEPTION 'Expected only 2 of 10 posted assignments locked'; END IF;
+ SELECT to_jsonb(x) INTO pub_before FROM campaign_publications x WHERE id=pub;
+ SELECT to_jsonb(x) INTO line_before FROM campaign_lines x WHERE id=l.id;
+ SELECT to_jsonb(x) INTO receipt_before FROM invoices x WHERE id=inv;
+ UPDATE campaign_publications SET metrics_refresh_status='queued' WHERE id=pub;
+ UPDATE campaign_publications SET metrics_refresh_status='collecting',metrics_refresh_attempted_at=now() WHERE id=pub;
+ UPDATE campaign_publications SET views=1234,likes=42,reach=900,engagement_rate=3.4,
+ metrics_refresh_status='success',last_synced_at=now(),metrics_next_refresh_at=now()+interval '1 day' WHERE id=pub;
+ IF NOT EXISTS(SELECT 1 FROM campaign_publications WHERE id=pub AND views=1234 AND likes=42 AND metrics_refresh_status='success') THEN RAISE EXCEPTION 'Locked metrics did not refresh'; END IF;
+ RESET ROLE;
+ SET LOCAL ROLE service_role;
+ UPDATE campaign_publications SET metrics_refresh_status='failed' WHERE id=pub;
+ UPDATE campaign_publications SET views=1235,metrics_refresh_status='success' WHERE id=pub;
+ RESET ROLE;
+ FOR field_name IN SELECT jsonb_object_keys(pub_before) LOOP
+  IF field_name <> ALL(ARRAY['views','unique_views','reach','reach_source','actual_reach','forecast_reach','impressions','impressions_source','actual_impressions','forecast_impressions','likes','comments','shares','saves','engagements','engagement_rate','engagement_rate_method','plays','clicks','watch_time_seconds','average_watch_time_seconds','completion_rate','view_rate','cpm','cpv','cpe','cpc','engagement_views','engagement_likes','engagement_comments','engagement_shares','metrics_refresh_status','metrics_refresh_attempted_at','metrics_next_refresh_at','metrics_collection_source','metrics_provider','metrics_confidence','last_synced_at','sync_status','sync_source','api_sync_status','detection_source','updated_at'])
+  AND publication_metrics_only_update(pub_before,pub_before||jsonb_build_object(field_name,'changed')) THEN
+   RAISE EXCEPTION 'Protected column escaped lock: %',field_name;
+  END IF;
+ END LOOP;
+ SET LOCAL ROLE authenticated;
+ FOREACH t IN ARRAY ARRAY[
+  'cost=99','currency=''EUR''','caption=''Forbidden''','publication_date=''2026-11-30''',
+  'campaign_line_id=NULL','assignment_deliverable_id=NULL','content_url=''https://example.com/forbidden''',
+  'views=9999,cost=99','thumbnail_url=''https://example.com/forbidden.png'''
+ ] LOOP
+  blocked:=false;
+  BEGIN EXECUTE 'UPDATE campaign_publications SET '||t||' WHERE id=$1' USING pub;
+  EXCEPTION WHEN check_violation THEN blocked:=true; END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Protected update allowed: %',t; END IF;
+ END LOOP;
+ blocked:=false;BEGIN DELETE FROM campaign_publications WHERE id=pub;EXCEPTION WHEN check_violation THEN blocked:=true;END;
+ IF NOT blocked THEN RAISE EXCEPTION 'Locked publication deletion allowed'; END IF;
+ IF (SELECT to_jsonb(x) FROM campaign_lines x WHERE id=l.id) IS DISTINCT FROM line_before THEN RAISE EXCEPTION 'Metrics modified assignment'; END IF;
+ IF (SELECT to_jsonb(x) FROM invoices x WHERE id=inv) IS DISTINCT FROM receipt_before THEN RAISE EXCEPTION 'Metrics modified invoice'; END IF;
+ RAISE NOTICE 'PASS: locked metrics/status refresh for authenticated and service_role; protected fields/deletion blocked; assignment and invoice unchanged';
  UPDATE campaign_lines SET name='Unposted line remains editable',revenue_before_vat=1500,cost_before_vat=700 WHERE id=ids[3];
  blocked:=false;BEGIN UPDATE campaign_lines SET name='Forbidden' WHERE id=ids[2];EXCEPTION WHEN check_violation THEN blocked:=true;END;
  IF NOT blocked THEN RAISE EXCEPTION 'Covered partial assignment not locked';END IF;
