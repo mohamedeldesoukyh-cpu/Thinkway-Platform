@@ -25,7 +25,7 @@ import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 import type { Database } from "@/types/database";
 import { loadModuleAccess, isAccountingPath, moduleHome } from "@/lib/auth/module-access";
 import { isTransientAuthError } from "@/lib/auth/transient-auth-error";
-import { authenticatedDiscoveryRequestGuard } from "@/lib/security/request-guard";
+import { authenticatedRequestGuard } from "@/lib/security/request-guard";
 
 function copyResponseCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach((cookie) => {
@@ -119,7 +119,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (user) {
-    const limited = authenticatedDiscoveryRequestGuard(request, user.id);
+    const limited = authenticatedRequestGuard(request, user.id);
     if (limited) {
       supabaseResponse.cookies.getAll().forEach((cookie) => limited.cookies.set(cookie));
       return limited;

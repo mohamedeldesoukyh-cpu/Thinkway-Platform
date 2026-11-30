@@ -5,7 +5,9 @@ export type RateLimitCategory =
   | "discovery"
   | "navigation"
   | "discoveryRead"
-  | "discoveryIngress"
+  | "ingress"
+  | "read"
+  | "media"
   | "public"
   | "invite"
   | "export"
@@ -18,7 +20,7 @@ export type RateLimitRule = {
 
 /** Per-category limits (identity = user id or IP). */
 export const RATE_LIMIT_RULES: Record<RateLimitCategory, RateLimitRule> = {
-  /** Mutating auth only (sign-in / MFA verify). GETs use `default`. */
+  /** Mutating auth only (sign-in / MFA verify). GETs use `navigation`. */
   auth: { windowMs: 60_000, max: 20 },
   ai: { windowMs: 60_000, max: 10 },
   upload: { windowMs: 3_600_000, max: 20 },
@@ -27,7 +29,9 @@ export const RATE_LIMIT_RULES: Record<RateLimitCategory, RateLimitRule> = {
   discoveryRead: { windowMs: 60_000, max: 180 },
   // Coarse pre-auth protection, shared by an office IP. Operation budgets below
   // authentication are separate per verified user, never derived from cookies.
-  discoveryIngress: { windowMs: 60_000, max: 1_200 },
+  ingress: { windowMs: 60_000, max: 1_200 },
+  read: { windowMs: 60_000, max: 180 },
+  media: { windowMs: 60_000, max: 600 },
   public: { windowMs: 60_000, max: 120 },
   invite: { windowMs: 3_600_000, max: 10 },
   export: { windowMs: 60_000, max: 15 },
