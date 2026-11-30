@@ -49,6 +49,9 @@ jobs:
       - name: Quotation creator order regression
         run: npm run test:quotation-order
 
+      - name: Shortlist favorite order regression
+        run: npx tsx lib/creators/shortlist-recommendations.test.ts
+
       - name: Partial invoice and installment regression
         run: npm run test:partial-assignment-invoice
 
