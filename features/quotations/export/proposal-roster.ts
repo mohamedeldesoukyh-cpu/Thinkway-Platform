@@ -3,7 +3,7 @@ import type { QuotationDocCreatorGroup } from "./quotation-document";
 export type ProposalRosterEntry = { group: QuotationDocCreatorGroup; number: number; scope: string; continued: boolean };
 
 export function proposalDeliverablePoints(scope: string): string[] {
-  return scope.split(/\s+\+\s+|\s+·\s+(?=Option\s+\d)/).map(point => point.trim()).filter(Boolean);
+  return scope.split(/\n|\s+\+\s+|\s+·\s+(?=Option\s+\d)/).map(point => point.trim()).filter(Boolean);
 }
 
 /** Fill available page height, accounting for bullet wrapping at the current column width. */
@@ -31,26 +31,39 @@ export function proposalRosterPages(groups: QuotationDocCreatorGroup[], showDeli
 /** Keep every selected offer and its quantities; abbreviate labels without removing scope. */
 export function proposalRosterEntries(groups: QuotationDocCreatorGroup[]): ProposalRosterEntry[] {
   return groups.flatMap((group, index) => {
-    const scope = group.rows.map(row => {
-      const label = (row.serviceDescription || row.deliverables || "Scope pending")
+    const points = group.rows.flatMap(row => {
+      const option = row.option?.trim();
+      let raw = (row.serviceDescription || row.deliverables || "").trim();
+      if (option && raw.startsWith(`${option} · `)) raw = raw.slice(option.length + 3).trim();
+      const label = (raw || "Scope pending")
         .replace(/Instagram/gi,"IG").replace(/TikTok/gi,"TT")
         .replace(/IG Set of stories/gi,"IG Story set")
         .replace(/Usage Rights \(UR\)/gi,"Usage rights")
         .replace(/\bmonths\b/gi,"mos").replace(/\bmonth\b/gi,"mo")
         .replace(/\s+/g," ").trim();
       const description = label === "—" ? "Scope pending" : label;
-      return group.rows.length > 1 ? `${row.option || "Option"}: ${description}` : description;
-    }).join(" · ") || "Scope pending";
-    // Bound each row's text instead of truncating creators or long deliverable lists.
+      return proposalDeliverablePoints(description).map((point, i) =>
+        i === 0 && group.rows.length > 1 && option ? `${option}: ${point}` : point);
+    });
+    // Keep ordinary service bullets intact, including second options and durations.
     const parts: string[] = [];
-    let remaining = scope;
-    while (remaining.length > 96) {
-      const space = remaining.lastIndexOf(" ",96);
-      const cut = space > 32 ? space : 96;
-      parts.push(remaining.slice(0,cut));
-      remaining = remaining.slice(cut).trimStart();
+    let current = "";
+    for (const point of points.length ? points : ["Scope pending"]) {
+      let remaining = point;
+      while (remaining.length > 320) {
+        if (current) { parts.push(current); current = ""; }
+        const space = remaining.lastIndexOf(" ", 320);
+        const cut = space > 32 ? space : 320;
+        parts.push(remaining.slice(0, cut));
+        remaining = remaining.slice(cut).trimStart();
+      }
+      if (current && current.length + remaining.length + 1 > 320) {
+        parts.push(current);
+        current = "";
+      }
+      current = current ? `${current}\n${remaining}` : remaining;
     }
-    if (remaining) parts.push(remaining);
+    if (current) parts.push(current);
     return parts.map((part, n) => ({group,number:index+1,scope:part,continued:n > 0}));
   });
 }
