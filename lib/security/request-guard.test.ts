@@ -3,7 +3,7 @@ import test from "node:test";
 import { NextRequest } from "next/server";
 
 import { RATE_LIMIT_RULES, resetRateLimitStoreForTests } from "./rate-limit";
-import { preAuthRequestGuard } from "./request-guard";
+import { authenticatedDiscoveryRequestGuard, preAuthRequestGuard } from "./request-guard";
 
 const DEFAULT_MAX = RATE_LIMIT_RULES.default.max;
 
@@ -145,4 +145,70 @@ test("API prefetch still consumes the default bucket", () => {
   const consumed = rateOn(prefetch);
   assert.ok(consumed);
   assert.equal(consumed.remaining, DEFAULT_MAX - 1);
+});
+
+test("exhausted Discovery searches cannot block quotation previews or another user on the same IP", () => {
+  resetRateLimitStoreForTests();
+  for (let i = 0; i < RATE_LIMIT_RULES.discovery.max; i++) {
+    const request = pageRequest({ path: "/api/discovery/search" });
+    assert.equal(preAuthRequestGuard(request), null);
+    assert.equal(authenticatedDiscoveryRequestGuard(request, "user-a"), null);
+  }
+  const blocked = authenticatedDiscoveryRequestGuard(pageRequest({ path: "/api/discovery/search" }), "user-a");
+  assert.equal(blocked?.status, 429);
+  assert.ok(Number(blocked?.headers.get("Retry-After")) > 0);
+  assert.equal(authenticatedDiscoveryRequestGuard(pageRequest({ path: "/api/discovery/search" }), "user-b"), null);
+  // Reproduce more than the old 60/min cap, with no prefetch/RSC headers:
+  // Next.js may strip those headers before Proxy sees the request.
+  for (let i = 0; i < 80; i++) {
+    const request = pageRequest({ path: "/discovery/quotations/quote-1/preview", accept: "text/html" });
+    assert.equal(preAuthRequestGuard(request), null);
+    assert.equal(authenticatedDiscoveryRequestGuard(request, "user-a"), null);
+    assert.equal(rateOn(request)?.limit, RATE_LIMIT_RULES.navigation.max);
+  }
+});
+
+test("Discovery polling and navigation do not spend search budgets", () => {
+  resetRateLimitStoreForTests();
+  for (let i = 0; i < 80; i++) {
+    for (const path of ["/api/discovery/jobs/job-1", "/discovery/shortlists/list-1/preview"]) {
+      const request = pageRequest({ path, rsc: "1", prefetch: "1" });
+      assert.equal(preAuthRequestGuard(request), null);
+      assert.equal(authenticatedDiscoveryRequestGuard(request, "user-a"), null);
+    }
+  }
+  const search = pageRequest({ path: "/api/discovery/search" });
+  assert.equal(authenticatedDiscoveryRequestGuard(search, "user-a"), null);
+  assert.equal(rateOn(search)?.remaining, RATE_LIMIT_RULES.discovery.max - 1);
+});
+
+test("Discovery exports retain a separate strict limit without blocking preview", () => {
+  resetRateLimitStoreForTests();
+  for (let i = 0; i < RATE_LIMIT_RULES.export.max; i++) {
+    assert.equal(authenticatedDiscoveryRequestGuard(pageRequest({ path: "/api/discovery/compare/document" }), "user-a"), null);
+  }
+  assert.equal(authenticatedDiscoveryRequestGuard(pageRequest({ path: "/api/discovery/compare/document" }), "user-a")?.status, 429);
+  assert.equal(authenticatedDiscoveryRequestGuard(pageRequest({ path: "/discovery/compare" }), "user-a"), null);
+});
+
+test("Discovery navigation and pre-auth ingress remain bounded", () => {
+  resetRateLimitStoreForTests();
+  for (let i = 0; i < RATE_LIMIT_RULES.navigation.max; i++) {
+    assert.equal(authenticatedDiscoveryRequestGuard(pageRequest({ path: "/discovery/shortlists" }), "user-a"), null);
+  }
+  assert.equal(authenticatedDiscoveryRequestGuard(pageRequest({ path: "/discovery/shortlists" }), "user-a")?.status, 429);
+  for (let i = 0; i < RATE_LIMIT_RULES.discoveryIngress.max; i++) {
+    assert.equal(preAuthRequestGuard(pageRequest({ path: "/api/discovery/search" })), null);
+  }
+  assert.equal(preAuthRequestGuard(pageRequest({ path: "/api/discovery/search" }))?.status, 429);
+});
+
+test("Discovery mutations retain CSRF protection and cannot become navigation via prefetch headers", () => {
+  resetRateLimitStoreForTests();
+  const request = pageRequest({ path: "/discovery/shortlists/list-1", method: "POST", prefetch: "1" });
+  request.headers.set("next-action", "test-action");
+  request.headers.set("origin", "https://attacker.example");
+  assert.equal(preAuthRequestGuard(request)?.status, 403);
+  assert.equal(authenticatedDiscoveryRequestGuard(request, "user-a"), null);
+  assert.equal(rateOn(request)?.limit, RATE_LIMIT_RULES.discovery.max);
 });

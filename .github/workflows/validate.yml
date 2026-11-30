@@ -101,6 +101,7 @@ jobs:
           npm run test:appsec-p3
           npm run test:appsec-p4
           npx tsx --test lib/security/server-action-origins.test.ts
+          npx tsx --test lib/security/request-guard.test.ts
 
       - name: Typecheck
         run: npx tsc --noEmit -p tsconfig.json

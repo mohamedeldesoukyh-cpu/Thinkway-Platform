@@ -3,6 +3,9 @@ export type RateLimitCategory =
   | "ai"
   | "upload"
   | "discovery"
+  | "navigation"
+  | "discoveryRead"
+  | "discoveryIngress"
   | "public"
   | "invite"
   | "export"
@@ -20,6 +23,11 @@ export const RATE_LIMIT_RULES: Record<RateLimitCategory, RateLimitRule> = {
   ai: { windowMs: 60_000, max: 10 },
   upload: { windowMs: 3_600_000, max: 20 },
   discovery: { windowMs: 60_000, max: 60 },
+  navigation: { windowMs: 60_000, max: 300 },
+  discoveryRead: { windowMs: 60_000, max: 180 },
+  // Coarse pre-auth protection, shared by an office IP. Operation budgets below
+  // authentication are separate per verified user, never derived from cookies.
+  discoveryIngress: { windowMs: 60_000, max: 1_200 },
   public: { windowMs: 60_000, max: 120 },
   invite: { windowMs: 3_600_000, max: 10 },
   export: { windowMs: 60_000, max: 15 },
