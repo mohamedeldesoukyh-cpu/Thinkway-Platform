@@ -23,7 +23,7 @@ import {
   canSubmitItemForReview,
 } from "./item-transitions";
 import { SHORTLIST_PERMISSIONS } from "./constants";
-import { logCreatorMovement } from "./movements";
+import { logCreatorMovement, logCreatorMovementsBatch } from "./movements";
 import type { ActionResult } from "./types";
 import { canEditCreators } from "./transitions";
 
@@ -157,22 +157,22 @@ export async function bulkRemoveCreatorsFromShortlist(
   }
 
   const items = await loadItems(actor.supabase, shortlistId, itemIds);
+  const eligible = items.filter(item => canRemoveItem(item.item_status));
   let removed = 0;
-  let skipped = 0;
+  let skipped = items.length - eligible.length;
 
-  for (const item of items) {
-    if (!canRemoveItem(item.item_status)) {
-      skipped += 1;
-      continue;
-    }
-    const { error } = await actor.supabase
+  if (eligible.length) {
+    const { data: deleted, error } = await actor.supabase
       .from("discovery_shortlist_items")
       .delete()
-      .eq("id", item.id)
-      .eq("shortlist_id", shortlistId);
+      .in("id", eligible.map(item => item.id))
+      .eq("shortlist_id", shortlistId)
+      .in("item_status", ["draft", "under_review", "rejected"])
+      .select("id, influencer_id, profile_id, unified_id");
     if (error) return { ok: false, message: error.message };
-
-    await logCreatorMovement(actor.supabase, {
+    removed = deleted?.length ?? 0;
+    skipped += eligible.length - removed;
+    await logCreatorMovementsBatch(actor.supabase, (deleted ?? []).map(item => ({
       action: "creator_removed",
       sourceType: "shortlist",
       sourceId: shortlistId,
@@ -183,8 +183,7 @@ export async function bulkRemoveCreatorsFromShortlist(
       discoveredProfileId: item.profile_id,
       unifiedId: item.unified_id,
       notes: "Bulk removed from shortlist.",
-    });
-    removed += 1;
+    })));
   }
 
   if (removed === 0) {
