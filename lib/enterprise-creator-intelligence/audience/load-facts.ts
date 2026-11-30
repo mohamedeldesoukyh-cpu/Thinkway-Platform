@@ -10,6 +10,7 @@ import { computeCreatorPerformanceIntelligence } from "@/lib/enterprise-creator-
 import { loadCreatorPerformanceFacts } from "@/lib/enterprise-creator-intelligence/performance/load-facts";
 import type { EciFactsCache } from "@/lib/enterprise-creator-intelligence/shared/facts-cache";
 import { isMissingTableError } from "@/lib/platform/schema-validation";
+import { audienceDnaValue } from "./dna-value";
 
 function num(value: unknown): number | null {
   if (value == null || value === "") return null;
@@ -52,7 +53,7 @@ export async function loadCreatorAudienceFacts(
         .maybeSingle(),
       supabase
         .from("creator_dna")
-        .select("audience, scores")
+        .select("audience:document->audience, scores:document->scores")
         .eq("influencer_id", influencerId)
         .maybeSingle(),
       loadCreatorMonthlyMetrics(supabase, {
@@ -86,8 +87,8 @@ export async function loadCreatorAudienceFacts(
 
   const dnaAudience = dna?.audience ?? {};
   const languagesRaw =
-    (dnaAudience.languages as unknown) ??
-    (dnaAudience.languagePrimary ? [dnaAudience.languagePrimary] : []);
+    audienceDnaValue(dnaAudience.languages) ??
+    (audienceDnaValue(dnaAudience.languagePrimary) ? [audienceDnaValue(dnaAudience.languagePrimary)] : []);
   const languages = Array.isArray(languagesRaw)
     ? languagesRaw.map((l) => String(l)).filter(Boolean)
     : typeof languagesRaw === "string"
@@ -95,8 +96,8 @@ export async function loadCreatorAudienceFacts(
       : [];
 
   const authenticityScore =
-    num(dna?.scores?.authenticityScore) ??
-    num(dna?.scores?.authenticity_score);
+    num(audienceDnaValue(dna?.scores?.authenticityScore)) ??
+    num(audienceDnaValue(dna?.scores?.authenticity_score));
 
   const demographics: AudienceDemographicFact = {
     genderMale: num(row.audience_gender_male),
