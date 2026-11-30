@@ -2,6 +2,7 @@ import { attachReportVideoCounters } from '@/lib/performance/report/report-video
 import { videoCounters as publicationVideoCounters } from '@/lib/performance/report/reported-metrics';
 import type { CampaignPublicationRow } from '@/lib/domains/campaign/types';
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isPostedAccountingLock, persistMetricsWithOptionalMetadata } from "./locked-publication-metrics";
 
 import { canonicalPlatformKey } from "@/lib/campaigns/deliverable-taxonomy";
 import { filterWritePayload } from "@/lib/campaigns/campaign-publications-schema";
@@ -841,6 +842,7 @@ export async function persistPublicationContent(
     publicationId: string;
     campaignHeaderId: string;
     content: PublicationContent;
+    preserveAccountingLockedContent?: boolean;
   }
 ) {
   const schema = await getCampaignPublicationsSchema(supabase);
@@ -866,7 +868,15 @@ export async function persistPublicationContent(
     .eq("id", input.publicationId)
     .eq("campaign_header_id", input.campaignHeaderId);
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (input.preserveAccountingLockedContent && isPostedAccountingLock(error)) {
+      console.info("[metrics-collector] preserved Accounting-locked publication content", {
+        publicationId: input.publicationId,
+      });
+      return;
+    }
+    throw new Error(error.message);
+  }
 }
 
 export async function persistCollectedMetrics(
@@ -1067,13 +1077,11 @@ export async function persistCollectedMetrics(
     );
   }
 
-  const { error } = await supabase
-    .from("campaign_publications")
-    .update(payload as never)
-    .eq("id", input.publicationId)
-    .eq("campaign_header_id", input.campaignHeaderId);
-
-  if (error) throw new Error(error.message);
+  await persistMetricsWithOptionalMetadata(supabase, {
+    publicationId: input.publicationId,
+    campaignHeaderId: input.campaignHeaderId,
+    payload,
+  });
 
   if (input.videoCounters && (input.source === "manual" || input.source === "apify")) {
     await writeSyncLog(supabase, {
@@ -1119,6 +1127,7 @@ export async function persistCollectedMetrics(
       publicationId: input.publicationId,
       campaignHeaderId: input.campaignHeaderId,
       content: input.publicationContent,
+      preserveAccountingLockedContent: true,
     });
   }
 
