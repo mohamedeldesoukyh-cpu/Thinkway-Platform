@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { CircleCheckIcon } from "lucide-react";
 
 import { CampaignSerialNavigation } from "./campaign-serial-navigation";
 import { PageBackButton } from "@/components/navigation/page-back-button";
@@ -165,12 +166,18 @@ export function CampaignDetailChrome({
 
   const decisionStatus = decisionCenterStatus(dc);
   const decisionMsg = decisionStatus.label;
+  const clientIoApprovedBadge = workspace.client_io?.status === "approved" ? (
+    <span className={styles.clientIoApproved}>
+      <CircleCheckIcon size={14} aria-hidden="true" />
+      Client IO Approved
+    </span>
+  ) : null;
 
   return (
     <div className={cn("tw-frozen", mini && "is-mini")}>
       <div className={cn("wr-campaign-minibar", mini && "is-visible")} aria-hidden={!mini}>
         <div className="wr-campaign-minibar-inner">
-          <div className="wr-campaign-minibar-title"><span><DocumentNumber value={workspace.document_number} /></span><b>{workspace.name}</b><span>{lifecycle.businessStateLabel}</span><div className="wr-minibar-navigation">{mini && <CampaignSerialNavigation currentId={workspace.id} activeTab={activeTab}/>}</div></div>
+          <div className="wr-campaign-minibar-title"><span><DocumentNumber value={workspace.document_number} /></span><b>{workspace.name}</b><span>{lifecycle.businessStateLabel}</span>{clientIoApprovedBadge}<div className="wr-minibar-navigation">{mini && <CampaignSerialNavigation currentId={workspace.id} activeTab={activeTab}/>}</div></div>
           <div className="wr-campaign-minibar-figures">
             <span className="wr-mini-internal"><i>Internal</i><span>Base cost <b><CampaignSummaryMoney amount={cost} currency={displayCurrency} metric="cost" /></b></span><span>GP <b><CampaignSummaryMoney amount={gp} currency={displayCurrency} metric="gp" /></b></span><span>GP % <b>{formatPercent(marginPercent)}</b></span></span>
             <span><i>Client-facing</i><span>Total investment <b><CampaignSummaryMoney amount={revenue} currency={displayCurrency} metric="revenue" /></b></span><span>Assignments <b>{String(workspace.lines.length)}</b></span></span>
@@ -228,6 +235,7 @@ export function CampaignDetailChrome({
             <h1>{workspace.name}</h1>
           </button>
           <span className="st">{lifecycle.businessStateLabel}</span>
+          {clientIoApprovedBadge}
           <span className="tw-sp" />
           {blocked ? <span className="st r">Blocked</span> : null}
           <button type="button" className="tw-b pri" onClick={onOpenDetails}>Campaign details</button>
