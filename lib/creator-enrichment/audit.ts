@@ -41,10 +41,13 @@ export type EnrichmentRunInput = {
 };
 
 export async function writeEnrichmentRun(
-  supabase: SupabaseClient,
+  client: SupabaseClient | (() => SupabaseClient | Promise<SupabaseClient>),
   input: EnrichmentRunInput
 ): Promise<void> {
   try {
+    // Resolve privileged clients inside the best-effort boundary. Missing server
+    // configuration must never turn an already queued refresh into a failure.
+    const supabase = typeof client === "function" ? await client() : client;
     const { error } = await supabase.from("creator_enrichment_runs").insert({
       influencer_id: input.influencerId,
       platform_account_id: input.platformAccountId ?? null,
