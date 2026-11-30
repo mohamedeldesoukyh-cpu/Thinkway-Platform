@@ -6,9 +6,11 @@ import { assertCsrfRequest } from "@/lib/security/csrf";
 import {
   consumeRateLimit,
   rateLimitExceededBody,
+  type RateLimitCategory,
 } from "@/lib/security/rate-limit";
 import {
   rateLimitIdentity,
+  isDiscoveryRateLimitPath,
   resolveRateLimitCategory,
 } from "@/lib/security/rate-limit-policy";
 import { applySecurityHeaders } from "@/lib/security/security-headers";
@@ -81,26 +83,23 @@ function withGuardHeaders(
 }
 
 /**
- * Apply rate limiting + CSRF before session middleware.
+ * Apply one rate budget and preserve its response metadata.
  * Returns a response when the request must be blocked; otherwise null.
  */
-export function preAuthRequestGuard(
-  request: NextRequest
+function guardRateLimit(
+  request: NextRequest,
+  category: RateLimitCategory,
+  identity: string,
 ): NextResponse | null {
   const pathname = request.nextUrl.pathname;
   const serverAction = isServerActionRequest(request);
-  const category = resolveRateLimitCategory({
-    pathname,
-    method: request.method,
-    isServerAction: serverAction,
-  });
-  const identity = rateLimitIdentity({
-    ip: getRequestClientIp(request),
-    category,
-  });
   const rate = skipDefaultPagePrefetchConsume(request, pathname, category)
     ? null
     : consumeRateLimit({ category, identity });
+
+  if (rate) {
+    (request as NextRequest & { __rateLimit?: typeof rate }).__rateLimit = rate;
+  }
 
   if (rate && !rate.allowed) {
     incrementSecurityMetric("rateLimitEvents");
@@ -163,6 +162,21 @@ export function preAuthRequestGuard(
     return withGuardHeaders(limited, pathname, rate);
   }
 
+  return null;
+}
+
+/** Coarse IP protection and CSRF still run before authentication. */
+export function preAuthRequestGuard(request: NextRequest): NextResponse | null {
+  const pathname = request.nextUrl.pathname;
+  const serverAction = isServerActionRequest(request);
+  const category = isDiscoveryRateLimitPath(pathname)
+    ? "discoveryIngress"
+    : resolveRateLimitCategory({ pathname, method: request.method, isServerAction: serverAction });
+  const blocked = guardRateLimit(request, category, rateLimitIdentity({
+    ip: getRequestClientIp(request), category,
+  }));
+  if (blocked) return blocked;
+
   // This exact POST route authenticates the raw body with Svix, not cookies.
   // Provider deliveries have no browser Origin. Keep rate limits above and
   // signature verification in the handler; never exempt a prefix or action.
@@ -180,15 +194,26 @@ export function preAuthRequestGuard(
       },
       { status: 403, headers: { "Cache-Control": "no-store" } }
     );
-    return withGuardHeaders(forbidden, pathname, rate ?? undefined);
+    return finalizeGuardedResponse(request, forbidden);
   }
 
-  // Stash rate metadata on a request header for post-auth response enrichment.
-  // (NextRequest headers are immutable in some runtimes — apply on the way out.)
-  if (rate) {
-    (request as NextRequest & { __rateLimit?: typeof rate }).__rateLimit = rate;
-  }
   return null;
+}
+
+/** Call only with the user id returned by Supabase auth.getUser(). */
+export function authenticatedDiscoveryRequestGuard(
+  request: NextRequest,
+  verifiedUserId: string,
+): NextResponse | null {
+  if (!isDiscoveryRateLimitPath(request.nextUrl.pathname)) return null;
+  const category = resolveRateLimitCategory({
+    pathname: request.nextUrl.pathname,
+    method: request.method,
+    isServerAction: isServerActionRequest(request),
+  });
+  return guardRateLimit(request, category, rateLimitIdentity({
+    ip: getRequestClientIp(request), userId: verifiedUserId, category,
+  }));
 }
 
 export function finalizeGuardedResponse(

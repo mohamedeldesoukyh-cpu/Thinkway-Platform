@@ -1,5 +1,11 @@
 import type { RateLimitCategory } from "@/lib/security/rate-limit";
 
+export function isDiscoveryRateLimitPath(pathname: string): boolean {
+  const path = pathname.toLowerCase();
+  return path === "/discovery" || path.startsWith("/discovery/") ||
+    path === "/api/discovery" || path.startsWith("/api/discovery/");
+}
+
 /**
  * Map request path (+ server-action hint) to a rate-limit category.
  */
@@ -11,6 +17,21 @@ export function resolveRateLimitCategory(input: {
   const pathname = input.pathname.toLowerCase();
   const method = input.method.toUpperCase();
   const mutating = !["GET", "HEAD", "OPTIONS"].includes(method);
+
+  if (isDiscoveryRateLimitPath(pathname)) {
+    // HTML and RSC page loads (including prefetches with stripped headers) must
+    // never spend search, mutation, upload, or PDF generation budgets.
+    if (!pathname.startsWith("/api/") && !mutating && !input.isServerAction) {
+      return "navigation";
+    }
+    const segments = pathname.split("/");
+    if (segments.includes("export") || segments.includes("document")) return "export";
+    if (segments.includes("import")) return "upload";
+    if (!mutating && !input.isServerAction &&
+        (pathname === "/api/discovery/jobs" || pathname.startsWith("/api/discovery/jobs/") ||
+         pathname === "/api/discovery/acquisition/session")) return "discoveryRead";
+    return "discovery";
+  }
 
   // Tight auth budget applies only to mutating sign-in / MFA / invite posts.
   // GET navigations (login page, MFA challenge after redirect, RSC prefetches)
@@ -43,13 +64,6 @@ export function resolveRateLimitCategory(input: {
     (pathname.startsWith("/api/clients/") && pathname.endsWith("/documents"))
   ) {
     return "upload";
-  }
-
-  if (
-    pathname.startsWith("/api/discovery/") ||
-    pathname.startsWith("/discovery")
-  ) {
-    return "discovery";
   }
 
   if (

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   consumeRateLimit,
+  RATE_LIMIT_RULES,
   rateLimitExceededBody,
   resetRateLimitStoreForTests,
 } from "./rate-limit";
@@ -62,6 +63,7 @@ test("resolveRateLimitCategory maps endpoint families", () => {
 test("consumeRateLimit enforces category max and returns 429 payload shape", () => {
   resetRateLimitStoreForTests();
   const rules = {
+    ...RATE_LIMIT_RULES,
     auth: { windowMs: 60_000, max: 2 },
     ai: { windowMs: 60_000, max: 10 },
     upload: { windowMs: 60_000, max: 10 },
@@ -97,4 +99,17 @@ test("consumeRateLimit enforces category max and returns 429 payload shape", () 
   assert.equal(body.error, "rate_limit_exceeded");
   assert.equal(body.category, "auth");
   assert.ok(body.retryAfterSec >= 1);
+});
+
+test("Discovery page loads, actions, polling, and generated documents have distinct budgets", () => {
+  for (const pathname of ["/discovery", "/discovery/search", "/discovery/import", "/discovery/quotations/q/preview", "/discovery/shortlists/s/preview"]) {
+    assert.equal(resolveRateLimitCategory({ pathname, method: "GET" }), "navigation");
+    assert.equal(resolveRateLimitCategory({ pathname, method: "HEAD" }), "navigation");
+  }
+  assert.equal(resolveRateLimitCategory({ pathname: "/discovery/shortlists/s", method: "POST", isServerAction: true }), "discovery");
+  assert.equal(resolveRateLimitCategory({ pathname: "/api/discovery/jobs/j", method: "GET" }), "discoveryRead");
+  assert.equal(resolveRateLimitCategory({ pathname: "/api/discovery/jobs", method: "POST" }), "discovery");
+  assert.equal(resolveRateLimitCategory({ pathname: "/api/discovery/compare/document", method: "GET" }), "export");
+  assert.equal(resolveRateLimitCategory({ pathname: "/api/discovery/import/files", method: "POST" }), "upload");
+  assert.equal(resolveRateLimitCategory({ pathname: "/discovery-other", method: "GET" }), "default");
 });
