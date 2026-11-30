@@ -17,6 +17,7 @@ import {
 import { removeCreatorImportObject, uploadCreatorImportFile } from "@/lib/supabase/storage";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { consumeRateLimit, rateLimitExceededBody } from "@/lib/security/rate-limit";
 
 import {
   inferCreatorImportFileType,
@@ -166,6 +167,8 @@ export async function uploadCreatorImportFileAction(
   }
 
   const importId = randomUUID();
+  const rate = consumeRateLimit({ category: "upload", identity: `user:${user.id}` });
+  if (!rate.allowed) return { ok: false, message: rateLimitExceededBody(rate).message };
   let storagePath: string | null = null;
 
   try {
