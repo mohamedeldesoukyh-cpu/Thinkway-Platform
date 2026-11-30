@@ -84,7 +84,6 @@ import {
   bulkApproveCreators,
   bulkCancelCreators,
   bulkRejectCreators,
-  bulkRemoveCreatorsFromShortlist,
   bulkSubmitCreatorsForReview,
   collapseShortlistCreators,
   uncollapseShortlistCreators,
@@ -139,6 +138,8 @@ import {
 } from "./shortlist-creator-list";
 import { resolveShortlistClientLabel } from "./shortlist-creator-meta-columns";
 import { ShortlistMetricsRefreshBanner } from "./shortlist-metrics-refresh-banner";
+import { ShortlistMutationContext, requestShortlistMutation } from "./shortlist-mutation-context";
+import { applyShortlistMutationPatch } from "../mutation-patch";
 import { useLiveShortlistEnrichment } from "../use-live-shortlist-enrichment";
 import type { getShortlistEnrichmentUpdates } from "../enrichment-live-action";
 import { SubmitShortlistDialog } from "./submit-shortlist-dialog";
@@ -165,7 +166,7 @@ const MOVEMENT_LABELS: Record<CreatorMovementAction, string> = {
 };
 
 function ShortlistWorkspaceBody({
-  detail,
+  detail: serverDetail,
   seed,
   campaigns,
   brands,
@@ -178,7 +179,25 @@ function ShortlistWorkspaceBody({
   clients: ShortlistClientOption[];
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [detail, setDetail] = useState(serverDetail);
+  useEffect(() => setDetail(serverDetail), [serverDetail]);
+  const mutationLock = useRef(false);
+  const [mutationBusy, setMutationBusy] = useState(false);
+  async function mutate(input: Parameters<typeof requestShortlistMutation>[1]) {
+    if (mutationLock.current) throw new Error("Please wait for the current change to finish.");
+    mutationLock.current = true;
+    setMutationBusy(true);
+    try {
+      const result = await requestShortlistMutation(detail.id, input);
+      setDetail(current => applyShortlistMutationPatch(current, result.patch!));
+      if (result.message) toast.success(result.message);
+    } finally {
+      mutationLock.current = false;
+      setMutationBusy(false);
+    }
+  }
+  const [transitionPending, startTransition] = useTransition();
+  const isPending = transitionPending || mutationBusy;
   const confirmDelete = useConfirmDelete();
   const [selectedIds, setSelectedIds] = useUndoableState<Set<string>>(new Set(), "Shortlist creator selection", !isPending);
   const [creatorSearch, setCreatorSearch] = useState("");
@@ -662,10 +681,13 @@ function ShortlistWorkspaceBody({
     );
     if (!ok) return;
 
-    runAction(async () => {
-      const result = await bulkRemoveCreatorsFromShortlist(detail.id, selectedItemIdList);
-      if (result.ok) clearSelection();
-      return result;
+    startTransition(async () => {
+      try {
+        await mutate({ action: "remove", itemIds: selectedItemIdList });
+        clearSelection();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Unable to remove creators.");
+      }
     });
   }
 
@@ -836,6 +858,7 @@ function ShortlistWorkspaceBody({
   ];
 
   return (
+    <ShortlistMutationContext.Provider value={{ busy: mutationBusy || isPending, mutate }}>
     <div data-discovery-workspace-scroll className="sl-redesign shortlist-detail-workspace discovery-suite flex h-full min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
       <ManualRefreshConfirmDialog
         open={refreshTargets.length > 0}
@@ -1249,6 +1272,7 @@ function ShortlistWorkspaceBody({
         linkEnabled={hasLink}
       />
     </div>
+    </ShortlistMutationContext.Provider>
   );
 }
 

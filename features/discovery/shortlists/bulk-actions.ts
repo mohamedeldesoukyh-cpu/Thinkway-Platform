@@ -145,7 +145,7 @@ export async function bulkSubmitCreatorsForReview(
 export async function bulkRemoveCreatorsFromShortlist(
   shortlistId: string,
   itemIds: string[]
-): Promise<ActionResult> {
+): Promise<ActionResult & { removedIds?: string[] }> {
   const actor = await getActor();
   if (!actor.ok) return actor;
   if (!itemIds.length) return { ok: false, message: "Select at least one creator." };
@@ -159,6 +159,7 @@ export async function bulkRemoveCreatorsFromShortlist(
   const items = await loadItems(actor.supabase, shortlistId, itemIds);
   const eligible = items.filter(item => canRemoveItem(item.item_status));
   let removed = 0;
+  let removedIds: string[] = [];
   let skipped = items.length - eligible.length;
 
   if (eligible.length) {
@@ -171,6 +172,7 @@ export async function bulkRemoveCreatorsFromShortlist(
       .select("id, influencer_id, profile_id, unified_id");
     if (error) return { ok: false, message: error.message };
     removed = deleted?.length ?? 0;
+    removedIds = (deleted ?? []).map(item => item.id);
     skipped += eligible.length - removed;
     await logCreatorMovementsBatch(actor.supabase, (deleted ?? []).map(item => ({
       action: "creator_removed",
@@ -193,6 +195,7 @@ export async function bulkRemoveCreatorsFromShortlist(
   revalidate(shortlistId);
   return {
     ok: true,
+    removedIds,
     message: describeBulkOutcome({ action: "removed", requested: itemIds.length, updated: removed, skipped }),
   };
 }

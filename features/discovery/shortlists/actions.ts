@@ -1868,7 +1868,7 @@ export async function setShortlistCreatorOrder(id: string, order: string[] | nul
 }
 
 /** Recommendation rank is shortlist presentation metadata, never client approval. */
-export async function setShortlistCreatorRecommendation(id: string, itemId: string, starred: boolean): Promise<ActionResult> {
+export async function setShortlistCreatorRecommendation(id: string, itemId: string, starred: boolean): Promise<ActionResult & { recommendationIds?: string[] }> {
   const actor = await getActor();
   if (!actor.ok) return actor;
   if (typeof itemId !== "string" || typeof starred !== "boolean") return { ok: false, message: "Invalid recommendation." };
@@ -1891,7 +1891,7 @@ export async function setShortlistCreatorRecommendation(id: string, itemId: stri
   if (!data) return { ok: false, message: "The shortlist changed. Refresh and try again." };
   revalidateShortlist(id);
   revalidatePath("/discovery/shortlists/[id]", "layout");
-  return { ok: true };
+  return { ok: true, recommendationIds: next };
 }
 
 /** Shortlist-only presentation photo; never changes the shared creator profile. */

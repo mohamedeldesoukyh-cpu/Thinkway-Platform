@@ -401,7 +401,7 @@ async function loadShortlistCreators(
   });
 }
 
-async function loadShortlistMovements(
+export async function loadShortlistMovements(
   supabase: Supabase,
   shortlistId: string
 ): Promise<ShortlistMovementRow[]> {
