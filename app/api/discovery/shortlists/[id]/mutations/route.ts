@@ -6,6 +6,9 @@ import { bulkRemoveCreatorsFromShortlist } from "@/features/discovery/shortlists
 import { loadShortlistMovements } from "@/features/discovery/shortlists/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+// Keep the short, sequential authorization/write calls near the Frankfurt database.
+export const preferredRegion = "fra1";
+
 const inputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("recommend"), itemId: z.string().uuid(), starred: z.boolean() }),
   z.object({ action: z.literal("remove"), itemIds: z.array(z.string().uuid()).min(1).max(500) }),
