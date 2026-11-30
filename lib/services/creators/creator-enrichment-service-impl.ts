@@ -467,7 +467,13 @@ export async function refreshCreatorMetricsImpl(
     .update({ enrichment_status: "queued" } as never)
     .eq("id", influencerId);
 
-  await writeEnrichmentRun(supabase, {
+  // The caller has authorized the refresh and the queue accepted it above.
+  // Audit rows are server-owned: authenticated users deliberately have SELECT
+  // only. Keep creator reads/updates on the caller's RLS-scoped client.
+  await writeEnrichmentRun(async () => {
+    const { createSupabaseAdminClient } = await import("@/lib/supabase/admin");
+    return createSupabaseAdminClient();
+  }, {
     influencerId,
     discoveredProfileId: payload.discoveredProfileId,
     trigger: payload.trigger,

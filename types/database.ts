@@ -3343,6 +3343,7 @@ export type Database = {
       discovery_shortlist_items: {
         Row: {
           id: string;
+          merge_record_key?: string;
           shortlist_id: string;
           profile_id: string | null;
           influencer_id: string | null;
@@ -3374,6 +3375,7 @@ export type Database = {
         Insert: {
           id?: string;
           shortlist_id: string;
+          merge_record_key?: string;
           profile_id?: string | null;
           influencer_id?: string | null;
           unified_id?: string | null;
