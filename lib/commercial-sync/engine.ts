@@ -359,6 +359,32 @@ export async function syncQuotationChangeToShortlist(
     const item = qRow as QuotationCommercialRow | null;
     if (!item) return;
 
+    if (!item.source_shortlist_item_id && (item.influencer_id || item.profile_id)) {
+      // A quotation can contain a creator already present on its shortlist,
+      // without a source link (for example after removing and re-adding it).
+      // Reuse only the ordinary standalone slot, never a preserved merged job.
+      let existingQuery = supabase.from("discovery_shortlist_items")
+        .select("id").eq("shortlist_id", pair.shortlistId)
+        .is("collapse_group_id", null)
+        .eq("merge_record_key", "00000000-0000-0000-0000-000000000000");
+      existingQuery = item.influencer_id
+        ? existingQuery.eq("influencer_id", item.influencer_id)
+        : existingQuery.eq("profile_id", item.profile_id!);
+      const { data: existing, error: lookupError } = await existingQuery.maybeSingle();
+      if (lookupError) return;
+      if (existing?.id) {
+        const { data: linked, error: linkedError } = await supabase.from("quotation_items")
+          .select("id").eq("quotation_id", pair.quotationId)
+          .eq("source_shortlist_item_id", existing.id).neq("id", item.id).limit(1);
+        // Do not overwrite commercials owned by another quotation line.
+        if (linkedError || linked?.length) return;
+        const { error: linkError } = await supabase.from("quotation_items")
+          .update({ source_shortlist_item_id: existing.id } as never).eq("id", item.id);
+        if (linkError) return;
+        item.source_shortlist_item_id = existing.id;
+      }
+    }
+
     if (item.source_shortlist_item_id) {
       await supabase
         .from("discovery_shortlist_items")
