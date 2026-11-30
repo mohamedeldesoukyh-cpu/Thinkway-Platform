@@ -1,6 +1,6 @@
 import { Worker, type Job } from "bullmq";
 
-import { handlePublicationMetricsJobFailure } from "@/lib/performance/metrics-collector/job-failure";
+import { reportPublicationMetricsJobFailure } from "@/lib/performance/metrics-collector/job-failure";
 import { logMetricsQueueEvent } from "@/lib/performance/metrics-collector/metrics-queue-log";
 import { getRedisConnection } from "../queues/connection.js";
 import { QUEUES } from "../queues/names.js";
@@ -63,7 +63,7 @@ export function startPublicationMetricsWorker(): Worker<PublicationMetricsJobDat
     }
   );
 
-  worker.on("failed", async (job, err) => {
+  worker.on("failed", (job, err) => {
     if (!job) return;
 
     const maxAttempts = job.opts.attempts ?? JOB_ATTEMPTS;
@@ -73,7 +73,7 @@ export function startPublicationMetricsWorker(): Worker<PublicationMetricsJobDat
       err.message
     );
 
-    await handlePublicationMetricsJobFailure(supabase, {
+    reportPublicationMetricsJobFailure(supabase, {
       publicationId: job.data.publicationId,
       campaignHeaderId: job.data.campaignHeaderId,
       triggeredBy: job.data.triggeredBy,
