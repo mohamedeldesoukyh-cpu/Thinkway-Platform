@@ -8,6 +8,7 @@ import { createSupabaseServerClient, requireRequestUser } from "@/lib/supabase/s
 import { logAuditEvent } from "@/lib/audit/log-audit-event";
 import { inviteUserSchema } from "@/lib/validation/schemas";
 import { debugSettings } from "@/features/settings/queries";
+import { consumeRateLimit, rateLimitExceededBody } from "@/lib/security/rate-limit";
 
 type ActionState = {
   ok: boolean;
@@ -85,6 +86,9 @@ export async function inviteUserAction(
 
   const { supabase, user, error } = await requireSettingsWrite();
   if (error || !user) return { ok: false, message: error ?? "Unauthorized" };
+
+  const rate = consumeRateLimit({ category: "invite", identity: `user:${user.id}` });
+  if (!rate.allowed) return { ok: false, message: rateLimitExceededBody(rate).message };
 
   const rawToken = generateInviteToken();
   const tokenHash = hashInviteToken(rawToken);

@@ -10,7 +10,8 @@ import {
 } from "@/lib/security/rate-limit";
 import {
   rateLimitIdentity,
-  isDiscoveryRateLimitPath,
+  usesAuthenticatedRateLimit,
+  rateLimitScope,
   resolveRateLimitCategory,
 } from "@/lib/security/rate-limit-policy";
 import { applySecurityHeaders } from "@/lib/security/security-headers";
@@ -35,11 +36,6 @@ function isGetPageRequest(request: NextRequest, pathname: string): boolean {
   return request.method.toUpperCase() === "GET" && !isApiPath(pathname);
 }
 
-function isRouterPrefetch(request: NextRequest): boolean {
-  const prefetch = request.headers.get("next-router-prefetch");
-  return prefetch === "1" || prefetch === "true";
-}
-
 /** Next.js RSC flight for a page (not an API route or Server Action). */
 function isPageRscGet(
   request: NextRequest,
@@ -50,22 +46,6 @@ function isPageRscGet(
   const accept = request.headers.get("accept") ?? "";
   const rsc = request.headers.get("rsc");
   return rsc === "1" || accept.includes("text/x-component");
-}
-
-/**
- * Sidebar / App Router prefetches must not consume the default page bucket.
- * API prefetches and non-default categories (discovery, export, …) still count.
- */
-function skipDefaultPagePrefetchConsume(
-  request: NextRequest,
-  pathname: string,
-  category: string
-): boolean {
-  return (
-    category === "default" &&
-    isGetPageRequest(request, pathname) &&
-    isRouterPrefetch(request)
-  );
 }
 
 function withGuardHeaders(
@@ -93,9 +73,8 @@ function guardRateLimit(
 ): NextResponse | null {
   const pathname = request.nextUrl.pathname;
   const serverAction = isServerActionRequest(request);
-  const rate = skipDefaultPagePrefetchConsume(request, pathname, category)
-    ? null
-    : consumeRateLimit({ category, identity });
+  const scope = rateLimitScope(pathname, category);
+  const rate = consumeRateLimit({ category, identity: scope ? `${identity}:module:${scope}` : identity });
 
   if (rate) {
     (request as NextRequest & { __rateLimit?: typeof rate }).__rateLimit = rate;
@@ -118,6 +97,7 @@ function guardRateLimit(
         retryAfterSec: rate.retryAfterSec,
         resetAt: rate.resetAt,
         identity,
+        scope,
         pathname,
         method: request.method,
         durationMs: null,
@@ -169,8 +149,8 @@ function guardRateLimit(
 export function preAuthRequestGuard(request: NextRequest): NextResponse | null {
   const pathname = request.nextUrl.pathname;
   const serverAction = isServerActionRequest(request);
-  const category = isDiscoveryRateLimitPath(pathname)
-    ? "discoveryIngress"
+  const category = usesAuthenticatedRateLimit(pathname)
+    ? "ingress"
     : resolveRateLimitCategory({ pathname, method: request.method, isServerAction: serverAction });
   const blocked = guardRateLimit(request, category, rateLimitIdentity({
     ip: getRequestClientIp(request), category,
@@ -201,11 +181,11 @@ export function preAuthRequestGuard(request: NextRequest): NextResponse | null {
 }
 
 /** Call only with the user id returned by Supabase auth.getUser(). */
-export function authenticatedDiscoveryRequestGuard(
+export function authenticatedRequestGuard(
   request: NextRequest,
   verifiedUserId: string,
 ): NextResponse | null {
-  if (!isDiscoveryRateLimitPath(request.nextUrl.pathname)) return null;
+  if (!usesAuthenticatedRateLimit(request.nextUrl.pathname)) return null;
   const category = resolveRateLimitCategory({
     pathname: request.nextUrl.pathname,
     method: request.method,
