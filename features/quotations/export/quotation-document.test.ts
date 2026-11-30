@@ -1923,3 +1923,17 @@ for (const label of ["Additional Service", "Deliverables", null]) {
   }
 }
 console.log("quotation-document.test.ts passed");
+
+// A name-only alternative must not hide deliverables in the other proposal.
+{
+  const detail = mockDetail({items:[mockItem({id:"visible-scope",service_description:"Visible reel scope"}),mockItem({id:"hidden-scope",unified_id:"other",service_description:"Hidden story scope"})]});
+  const doc = buildQuotationDocument(detail,{template:"creator-list",proposalOptions:[
+    {itemIds:["visible-scope"],recommended:false},
+    {itemIds:["hidden-scope"],recommended:false,showDeliverables:false},
+  ]});
+  const summary = buildQuotationHtml(doc).match(/<section class="page proposal-summary">[\s\S]*?<\/section>/)![0];
+  assert.ok(summary.includes("Visible reel scope"));
+  assert.ok(!summary.includes("Hidden story scope"));
+  assert.ok(summary.includes('data-deliverables="true"'));
+  assert.ok(summary.includes('data-deliverables="false"'));
+}

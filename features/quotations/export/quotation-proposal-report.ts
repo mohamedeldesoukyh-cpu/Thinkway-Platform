@@ -24,17 +24,18 @@ export function buildQuotationProposalReport(doc: QuotationDocument, render: (do
   const closing = stripOverallTotal(basePages[basePages.length - 1]!);
   const sampleHeader = basePages[1]?.match(/<header class="ph">[\s\S]*?<\/header>/)?.[0] ?? "";
   const summaryPages: string[] = [];
-  const showDeliverables = options.every(option => option.showDeliverables !== false);
+  const showDeliverables = options.some(option => option.showDeliverables !== false);
   const columns = showDeliverables ? 4 : 6;
   for (let start = 0; start < options.length; start += columns) {
     const batch = optionDocuments.slice(start, start + columns);
-    const rosters = batch.map(document => proposalRosterPages(orderedQuotationReportCreators(document),showDeliverables,batch.length));
+    const rosters = batch.map((document, index) => proposalRosterPages(orderedQuotationReportCreators(document),options[start + index]!.showDeliverables !== false,batch.length));
     const pageCount = Math.max(1,...rosters.map(rows => rows.length));
     for (let rosterPage = 0; rosterPage < pageCount; rosterPage++) {
       const summaryHeader = sampleHeader.replace(/<span class="ph__kind">[\s\S]*?<\/span>/, '<span class="ph__kind">Options summary</span>').replace(/<div class="ph__r">[\s\S]*?<\/div>/, '<div class="ph__r"><em>Compare</em></div>');
       const cells = (get: (document: QuotationDocument, index: number) => string) => batch.map((document, index) => `<td>${get(document, index)}</td>`).join("");
       const roster = (index: number) => {
         const entries = rosters[index][rosterPage] ?? [];
+        const showDeliverables = options[start + index]!.showDeliverables !== false;
         return `<table class="proposal-roster" data-deliverables="${showDeliverables}"><thead><tr><th>Creator</th>${showDeliverables ? "<th>Deliverables</th>" : ""}</tr></thead><tbody>${entries.map(entry => {
           const {group, number, scope, continued} = entry;
           const name = reportCreatorName(group.creator, group.handle);
