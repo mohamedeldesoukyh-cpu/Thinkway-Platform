@@ -91,14 +91,18 @@ assert.ok(!buildRedesignedQuotationCreatorList({...many, template:"creator-list"
  }
 }
 
-// Only shortlist Client List by Name uses twelve cards (two rows) per page.
+// Shortlist lists use twelve cards; Creator List keeps the original six-card row layout.
 {
  const groups = Array.from({length:25},(_,i)=>({...group,creator:'Creator '+i,itemIds:['id-'+i]}));
  const output = buildRedesignedQuotationCreatorList({...doc,source:'shortlist',template:'client-list-by-name',creatorGroups:groups} as QuotationDocument);
  const cardPages = output.split('<section class="page">').slice(1).map(page=>(page.match(/<article class="creator-card">/g)||[]).length).filter(Boolean);
  assert.deepEqual(cardPages,[12,12,1]);
  const original = buildRedesignedQuotationCreatorList({...doc,source:'shortlist',template:'creator-list',creatorGroups:groups} as QuotationDocument);
- assert.deepEqual(original.split('<section class="page">').slice(1).map(page=>(page.match(/<article class="creator-card">/g)||[]).length).filter(Boolean),[6,6,6,6,1]);
+ assert.deepEqual(original.split('<section class="page">').slice(1).map(page=>(page.match(/<article class="creator-card">/g)||[]).length).filter(Boolean),[12,12,1]);
+ assert.equal((original.match(/data-card-count="6"/g)||[]).length,4);
+ assert.ok(!original.includes(".portrait{height:190px}"), "Creator List portraits retain their original size");
+ const quotation = buildRedesignedQuotationCreatorList({...doc,source:"quotation",template:"creator-list",creatorGroups:groups} as QuotationDocument);
+ assert.deepEqual(quotation.split('<section class="page">').slice(1).map(page=>(page.match(/<article class="creator-card">/g)||[]).length).filter(Boolean),[6,6,6,6,1]);
 }
 
 // Proposal summaries must use the same readable names as creator cards.
