@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { pickEntityIdBySlugMatch } from "./resolve-entity-route";
+import { pickEntityIdBySlugMatch, resolveEntityIdByRouteKey } from "./resolve-entity-route";
+
+it("quotation and shortlist numbers resolve without querying nonexistent document_number", async () => {
+  for (const [table, key] of [["quotations", "QT-26-62"], ["discovery_shortlists", "SL-26-54"]] as const) {
+    for (const found of [true, false]) {
+      const columns: string[] = [];
+      const db = { from: () => ({ select: () => ({ eq: (column: string) => {
+        columns.push(column);
+        return { maybeSingle: async () => ({ data: found ? { id: "resolved" } : null, error: null }) };
+      } }) }) } as unknown as Parameters<typeof resolveEntityIdByRouteKey>[0];
+      assert.equal(await resolveEntityIdByRouteKey(db, table, key), found ? "resolved" : null);
+      assert.ok(columns.length > 0);
+      assert.ok(columns.every(column => column === "serial_number"));
+    }
+  }
+});
 
 describe("pickEntityIdBySlugMatch", () => {
   const shortlistId = "d5170908-e5f6-4789-a012-3456789abcde";

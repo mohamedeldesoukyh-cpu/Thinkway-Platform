@@ -208,7 +208,8 @@ export async function resolveEntityIdByRouteKey(
   const key = decodeURIComponent(routeKey).trim();
   if (!key) return null;
 
-  const documentNumberColumn = options.documentNumberColumn ?? "document_number";
+  const usesSerialNumber = table === "quotations" || table === "discovery_shortlists";
+  const documentNumberColumn = options.documentNumberColumn ?? (usesSerialNumber ? "serial_number" : "document_number");
   const serialNumberColumn = options.serialNumberColumn ?? "serial_number";
   const nameColumn = options.nameColumn ?? "name";
 
@@ -226,7 +227,7 @@ export async function resolveEntityIdByRouteKey(
 
   if (parsed.kind === "documentNumber") {
     const candidates = documentNumberLookupCandidates(parsed.value);
-    for (const column of [documentNumberColumn, serialNumberColumn]) {
+    for (const column of new Set([documentNumberColumn, serialNumberColumn])) {
       for (const candidate of candidates) {
         const { data, error } = await supabase
           .from(table)

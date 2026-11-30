@@ -80,8 +80,8 @@ jobs:
       - name: BullMQ producer connection
         run: npm run test:bullmq-connection
 
-      - name: Creator enrichment audit isolation
-        run: npx tsx --test lib/creator-enrichment/audit.test.ts
+      - name: Production error regressions
+        run: npx tsx --test lib/creator-enrichment/audit.test.ts lib/commercial-sync/audit.test.ts lib/services/commercial/commercial-audit.test.ts lib/quotations/creator-platform-refs.test.ts lib/routing/resolve-entity-route.test.ts
 
       - name: Publication metrics worker failure isolation
         run: node --import tsx --test lib/performance/metrics-collector/locked-publication-metrics.test.ts lib/performance/metrics-collector/job-failure.test.ts lib/performance/metrics-collector/recover-stuck-metric-collections.test.ts

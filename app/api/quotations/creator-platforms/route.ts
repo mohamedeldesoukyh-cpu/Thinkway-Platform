@@ -1,23 +1,18 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireApiPermission } from "@/lib/auth/api-auth";
 import { QUOTATION_PERMISSIONS } from "@/features/quotations/constants";
 import { resolveUnifiedCreatorsByRefs, resolveCreatorFromRefLookup } from "@/lib/creators/unified-browse";
 import { canonicalPlatformKey } from "@/lib/campaigns/deliverable-taxonomy";
 
-const ref = z.object({
-  unified_id: z.string().uuid().nullish(),
-  influencer_id: z.string().uuid().nullish(),
-  profile_id: z.string().uuid().nullish(),
-});
+import { creatorPlatformRefsSchema } from "@/lib/quotations/creator-platform-refs";
 
 /** Read-only batch: avoids one serialized Server Action and hydration per creator. */
 export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireApiPermission(supabase, QUOTATION_PERMISSIONS.read);
   if ("response" in auth) return auth.response;
-  const parsed = z.array(ref).max(100).safeParse(await request.json().catch(() => null));
+  const parsed = creatorPlatformRefsSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid creator references" }, { status: 400 });
   const refs = parsed.data;
   const lookup = await resolveUnifiedCreatorsByRefs(supabase, {
