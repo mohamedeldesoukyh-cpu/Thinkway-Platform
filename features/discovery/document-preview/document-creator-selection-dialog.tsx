@@ -345,6 +345,7 @@ export function DocumentCreatorSelectionDialog({
           </div>
           {optionsLoading && <p className="cs-note cs-note--bar" role="status">Loading saved proposal options…</p>}
           {invalidOptions && <p className="cs-note cs-note--warn cs-note--bar" role="status">Select at least one creator in every proposal option before continuing.</p>}
+          {money && !rateCardActive && <p className="cs-note cs-note--bar">Unselected creators show all available services. Use Choose options to compare individual prices. Proposal totals include selected services only.</p>}
           <div className="cs-scroll"><div className="cs-rows">
             <div className="cs-colhead" aria-hidden="true"><span/><span/><span>Creator</span><span className="cs-colhead__plats">Platforms &amp; followers</span><span className="cs-num">{!rateCardActive && "Client cost"}</span><span className="cs-num cs-colhead__int">{!rateCardActive && "Internal cost"}</span><span className="cs-num cs-colhead__int">{!rateCardActive && "Gross profit"}</span><span/></div>
             {visibleCreators.map(creator => <SelectionCreatorRow key={creator.creatorKey} creator={creator} selected={selectedIds} platforms={selectedPlatforms} summary={creatorSummaries.get(creator.creatorKey)} summarize={summarizeSelection} hideMoney={Boolean(rateCardActive) || !money} readOnlyOptions={Boolean(rateCardActive)} onToggle={toggleCreator} onToggleItems={toggleItems} />)}
