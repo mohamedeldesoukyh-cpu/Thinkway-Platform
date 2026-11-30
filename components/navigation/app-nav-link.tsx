@@ -5,11 +5,11 @@ type AppNavLinkProps = ComponentProps<typeof Link>;
 
 /**
  * Dashboard navigation link.
- * Prefetch is enabled in production for instant transitions; disabled in
- * development so Turbopack does not compile every sidebar route on hover.
+ * Load destinations on navigation, not simply because a menu is visible.
+ * Full-route prefetch executes expensive reports on the shared database.
  */
 export function AppNavLink({ prefetch, ...props }: AppNavLinkProps) {
   const resolvedPrefetch =
-    prefetch ?? process.env.NODE_ENV === "production";
+    prefetch ?? false;
   return <Link prefetch={resolvedPrefetch} {...props} />;
 }

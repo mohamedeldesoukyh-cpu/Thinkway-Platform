@@ -1,4 +1,5 @@
 import { buildPipelineRevenue, type PipelineIo } from "./pipeline-revenue";
+import { limitReportingRead } from "./report-read-limit";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { AnalyticsQueryFilters } from "@/lib/analytics/types/filters";
@@ -22,7 +23,7 @@ type Payment = { assignment_id: string; status: string; cleared_at: string | nul
 export async function readReportingRows<T>(query: { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> }): Promise<T[]> {
   const rows: T[] = [];
   for (let offset = 0; ; offset += 500) {
-    const result = await query.range(offset, offset + 499);
+    const result = await limitReportingRead(() => query.range(offset, offset + 499));
     if (result.error) throw new Error(result.error.message);
     rows.push(...result.data ?? []);
     if ((result.data?.length ?? 0) < 500) return rows;
