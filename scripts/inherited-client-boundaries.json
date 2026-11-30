@@ -1495,5 +1495,12 @@
     "parents": [
       "features/campaigns/components/assignment-hierarchy/assignment-safe-grid.tsx"
     ]
+  },
+  {
+    "file": "features/discovery/shortlists/components/shortlist-mutation-context.tsx",
+    "parents": [
+      "features/discovery/shortlists/components/shortlist-workspace.tsx",
+      "features/discovery/shortlists/components/shortlist-recommendation-button.tsx"
+    ]
   }
 ]

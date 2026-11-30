@@ -1,4 +1,4 @@
-"use client";
+// Inherits the client boundary from the shortlist workspace and recommendation button.
 import { createContext, useContext } from "react";
 import type { ShortlistMutationPatch } from "../mutation-patch";
 
