@@ -53,7 +53,22 @@ export async function logCreatorMovementsBatch(
   supabase: Supabase,
   inputs: LogMovementInput[]
 ): Promise<void> {
-  await Promise.all(inputs.map((input) => logCreatorMovement(supabase, input)));
+  if (!inputs.length) return;
+  const { error } = await supabase.from("creator_movements").insert(inputs.map(input => ({
+    creator_id: input.influencerId ?? input.discoveredProfileId ?? null,
+    influencer_id: input.influencerId ?? null,
+    discovered_profile_id: input.discoveredProfileId ?? null,
+    unified_id: input.unifiedId ?? null,
+    source_type: input.sourceType,
+    source_id: input.sourceId,
+    destination_type: input.destinationType,
+    destination_id: input.destinationId,
+    action: input.action,
+    performed_by: input.performedBy,
+    notes: input.notes ?? null,
+    metadata: input.metadata ?? {},
+  })));
+  if (error) console.error("[creator-movements] failed to log movements", error.message);
 }
 
 /**

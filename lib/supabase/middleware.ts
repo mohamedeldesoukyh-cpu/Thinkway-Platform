@@ -24,6 +24,7 @@ import { classifyApiPath } from "@/lib/security/workspace-classify";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 import type { Database } from "@/types/database";
 import { loadModuleAccess, isAccountingPath, moduleHome } from "@/lib/auth/module-access";
+import { isTransientAuthError } from "@/lib/auth/transient-auth-error";
 
 function copyResponseCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach((cookie) => {
@@ -113,7 +114,17 @@ export async function updateSession(request: NextRequest) {
   // Do not add logic between createServerClient and getUser().
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+
+  // Fail closed without treating a temporary backend outage as a logout.
+  // Do not propagate cookie deletions from a failed authentication request.
+  if (!user && !publicPath && !serverAction && isTransientAuthError(authError)) {
+    return new NextResponse("Authentication is temporarily unavailable. Please refresh this page shortly. Your session has not been signed out.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" },
+    });
+  }
 
   // Refresh cookies only — never redirect Server Action POSTs.
   if (serverAction) {

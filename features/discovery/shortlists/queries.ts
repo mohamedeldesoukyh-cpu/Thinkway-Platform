@@ -366,8 +366,8 @@ async function loadShortlistCreators(
     unified_id: item.unified_id ?? null,
   }));
 
-  const liveStatuses = await loadShortlistLiveStatuses(supabase, items);
-  const [lookup, quotationRefsByItem] = await Promise.all([
+  const [liveStatuses, lookup, quotationRefsByItem] = await Promise.all([
+    loadShortlistLiveStatuses(supabase, items),
     resolveUnifiedCreatorsByRefs(supabase, {
       unifiedIds: items.map((item) => item.unified_id),
       influencerIds: items.map((item) => item.influencer_id),
@@ -568,13 +568,6 @@ export async function getShortlistDetail(
     loadLinkedQuotations(supabase, shortlistId),
   ]);
 
-  const names = await nameMap(
-    supabase,
-    "profiles",
-    [row.owner_id, row.approved_by],
-    "full_name"
-  );
-
   let resolvedClientId = row.client_id;
   if (!resolvedClientId && row.brand_id) {
     const { data: brandRow } = await supabase
@@ -585,13 +578,12 @@ export async function getShortlistDetail(
     resolvedClientId = (brandRow as { client_id: string | null } | null)?.client_id ?? null;
   }
 
-  const clientNames = await nameMap(
-    supabase,
-    "clients",
-    [resolvedClientId, row.client_id].filter(Boolean) as string[],
-    "name"
-  );
-  const brandNames = await nameMap(supabase, "brands", [row.brand_id], "name");
+  const [names, clientNames, brandNames, displayFlags] = await Promise.all([
+    nameMap(supabase, "profiles", [row.owner_id, row.approved_by], "full_name"),
+    nameMap(supabase, "clients", [resolvedClientId, row.client_id].filter(Boolean) as string[], "name"),
+    nameMap(supabase, "brands", [row.brand_id], "name"),
+    loadClientWorkspaceDisplayFlags(supabase, { shortlistId }),
+  ]);
 
   const templatePhotos = readQuotationTemplatePhotos(row.metadata);
   const isOwner = auth.userId === row.owner_id;
@@ -634,7 +626,7 @@ export async function getShortlistDetail(
     linkedQuotations,
     canManage: isOwner || isAdmin || isPrivilegedRole,
     canApprove: isAdmin || isPrivilegedRole,
-    ...await loadClientWorkspaceDisplayFlags(supabase, { shortlistId }),
+    ...displayFlags,
     creatorListCost: readCreatorListCost(row.metadata),
   };
 }
