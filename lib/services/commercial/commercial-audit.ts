@@ -36,11 +36,12 @@ export async function writeCommercialSyncAudit(
     new_value: entry.newData,
     field_changes: entry.fieldChanges ?? null,
     ...entry.metadata,
+    event: entry.event,
   };
 
   if (entry.quotationId) {
     await insertAuditLog(supabase, {
-      action: entry.event,
+      action: "update",
       entity_type: "quotation",
       entity_id: entry.quotationId,
       actor_id: entry.actorId,
@@ -52,7 +53,7 @@ export async function writeCommercialSyncAudit(
 
   if (entry.campaignHeaderId) {
     await insertAuditLog(supabase, {
-      action: entry.event,
+      action: "update",
       entity_type: "campaign_header",
       entity_id: entry.campaignHeaderId,
       actor_id: entry.actorId,
