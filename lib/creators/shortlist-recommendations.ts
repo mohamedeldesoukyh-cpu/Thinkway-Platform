@@ -10,3 +10,12 @@ export function recommendationRank(metadata: unknown, itemId: string): number | 
 export function compareRecommendations(a: { recommendationRank?: number }, b: { recommendationRank?: number }) {
   return (a.recommendationRank ?? Number.MAX_SAFE_INTEGER) - (b.recommendationRank ?? Number.MAX_SAFE_INTEGER);
 }
+
+/** Reordering must preserve membership and reject a stale dialog snapshot. */
+export function validateRecommendationOrder(current: string[], order: unknown, expected: unknown): order is string[] {
+  return Array.isArray(order) && Array.isArray(expected)
+    && order.length === current.length && expected.length === current.length
+    && expected.every((id, index) => id === current[index])
+    && new Set(order).size === order.length
+    && order.every(id => typeof id === "string" && current.includes(id));
+}
