@@ -54,8 +54,20 @@ test("internal quotation lifecycle events are not rewritten as client approval",
     event: "quotation.version_created",
     summary: "Generated quotation version QT-2026-0018-V2.",
   });
-  assert.equal(payload.action, "quotation.version_created");
+  assert.equal(payload.action, AUDIT_ACTIONS.UPDATE);
   assert.equal(payload.metadata?.event, "quotation.version_created");
   assert.equal(payload.metadata?.approval_source, undefined);
   assert.equal(payload.metadata?.actor_kind, undefined);
+});
+
+test("creator removal and deliverable edits retain their event and changes in valid audit rows", () => {
+  for (const event of ["quotation.creator_removed", "quotation.deliverables_updated"] as const) {
+    const payload = buildQuotationLifecycleAuditInsert({ quotationId: "q", actorId: "actor",
+      event, summary: "Changed quotation", oldData: { before: 1 }, newData: { after: 2 } });
+    assert.equal(isAuditAction(payload.action), true);
+    assert.equal(payload.metadata?.event, event);
+    assert.equal(payload.actor_id, "actor");
+    assert.deepEqual(payload.old_data, { before: 1 });
+    assert.deepEqual(payload.new_data, { after: 2 });
+  }
 });

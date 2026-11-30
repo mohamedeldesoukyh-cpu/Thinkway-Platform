@@ -29,7 +29,9 @@ export function buildQuotationLifecycleAuditInsert(
       : new Date().toISOString();
 
   return {
-    action: isClientApproved ? AUDIT_ACTIONS.APPROVE : input.event,
+    // audit_action is a coarse database enum. Preserve the precise lifecycle
+    // event in metadata rather than sending it as an unsupported enum value.
+    action: isClientApproved ? AUDIT_ACTIONS.APPROVE : AUDIT_ACTIONS.UPDATE,
     entity_type: "quotation",
     entity_id: input.quotationId,
     actor_id: input.actorId ?? null,
