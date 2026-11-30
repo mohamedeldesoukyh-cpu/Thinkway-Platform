@@ -29,7 +29,9 @@ export const SelectionCreatorRow = memo(function SelectionCreatorRow({creator, s
   const partial = included && !checked;
   const options = creator.lineOptions ?? [];
   const expandable = options.length > 1 || Boolean(options[0]?.packageLabel);
-  const metric = (label: string) => included ? selectionMetric(summary, label) : "—";
+  // The parent supplies available-service prices until this creator is selected.
+  // Selection controls proposal totals, not whether prices can be compared.
+  const metric = (label: string) => selectionMetric(summary, label);
   const initials = (creator.name || creator.handle).trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase();
   const shownPlatforms = (creator.platforms ?? []).filter(platform => platforms.has(canonicalPlatformKey(platform)));
   return <div className={`cs-row${included ? " is-sel" : ""}${expanded ? " is-open" : ""}`}>
