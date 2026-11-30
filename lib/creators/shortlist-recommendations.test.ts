@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
-import { readRecommendationIds, recommendationRank, compareRecommendations } from "./shortlist-recommendations";
+import { readRecommendationIds, recommendationRank, compareRecommendations, validateRecommendationOrder } from "./shortlist-recommendations";
 assert.deepEqual(readRecommendationIds({recommendedCreatorIds:["b","a","b",null]}),["b","a"]);
 assert.equal(recommendationRank({recommendedCreatorIds:["b","a"]},"a"),2);
 assert.equal(recommendationRank({},"a"),undefined);
 assert.ok(compareRecommendations({recommendationRank:1},{recommendationRank:2})<0);
 assert.ok(compareRecommendations({recommendationRank:2},{})<0);
 console.log("shortlist recommendation metadata tests passed");
+assert.equal(validateRecommendationOrder(["a", "b"], ["b", "a"], ["a", "b"]), true);
+assert.equal(validateRecommendationOrder(["a", "b"], ["b", "b"], ["a", "b"]), false);
+assert.equal(validateRecommendationOrder(["a", "b"], ["b", "c"], ["a", "b"]), false);
+assert.equal(validateRecommendationOrder(["a", "b"], ["b"], ["a", "b"]), false);
+assert.equal(validateRecommendationOrder(["b", "a"], ["b", "a"], ["a", "b"]), false);
+assert.equal(validateRecommendationOrder(["a", "b", "c"], ["b", "a"], ["a", "b"]), false);
+assert.equal(validateRecommendationOrder([], [], []), true);
+assert.equal(validateRecommendationOrder(["a"], null, ["a"]), false);

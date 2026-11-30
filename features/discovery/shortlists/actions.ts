@@ -1,6 +1,6 @@
 "use server";
 
-import { readRecommendationIds } from "@/lib/creators/shortlist-recommendations";
+import { readRecommendationIds, validateRecommendationOrder } from "@/lib/creators/shortlist-recommendations";
 import { revalidatePath } from "next/cache";
 
 import { getAuthContext, requirePermission } from "@/lib/auth/permissions-server";
@@ -1834,10 +1834,10 @@ export async function removeAssignmentPermanently(
 }
 
 /** Presentation order only; preserve commercial values and approval state. */
-export async function setShortlistCreatorOrder(id: string, order: string[]): Promise<ActionResult> {
+export async function setShortlistCreatorOrder(id: string, order: string[] | null, favorites?: { order: string[]; expected: string[] }): Promise<ActionResult> {
   const actor = await getActor();
   if (!actor.ok) return actor;
-  if (!Array.isArray(order) || order.length > 10000 || order.some(value => typeof value !== "string") || new Set(order).size !== order.length) return { ok: false, message: "Invalid creator order." };
+  if (order !== null && (!Array.isArray(order) || order.length > 10000 || order.some(value => typeof value !== "string") || new Set(order).size !== order.length)) return { ok: false, message: "Invalid creator order." };
   const row = await loadShortlistRow(actor.supabase, id);
   if (!row) return { ok: false, message: "Shortlist not found." };
   const access = await assertCanManageShortlist(actor.supabase, row, actor.userId);
@@ -1846,10 +1846,17 @@ export async function setShortlistCreatorOrder(id: string, order: string[]): Pro
   const { data: items, error: itemsError } = await actor.supabase.from("discovery_shortlist_items").select("id").eq("shortlist_id", id);
   if (itemsError) return { ok: false, message: itemsError.message };
   const ids = new Set((items ?? []).map(item => item.id));
-  if (order.length && (order.length !== ids.size || order.some(item => !ids.has(item)))) return { ok: false, message: "The creator list changed. Refresh and try again." };
+  if (order?.length && (order.length !== ids.size || order.some(item => !ids.has(item)))) return { ok: false, message: "The creator list changed. Refresh and try again." };
   const metadata = { ...row.metadata };
-  if (order.length) metadata.creatorListOrder = order;
-  else delete metadata.creatorListOrder;
+  if (order !== null) {
+    if (order.length) metadata.creatorListOrder = order;
+    else delete metadata.creatorListOrder;
+  }
+  if (favorites !== undefined) {
+    const current = readRecommendationIds(row.metadata).filter(item => ids.has(item));
+    if (!favorites || !validateRecommendationOrder(current, favorites.order, favorites.expected)) return { ok: false, message: "Favorites changed. Close this dialog and try again." };
+    metadata.recommendedCreatorIds = favorites.order;
+  }
   const { data, error } = await actor.supabase.from("discovery_shortlists")
     .update({ metadata: metadata as Database["public"]["Tables"]["discovery_shortlists"]["Update"]["metadata"] })
     .eq("id", id).eq("updated_at", row.updated_at).eq("status", row.status).eq("is_archived", false).select("id").maybeSingle();
