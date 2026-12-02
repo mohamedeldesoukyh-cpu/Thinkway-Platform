@@ -20,7 +20,7 @@ export function resolveShortlistTemplate(
   if (raw === "summary") return "lump-sum";
   if (raw === "creator-list") return "creator-list";
   // Additions is a priced quotation variant, not a shortlist report.
-  if (raw === "creator-list-additions") return "detailed";
+  if (raw === "creator-list-additions" || raw === "creator-list-cost") return "detailed";
   return resolveQuotationTemplate(raw);
 }
 
@@ -47,7 +47,7 @@ export function isLumpSumPricingTemplate(
 }
 
 export const SHORTLIST_TEMPLATE_OPTIONS: Array<{ id: ShortlistTemplateVariant; label: string; hint: string }> = [
-  ...QUOTATION_TEMPLATE_OPTIONS.filter(option => option.id !== "creator-list-additions").map(option => option.id === "creator-list" ? { ...option, hint: "Creator cards · profiles and performance" } : option),
+  ...QUOTATION_TEMPLATE_OPTIONS.filter(option => option.id !== "creator-list-additions" && option.id !== "creator-list-cost").map(option => option.id === "creator-list" ? { ...option, hint: "Creator cards · profiles and performance" } : option),
 ];
 
 /** Append `template` query param when not the default detailed variant. */

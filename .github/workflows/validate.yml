@@ -116,6 +116,9 @@ jobs:
           npx tsx --test lib/security/server-action-origins.test.ts
           npx tsx --test lib/security/request-guard.test.ts
 
+      - name: Internal creator cost report
+        run: npx tsx --test features/quotations/export/quotation-creator-list-cost.test.ts
+
       - name: Typecheck
         run: npx tsc --noEmit -p tsconfig.json
 
