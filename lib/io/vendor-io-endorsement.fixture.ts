@@ -1,0 +1,70 @@
+import type { VendorIoDocumentData } from "./vendor-io-document-types";
+import type { ClientIoTerm } from "./client-io-terms";
+export function fixtureData(terms: ClientIoTerm[]): VendorIoDocumentData {
+  return {
+    vendorIoId: "00000000-0000-4000-8000-000000000001",
+    documentNumber: "VIO-2026-PARITY",
+    revisionNumber: 0,
+    issuedAt: "2026-07-27T12:00:00.000Z",
+    issuedCountry: "Egypt",
+    currencyCode: "EGP",
+    status: "draft",
+    amount: 1000,
+    usageRights: "30 days from first publication",
+    terms,
+    influencer: {
+      id: "00000000-0000-4000-8000-000000000002",
+      displayName: "Parity Vendor",
+      legalName: "Parity Vendor LLC",
+      email: "parity@example.com",
+      phone: null,
+      nationality: null,
+      address: null,
+      nationalId: null,
+      categories: [],
+      countryCode: "EG",
+      languages: [],
+      paymentDetails: { payment_schedule: "50% advance, 50% on completion" },
+    },
+    campaign: {
+      id: "00000000-0000-4000-8000-000000000003",
+      documentNumber: "TW-2026-0001",
+      name: "Parity Campaign",
+      startDate: "2026-07-01",
+      endDate: "2026-07-31",
+      clientName: "Parity Client",
+      brandName: "Parity Brand",
+      channels: "Instagram",
+      usagePeriod: "30 days from first publication",
+    },
+    influencerMetrics: {
+      handle: "@parity",
+      platforms: "Instagram",
+      followerCount: "10K",
+      niche: "—",
+      audience: "—",
+      engagementRate: "—",
+    },
+    deliverables: [
+      {
+        platform: "instagram",
+        deliverableType: "Reel",
+        quantity: 1,
+        handle: "@parity",
+        scheduledDates: "Jul 2026",
+        unitCost: 1000,
+        totalCost: 1000,
+      },
+    ],
+    pricing: {
+      contentCreationFee: 1000,
+      usageRightsFee: 0,
+      vatAmount: 0,
+      vatPercent: 0,
+      totalDue: 1000,
+    },
+    assignmentLineNames: ["Line A"],
+    assignmentDocumentNumbers: ["TW-2026-0001-A"],
+  };
+}
+
