@@ -183,3 +183,12 @@ test('internal cost report includes client branding on cover and service pages',
   assert.match(html, /Client partner/);
   assert.match(html, /\.cov \.cov__client h1\{font-size:52px/);
 });
+
+test('prepared branding stays visible to the right of the campaign heading', () => {
+ const doc = buildQuotationDocument(mockDetail(), {audience:'internal',template:'creator-list-cost'});
+ doc.clientLogo = 'data:image/png;base64,dGVzdA==';
+ const html = buildQuotationHtml(doc);
+ assert.match(html,/\.ph__c>\.report-client-logo\{grid-column:2;grid-row:1 \/ span 2\}/);
+ assert.match(html,/\.ph \.report-client-logo\{width:120px;max-width:150px;height:48px;filter:none\}/);
+ assert.match(html,/height:420px;filter:drop-shadow/);
+});
