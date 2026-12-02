@@ -60,7 +60,10 @@ jobs:
         run: npx tsx --test features/reports/v2/catalogue.test.ts
 
       - name: Quotation version navigation
-        run: npx tsx --test lib/quotations/quotation-versions.test.ts lib/navigation/media-records.test.ts
+        run: npx tsx --test lib/quotations/quotation-versions.test.ts lib/navigation/media-records.test.ts lib/quotations/approved-save-version.test.ts
+
+      - name: Approved quotation preservation
+        run: node --conditions=react-server --import tsx --test lib/services/quotations/approved-quotation-immutability.test.ts
 
       - name: FX reporting regression
         run: npm run test:fx

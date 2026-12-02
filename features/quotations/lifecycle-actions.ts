@@ -236,8 +236,9 @@ export async function moveQuotationToShortlist(
 
 export async function generateQuotationVersion(input: {
   quotationId: string;
+  forPendingEdits?: boolean;
   revisionNotes?: string | null;
-}): Promise<ActionResult<{ newQuotationId: string; versionNumber: number; serialNumber: string }>> {
+}): Promise<ActionResult<{ newQuotationId: string; versionNumber: number; serialNumber: string; itemIdMap: Record<string, string> }>> {
   const actor = await getActor();
   if (!actor.ok) return actor;
   const result = await generateQuotationVersionService(actor.supabase, actor.userId, input);
@@ -245,7 +246,7 @@ export async function generateQuotationVersion(input: {
     revalidateQuotation(input.quotationId);
     revalidateQuotation(result.data.newQuotationId, result.data.shortlistId);
     const previousReview = await loadLatestInternalReviewForQuotation(actor.supabase, input.quotationId);
-    if (previousReview) {
+    if (previousReview && !input.forPendingEdits) {
       try {
         const { createClientReviewFromQuotation } = await import(
           "@/features/client-workspace/create-from-quotation"
@@ -264,6 +265,7 @@ export async function generateQuotationVersion(input: {
   return {
     ok: true,
     data: {
+      itemIdMap: result.data.itemIdMap,
       newQuotationId: result.data.newQuotationId,
       versionNumber: result.data.versionNumber,
       serialNumber: result.data.serialNumber,

@@ -25,6 +25,30 @@ import {
 } from "@/lib/services/quotations/quotation-commercial-service";
 import { updateQuotationClientBrand } from "@/lib/services/quotations/quotation-lifecycle-service";
 import { rejectIfApprovedQuotation } from "@/lib/services/quotations/approved-quotation-guard";
+import { copyQuotationItems } from "./repositories/quotation-repository";
+
+test("copied services have explicit IDs so pending edits cannot target approved rows", async () => {
+  const source = [
+    { id: "old-a", quotation_id: "approved", sort_order: 1, cost: 100, source_shortlist_item_id: "sl-a" },
+    { id: "old-b", quotation_id: "approved", sort_order: 1, cost: 200, source_shortlist_item_id: "sl-b" },
+  ];
+  const before = structuredClone(source);
+  let inserted: Array<Record<string, unknown>> = [];
+  const client = { from() { return {
+    select() { return { eq: () => ({ order: async () => ({ data: source, error: null }) }) }; },
+    insert(rows: typeof inserted) { inserted = rows; return { select: async () => ({ data: [], error: null }) }; },
+  }; } };
+  const mapping = await copyQuotationItems(client as never, "approved", "draft");
+  assert.deepEqual(source, before);
+  assert.equal(inserted.length, 2);
+  assert.notEqual(mapping["old-a"], mapping["old-b"]);
+  for (const [index, row] of inserted.entries()) {
+    assert.equal(row.id, mapping[source[index].id]);
+    assert.equal(row.quotation_id, "draft");
+    assert.equal(row.source_shortlist_item_id, null);
+    assert.equal(row.cost, source[index].cost);
+  }
+});
 
 type Write = { table: string; op: string };
 

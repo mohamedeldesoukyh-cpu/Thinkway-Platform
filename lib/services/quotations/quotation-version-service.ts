@@ -38,6 +38,7 @@ export async function generateQuotationVersion(
     versionNumber: number;
     serialNumber: string;
     shortlistId: string | null;
+    itemIdMap: Record<string, string>;
   }>
 > {
   const row = await loadQuotationRow(supabase, input.quotationId);
@@ -77,7 +78,19 @@ export async function generateQuotationVersion(
   }
 
   const newId = (created as { id: string }).id;
-  await copyQuotationItems(supabase, input.quotationId, newId);
+  let itemIdMap: Record<string, string>;
+  try {
+    itemIdMap = await copyQuotationItems(supabase, input.quotationId, newId);
+  } catch (copyError) {
+    // Only remove the draft just allocated by this request, never its source.
+    const cleanup = await supabase.from("quotations").delete().eq("id", newId).eq("status", "draft");
+    return {
+      ok: false,
+      message: cleanup.error
+        ? `Draft ${versionSerial} was created but its services could not be copied. Please open that draft before retrying.`
+        : copyError instanceof Error ? copyError.message : "Could not copy quotation services. Please retry.",
+    };
+  }
 
   const { data: itemRows } = await supabase
     .from("quotation_items")
@@ -130,6 +143,7 @@ export async function generateQuotationVersion(
   return {
     ok: true,
     data: {
+      itemIdMap,
       newQuotationId: newId,
       versionNumber: nextVersion,
       serialNumber: versionSerial,
