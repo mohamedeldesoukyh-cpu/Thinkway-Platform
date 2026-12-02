@@ -197,7 +197,7 @@ export function QuotationDocumentOutputToolbar({
         activeTemplateId={exportTemplate}
         onTemplateChange={(id) => onExportTemplateChange(id as QuotationTemplateVariant)}
         onOpenPreview={() => openSelection({ type: "preview", template: exportTemplate })}
-        formats={QUOTATION_EXPORT_FORMATS.filter(f => !isQuotationListTemplate(exportTemplate) || f.id !== "excel")}
+        formats={QUOTATION_EXPORT_FORMATS.filter(f => exportTemplate === "creator-list-cost" || !isQuotationListTemplate(exportTemplate) || f.id !== "excel")}
         onExport={(formatId) =>
           openSelection({ type: "export", format: formatId, template: exportTemplate })
         }
