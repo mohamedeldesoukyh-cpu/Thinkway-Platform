@@ -275,7 +275,8 @@
 .tq-redesign .q-head .q-ref{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.26);
  color:#fff}
 .tq-redesign .q-head .q-p{background:rgba(255,255,255,.16);color:#fff}
-.tq-redesign .q-head .q-p--wrn{background:rgba(255,214,140,.22);color:#FFE2AE}
+.tq-redesign .q-crumb .q-p{padding:3px 9px}
+.tq-redesign .q-head .q-p--wrn,.tq-redesign .q-head .q-crumb .q-p--wrn{background:rgba(255,214,140,.22);color:#FFE2AE}
 .tq-redesign .q-head .q-p--ok{background:rgba(143,240,203,.2);color:#8FF0CB}
 .tq-redesign .q-head .q-p--blue{background:rgba(255,255,255,.18);color:#fff}
 
