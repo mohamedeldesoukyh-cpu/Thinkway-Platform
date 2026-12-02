@@ -8,6 +8,8 @@ import { THINKWAY_AGENCY_DEFAULTS } from "@/lib/io/thinkway-agency-defaults";
 import type { VendorIoDocumentData } from "@/lib/io/vendor-io-document-types";
 import { formatMoneyDetail } from "@/lib/finance/currency-format";
 import { applyThinkwayLogoToDocumentHtml } from "@/lib/reports/document/thinkway-report-logo";
+import { ARABIC_REPORT_FONT_CSS } from "@/lib/reports/document/arabic-report-font";
+import endorsementAssets from "@/lib/io/client-io-endorsement-assets.json";
 
 const TEMPLATE_PATH = join(process.cwd(), "lib/io/templates/Thinkway_IO_Global.html");
 
@@ -243,6 +245,10 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
         <div class="slabel">Thinkway</div>
         <div class="srow"><span class="sk">Authorized</span><span class="sv">${escapeHtml(agency.authorizedSignatory)}</span></div>
         <div class="srow"><span class="sk">Title</span><span class="sv">${escapeHtml(agency.authorizedTitle)}</span></div>
+        ${["draft", "generated"].includes(data.status) ? `<div data-vendor-io-endorsement="1" aria-label="Thinkway signature and company stamp" style="display:flex;align-items:center;justify-content:space-between;gap:4mm;margin-top:10px;break-inside:avoid">
+          <img alt="Thinkway authorized signature" src="${endorsementAssets.signature}" style="display:block;width:40mm;height:30mm;object-fit:contain;max-width:55%"/>
+          <img alt="Thinkway company stamp" src="${endorsementAssets.stamp}" style="display:block;width:30mm;height:30mm;object-fit:contain;max-width:40%"/>
+        </div>` : ""}
       </div>
       <div class="sig-box party">
         <div class="slabel">Influencer / Agency</div>
@@ -254,7 +260,9 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 
   const terms = `<section class="qsec section terms-section"><div class="qh"><span class="qnum">8</span><h3 class="section-title">Terms &amp; Conditions</h3></div><ul class="terms-list">${renderTermsListHtml(data.terms)}</ul></section>`;
 
-  const foot = `<div class="qfoot">Thinkway (ثينكواي) · CR ${escapeHtml(agency.commercialRegister)} · VAT ${escapeHtml(agency.vatNumber)} · Tax Reg. ${escapeHtml(agency.taxRegistration)} · ${escapeHtml(agency.registeredAddress)} · ${escapeHtml(agency.email)}<br>CONFIDENTIAL &amp; PROPRIETARY — THINKWAY 2026 · ${docNum}</div>`;
+  const foot = `<div class="qfoot">Thinkway (<span lang="ar" dir="rtl" class="agency-arabic">ثنكواى</span>) · CR ${escapeHtml(agency.commercialRegister)} · VAT ${escapeHtml(agency.vatNumber)} · Tax Reg. ${escapeHtml(agency.taxRegistration)} · ${escapeHtml(agency.registeredAddress)}<br>${escapeHtml(agency.email)} · CONFIDENTIAL &amp; PROPRIETARY — THINKWAY 2026 · ${docNum}</div>`;
+
+  const printFooter = JSON.stringify(`Thinkway (ثنكواى) · CR ${agency.commercialRegister} · VAT ${agency.vatNumber} · Tax Reg. ${agency.taxRegistration} · ${agency.registeredAddress}\n${agency.email} · CONFIDENTIAL & PROPRIETARY — THINKWAY 2026 · ${data.documentNumber}`).replace(/\\n/g, "\\a ");
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -267,18 +275,50 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 ${IO_CLASSIC_DOCUMENT_STYLES}
+${ARABIC_REPORT_FONT_CSS}
+.vendor-io-document .agency-arabic { font-family: "Report Arabic"; letter-spacing: normal; }
+.vendor-io-document [data-vendor-io-endorsement] img { mix-blend-mode: multiply; }
 /* Use the A4 printable width in both preview and export, avoiding PDF reflow. */
-@page { size: A4; margin: 0; }
+@page { size: A4; margin: 5mm 0 15mm; @bottom-center { content: ${printFooter}; font-family: Inter, "Report Arabic", sans-serif; font-size: 9px; line-height: 1.5; color: #7c88a4; white-space: pre; text-align: center; } }
+@page :first { margin-top: 0; }
 .vendor-io-document .paper { width: 210mm; }
-.vendor-io-document .hero { padding: 28px 32px; }
-.vendor-io-document .qsec,.vendor-io-document .section { padding: 20px 32px; }
-.vendor-io-document .qfoot { padding: 20px 32px; }
+.vendor-io-document .hero { padding: 18px 32px; }
+.vendor-io-document .qsec,.vendor-io-document .section { padding: 12px 32px; }
+.vendor-io-document .qfoot { padding: 12px 32px; font-size: 9px; line-height: 1.5; letter-spacing: normal; }
+.vendor-io-document .htype { margin-top: 14px; }
+.vendor-io-document .htype h1 { font-size: 26px; }
+.vendor-io-document .hpills { margin-top: 10px; }
+.vendor-io-document .qh { margin-bottom: 9px; }
+.vendor-io-document .qcard { padding: 10px 13px; }
+.vendor-io-document .qf { padding: 3px 0; }
+.vendor-io-document .qcard .ct { margin-bottom: 5px; }
+.vendor-io-document .qtable { table-layout: fixed; }
+.vendor-io-document .qtable th,.vendor-io-document .qtable td { padding: 8px; overflow-wrap: anywhere; }
+.vendor-io-document .qtable th:nth-child(1) { width: 16%; }
+.vendor-io-document .qtable th:nth-child(2) { width: 32%; }
+.vendor-io-document .qtable th:nth-child(3) { width: 8%; }
+.vendor-io-document .qtable th:nth-child(4) { width: 24%; }
+.vendor-io-document .qtable th:nth-child(5) { width: 20%; }
+.vendor-io-document .qtotals { margin-top: 8px; }
+.vendor-io-document .qtrow { padding: 5px 0; }
+.vendor-io-document .qgrand { padding: 12px 16px; margin-top: 8px; }
+.vendor-io-document .sig-box { padding: 12px; }
+.vendor-io-document .sig-box .srow { padding: 3px 0; }
+.vendor-io-document .terms-list li { padding: 7px 0; line-height: 1.5; overflow-wrap: anywhere; }
 .vendor-io-document .qgrid2 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
 .vendor-io-document .terms-list li > span:last-child { white-space: pre-line; }
 .vendor-io-document .qgrand { gap: 12px; }
 .vendor-io-document .qgrand .gv { white-space: nowrap; font-size: 24px; }
-@media print { .vendor-io-document .paper { width: 100%; } }
-@media print { .vendor-io-document .qsec:has(> .qgrid2) { break-inside: avoid; page-break-inside: avoid; } }
+@media print {
+  .vendor-io-document .paper { width: 100%; }
+  .vendor-io-document .qfoot { display: none; }
+}
+@media print {
+  /* Let growing sections flow; only keep individual cards, table rows and signatures together. */
+  .vendor-io-document .qsec { break-inside: auto; page-break-inside: auto; }
+  .vendor-io-document .qsec:has(> .fee-block),.vendor-io-document .sig-grid { break-inside: avoid; page-break-inside: avoid; }
+  .vendor-io-document .qtable thead { break-after: avoid; }
+}
 </style>
 </head>
 <body class="vendor-io-document">
