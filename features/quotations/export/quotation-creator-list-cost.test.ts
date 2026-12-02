@@ -138,3 +138,27 @@ test('zero costs and original currencies remain explicit',()=>{
  const doc=buildQuotationDocument(mockDetail({items:[mockItem({cost:0,cost_egp:0,cost_currency:'USD'})]}),{template:'creator-list-cost',audience:'internal'});
  assert.match(creatorCostCards(doc)[0].services[0].cost,/0.*USD/);
 });
+import { Workbook } from 'exceljs';
+import { buildCreatorListCostExcel } from './quotation-creator-list-cost-excel';
+
+test('deliverable platform icons link only to the matching creator profiles',()=>{
+ const doc=buildQuotationDocument(mockDetail(),{template:'creator-list-cost',audience:'internal'});
+ doc.creatorGroups[0].rows[0].quotedPlatforms=['instagram'];
+ doc.creatorGroups[0].rows[0].allPlatforms=false;
+ doc.creatorGroups[0].platformMetrics=['instagram','tiktok'].map(platform=>({platform,followers:'100',engagement:'1%',views:'10',avatarUrl:null,profileUrl:`https://www.${platform}.com/test-creator/`}));
+ const html=buildQuotationHtml(doc);
+ assert.match(html,/href="https:\/\/www.instagram.com\/test-creator\/"/);
+ assert.match(html,/class="cost-platforms"/);assert.ok(!html.includes('https://www.tiktok.com/test-creator/'));
+});
+
+test('Excel retains numeric costs, currency totals, wrapping, filters and frozen headers',async()=>{
+ const detail=mockDetail({items:[mockItem({id:'egp',cost:1200,cost_egp:1200,cost_currency:'EGP',service_description:'One reel\nTwo stories'}),mockItem({id:'usd',cost:75.25,cost_egp:4000,cost_currency:'USD'}),mockItem({id:'zero',cost:0,cost_egp:0,cost_currency:'EGP'})]});
+ const doc=buildQuotationDocument(detail,{template:'creator-list-cost',audience:'internal'});
+ const book=new Workbook();await book.xlsx.load(await buildCreatorListCostExcel(doc,detail) as never);
+ const sheet=book.worksheets[0];let header=0;sheet.eachRow(row=>{if(row.getCell(3).value==='Deliverables')header=row.number;});
+ assert.ok(header>0);assert.equal(sheet.getCell(header+1,5).value,1200);assert.equal(sheet.getCell(header+2,5).value,75.25);assert.equal(sheet.getCell(header+3,5).value,0);
+ assert.equal(sheet.getCell(header+1,3).alignment.wrapText,true);assert.ok(sheet.getRow(header+1).height!>=68);assert.ok(sheet.autoFilter);assert.equal(sheet.views[0].state,'frozen');assert.equal(sheet.pageSetup.fitToWidth,1);
+ assert.deepEqual([sheet.getCell('E7').result,sheet.getCell('E8').result],[1200,75.25]);
+ assert.match(sheet.getCell('E7').formula,/^SUMIFS/);
+ assert.ok(!JSON.stringify(sheet.model).includes('Client price'));
+});

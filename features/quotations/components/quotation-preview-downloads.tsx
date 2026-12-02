@@ -59,6 +59,6 @@ export function QuotationPreviewDownloads({
   const excludedPages = useRemovedReportPages();
   const exportOptions = { itemIds, platforms, exportRevision, proposalOptions, excludedPages };
 
-  const formats = [{format:"html",label:"HTML"},{format:"word",label:"Word"},{format:"pdf",label:"PDF"},...(!isQuotationListTemplate(template) ? [{format:"excel",label:"Excel"}] : []),{format:"pptx",label:"PowerPoint (PPTX)"}];
+  const formats = [{format:"html",label:"HTML"},{format:"word",label:"Word"},{format:"pdf",label:"PDF"},...((template === "creator-list-cost" || !isQuotationListTemplate(template)) ? [{format:"excel",label:"Excel"}] : []),{format:"pptx",label:"PowerPoint (PPTX)"}];
   return <PreviewDownloadMenu formats={formats.map(entry => ({...entry,href:buildExportHref(quotationId,entry.format,template,exportOptions)}))} />;
 }
