@@ -7,7 +7,7 @@ import type { DocumentOutputTemplateOption } from "./document-output-toolbar";
 import "./preview-layout-menu.css";
 
 export type LayoutId =
-  | 'creator-list' | 'creator-list-package' | 'creator-list-additions'
+  | 'creator-list-cost' | 'creator-list' | 'creator-list-package' | 'creator-list-additions'
   | 'client-list-by-name'
   | 'pitch' | 'pitch-lump-sum'
   | 'detailed' | 'lump-sum'
@@ -40,6 +40,9 @@ export const LAYOUT_FAMILIES: Family[] = [
         desc: 'Profiles and performance, no prices', thumb: 'profiles',
         noPrices: true },
     ] },
+  { label: 'Internal cost', note: 'Internal use only', options: [
+    { id: 'creator-list-cost', name: 'Creator list cost', desc: 'Photo, deliverables and agreed internal cost', thumb: 'cards' },
+  ] },
   { label: 'Pitch', note: 'Presentation deck',
     options: [
       { id: 'pitch', name: 'Pitch presentation',

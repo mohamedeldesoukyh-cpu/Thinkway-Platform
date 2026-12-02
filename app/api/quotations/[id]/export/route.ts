@@ -107,6 +107,7 @@ export async function GET(request: Request, context: RouteContext) {
         : undefined;
     const { rate: displayFxRateToEgp, directRates } = await resolveQuotationDisplayRates(supabase, enriched.currency || "EGP", enriched.issue_date);
     let doc = buildQuotationDocument(enriched, {
+      audience: template === "creator-list-cost" ? "internal" : "client",
       template,
       itemIds,
       proposalOptions: parseProposalOptions(searchParams.get("proposals")),

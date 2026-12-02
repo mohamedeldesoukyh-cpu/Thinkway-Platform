@@ -1,0 +1,80 @@
+import { renderCreatorListReport } from "@/features/discovery/shortlists/export/creator-list-html";
+import { escapeHtml as e, safeProfileUrl } from "@/features/rate-cards/report";
+import type { QuotationDocument, QuotationDocRow } from "./quotation-document";
+
+type Service = { label: string; description: string; cost: string; lines: number };
+type CostCard = { name: string; handle: string; portrait: string | null; profileUrl: string | null; services: Service[]; continued: boolean };
+
+/** Bound both explicit line breaks and long words so printed cards cannot overflow. */
+function descriptionParts(value: string): string[] {
+  const lines = value.replace(/\r/g, "").split("\n").flatMap(line => line.match(/.{1,64}(?:\s|$)|.{1,64}/gu) ?? [""]);
+  const parts: string[] = [];
+  for (let i = 0; i < lines.length; i += 6) parts.push(lines.slice(i, i + 6).join("\n"));
+  return parts.length ? parts : ["—"];
+}
+
+export function creatorCostCards(doc: QuotationDocument): CostCard[] {
+  const cards: CostCard[] = [];
+  const groups = [...doc.creatorGroups.map(group => ({ name: group.creator, handle: group.handle, portrait: group.avatarUrl,
+    profileUrl: group.profileUrl, rows: group.rows })),
+    ...(doc.otherServiceRows ?? []).map(row => ({ name: row.creator || "Other service", handle: "Other service", portrait: null, profileUrl: null, rows: [row] }))];
+  for (const group of groups) {
+    let card: CostCard | undefined;
+    let usedLines = 0;
+    for (const row of group.rows) {
+      const parts = descriptionParts(row.serviceDescription || row.deliverables || "Deliverables not recorded");
+      parts.forEach((description, index) => {
+        const lines = description.split("\n").length + 1;
+        if (!card || usedLines + lines > 8) {
+          card = { ...group, services: [], continued: Boolean(card) };
+          cards.push(card);
+          usedLines = 0;
+        }
+        card.services.push({ label: `${row.collapseOptionLabel || row.option || "Deliverables"}${index ? " · continued" : ""}`,
+          description, cost: index ? "Shown above" : internalCost(row), lines });
+        usedLines += lines;
+      });
+    }
+  }
+  return cards;
+}
+
+function internalCost(row: QuotationDocRow): string {
+  return row.isCollapsePackageFollower ? "Included in shared package" : row.unitCost ?? "Not recorded";
+}
+
+function portraitUrl(value: string | null): string | null {
+  return value && (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(value) || /^https?:\/\//i.test(value)) ? value : null;
+}
+
+/** Internal renderer is intentionally separate from every client-facing projection. */
+export function buildCreatorListCostHtml(doc: QuotationDocument): string {
+  if (doc.audience !== "internal") throw new Error("Creator list cost requires an internal quotation document.");
+  const cards = creatorCostCards(doc);
+  const html = renderCreatorListReport({ name: doc.name, reference: doc.serial, issuedDate: doc.issueDateLabel,
+    creators: cards.map(card => ({ name: card.name, handle: card.handle, portrait: card.portrait, profileUrl: card.profileUrl, markets: [] })),
+  }, {
+    title: "Creator list cost · Internal use only", desktopLayout: true, cardsPerPage: 3, uniqueCreators: doc.creatorGroups.length,
+    coverSupplement: '<p class="internal-notice">INTERNAL COST · Agreed creator costs — not client prices</p>',
+    closingContent: `<div class="end__hd"><span class="end__eye">Internal use only</span><h1>Creator list cost</h1><p>${e(doc.name)} · ${doc.creatorGroups.length} creators</p><p>Agreed internal costs for the selected services. Amounts are shown in their agreed currency.</p></div>`,
+    wrapCard: (_html, _creator, index) => {
+      const card = cards[index];
+      const photo = portraitUrl(card.portrait);
+      const url = safeProfileUrl(card.profileUrl);
+      const identity = `<div class="cost-identity">${photo ? `<img src="${e(photo)}" alt="${e(card.name)}" />` : '<div class="cost-no-photo">No photo</div>'}<div><b dir="auto">${e(card.name)}</b><small dir="auto">${e(card.handle)}</small>${card.continued ? '<small>Continued</small>' : ''}</div></div>`;
+      return `<article class="cost-card">${url ? `<a class="cost-profile" href="${e(url)}" target="_blank" rel="noopener noreferrer">${identity}</a>` : identity}<div class="cost-services"><div class="cost-columns"><b>Deliverables</b><b>Agreed internal cost</b></div>${card.services.map(service => `<div class="cost-service"><div><strong>${e(service.label)}</strong><p dir="auto">${e(service.description)}</p></div><b class="cost-amount">${e(service.cost)}</b></div>`).join('')}</div></article>`;
+    },
+    extraCss: `
+      .cards{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
+      .cost-card{height:224px;box-sizing:border-box;background:#fff;color:#080642;border-radius:16px;padding:18px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:24px;break-inside:avoid}
+      .cost-identity{display:flex;align-items:center;gap:16px;min-width:0;height:100%}.cost-identity img,.cost-no-photo{width:120px;height:150px;object-fit:cover;border-radius:10px;flex-shrink:0}.cost-no-photo{display:grid;place-items:center;background:#f0eef9;color:#625b80;font-size:14px}
+      .cost-identity b{display:block;font-size:20px;line-height:1.3;overflow-wrap:anywhere}.cost-identity small{display:block;font-size:13px;color:#625b80;margin-top:8px;overflow-wrap:anywhere}.cost-profile{color:inherit;text-decoration:none;min-width:0}
+      .cost-services{min-width:0}.cost-columns,.cost-service{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:24px}.cost-columns{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#625b80;border-bottom:1px solid #ddd9eb;padding-bottom:8px;margin-bottom:7px}.cost-columns b:last-child{text-align:right}
+      .cost-service{font-size:16px;line-height:20px;margin-top:5px}.cost-service strong{font-size:12px;color:#625b80}.cost-service p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.cost-amount{text-align:right;font-size:21px;line-height:1.3;overflow-wrap:anywhere;align-self:center}
+      .ph{height:54px}.ph__c{flex-wrap:wrap;gap:4px}.ph__c b{max-width:720px;white-space:normal;font-size:17px}.ph__c span{letter-spacing:1px}.ph__r{display:none}.internal-notice{font-size:19px;color:#fff;margin-top:22px}
+      footer:before{content:'INTERNAL USE ONLY';font-weight:700;letter-spacing:1px}
+      @media print{.mosaic{filter:none!important}}
+    `,
+  });
+  return html;
+}

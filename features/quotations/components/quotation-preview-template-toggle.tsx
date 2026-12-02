@@ -43,7 +43,8 @@ export function QuotationPreviewTemplateToggle({
         appendQuotationTemplateParam(params, event.target.value as QuotationTemplateVariant);
         router.push(`${resolvedBasePath}${params.size ? `?${params}` : ""}`);
       }}>
-      {availableTemplates.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+      {availableTemplates.filter(option => !option.section).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+      <optgroup label="Internal cost">{availableTemplates.filter(option => option.section === "Internal cost").map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</optgroup>
     </select>
   );
 

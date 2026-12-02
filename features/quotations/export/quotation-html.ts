@@ -1,3 +1,4 @@
+import { buildCreatorListCostHtml } from "./quotation-creator-list-cost";
 import { omitReportPages } from "@/features/discovery/document-preview/report-page-selection";
 import { isPricedCreatorListTemplate } from "./quotation-template";
 import { applyQuotationListPdfStyles } from "./quotation-list-pdf-styles";
@@ -44,6 +45,10 @@ export function buildQuotationHtml(
   doc: QuotationDocument,
   options?: BuildQuotationHtmlOptions
 ): string {
+  if (doc.template === "creator-list-cost") {
+    const report = buildCreatorListCostHtml(doc);
+    return omitReportPages(options?.forPdf ? applyQuotationListPdfStyles(report) : report, options?.excludedPages ?? []);
+  }
   if (isQuotationListTemplate(doc.template)) {
     const report = withOtherServices(buildQuotationCreatorListHtml(doc), doc);
     const html = omitReportPages(options?.forPdf ? applyQuotationListPdfStyles(report) : report, options?.excludedPages ?? []);
