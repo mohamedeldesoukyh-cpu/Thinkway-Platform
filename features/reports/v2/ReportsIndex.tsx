@@ -31,7 +31,7 @@ export function ReportsIndex(props: ReportsIndexProps & {
   const [local, setLocal] = useState<Record<string, boolean>>({});
   const searchRef = useRef<HTMLInputElement>(null);
 
-  
+
   const withFav = useMemo(() => reports.map(r =>
     (r.id in local ? { ...r, favourite: local[r.id] } : r)), [reports, local]);
 
@@ -41,11 +41,11 @@ export function ReportsIndex(props: ReportsIndexProps & {
     props.onToggleFavourite?.(r.id, next);
   };
 
-  
+
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
-  
+
   const numbers = useMemo(() => {
     const m = new Map<string, number>();
     let n = 0;
@@ -442,7 +442,7 @@ function ReportRow({
           <ExportMenu report={r} />
         ) : (
           <span className="rp-act rp-act--mute" title="Open report to view available actions"
-            aria-label="Viewed on screen; no export"><Screen /></span>)}
+            aria-label="Open report to view available actions"><Screen /></span>)}
         <CopyLink href={r.href} title={r.title} />
         <span className="rp-act rp-act--go" aria-hidden="true"><ArrowRight /></span>
       </span>
@@ -451,7 +451,6 @@ function ReportRow({
 
 function ExportMenu({ report: r }: {
   report: Report;
-  onExport?: (id: string, format: ExportFormat) => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -480,7 +479,7 @@ function ExportMenu({ report: r }: {
     <span className="rp-menu" ref={box}>
       <button type="button" className={'rp-act' + (open ? ' is-open' : '')}
         aria-expanded={open}
-        
+
         title={`Export options for ${r.title}: ${r.formats.map(f => FORMAT_LABEL[f]).join(', ')}`}
         aria-label={`Export options for ${r.title}: ${r.formats.map(f => FORMAT_LABEL[f]).join(', ')}`}
         onClick={() => setOpen(v => !v)}>
