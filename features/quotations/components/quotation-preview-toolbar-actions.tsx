@@ -277,7 +277,7 @@ export function QuotationPreviewToolbarActions({
         onWorkspaceSelectionChange={onSelectedItemIdsChange}
         summarizeSelection={summarizeSelection}
         quotationTotalSource={{items, currency: currency || "EGP", issueDate}}
-        proposalStorageKey={isQuotationListTemplate(pending?.template ?? exportTemplate) ? quotationId : undefined}
+        proposalStorageKey={(pending?.template ?? exportTemplate) !== "creator-list-cost" && isQuotationListTemplate(pending?.template ?? exportTemplate) ? quotationId : undefined}
         title="Select creators for quotation"
         confirmLabel={pending?.type === "export" ? "Export" : "Open preview"}
         confirmDisabled={platformsLoading}

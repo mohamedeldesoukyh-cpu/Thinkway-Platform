@@ -1645,7 +1645,7 @@ console.log("quotation-document.test.ts passed");
     option_number: i + 1, service_description: `Distinct service ${i + 1}`,
   }));
   for (const {id: template} of QUOTATION_TEMPLATE_OPTIONS) {
-    const doc = buildQuotationDocument(mockDetail({items}), {template});
+    const doc = buildQuotationDocument(mockDetail({items}), {template, audience: template === "creator-list-cost" ? "internal" : "client"});
     assert.equal(doc.creatorGroups.length, 1, template);
     assert.equal(doc.creatorGroups[0].rows.length, 7, template);
     const html = buildQuotationHtml(doc);

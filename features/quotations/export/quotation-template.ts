@@ -1,4 +1,5 @@
 export type QuotationTemplateVariant =
+  | "creator-list-cost"
   | "creator-list"
   | "creator-list-additions"
   | "creator-list-package"
@@ -13,7 +14,7 @@ export type QuotationTemplateVariant =
 export function resolveQuotationTemplate(
   raw: string | null | undefined
 ): QuotationTemplateVariant {
-  if (raw === "creator-list" || raw === "creator-list-additions" || raw === "creator-list-package" || raw === "client-list-by-name") return raw;
+  if (raw === "creator-list-cost" || raw === "creator-list" || raw === "creator-list-additions" || raw === "creator-list-package" || raw === "client-list-by-name") return raw;
   if (raw === "lump-sum") return "lump-sum";
   if (raw === "showcase") return "showcase";
   if (raw === "showcase-lump-sum") return "showcase-lump-sum";
@@ -60,11 +61,13 @@ export const QUOTATION_TEMPLATE_OPTIONS: Array<{
   id: QuotationTemplateVariant;
   label: string;
   hint: string;
+  section?: string;
 }> = [
   { id: "creator-list", label: "Creator List", hint: "Creator cards · client prices" },
   { id: "creator-list-package", label: "Creator List Package", hint: "Creator cards · package total only" },
   { id: "creator-list-additions", label: "Creator List Additions", hint: "Creator cards · Option 2 as Additions" },
   { id: "client-list-by-name", label: "Client List by Name", hint: "Profiles and performance · no prices" },
+  { id: "creator-list-cost", label: "Creator list cost", hint: "Photos · deliverables · agreed internal cost", section: "Internal cost" },
   { id: "pitch", label: "Pitch presentation", hint: "Large avatars · deck" },
   {
     id: "pitch-lump-sum",
@@ -82,7 +85,7 @@ export const QUOTATION_TEMPLATE_OPTIONS: Array<{
 ];
 
 export function isQuotationListTemplate(template: QuotationTemplateVariant): boolean {
-  return isPricedCreatorListTemplate(template) || template === "client-list-by-name";
+  return template === "creator-list-cost" || isPricedCreatorListTemplate(template) || template === "client-list-by-name";
 }
 
 /** The two priced lists share one renderer, dimensions, branding and export pipeline. */

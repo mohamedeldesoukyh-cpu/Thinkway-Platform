@@ -50,6 +50,7 @@ function quotationTemplateLabel(
   template: ReturnType<typeof resolveQuotationTemplate>
 ): string {
   switch (template) {
+    case "creator-list-cost": return "Creator list cost — Internal use only";
     case "creator-list": return "Creator List";
     case "creator-list-package": return "Creator List Package";
     case "creator-list-additions": return "Creator List Additions";
