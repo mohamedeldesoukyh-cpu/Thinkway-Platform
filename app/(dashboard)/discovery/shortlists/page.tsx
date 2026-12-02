@@ -19,12 +19,14 @@ import {
   getDiscoveryShortlistsV2,
 
   getShortlistBrandOptions,
+  getShortlistClientOptions,
 
 } from "@/features/discovery/shortlists/queries";
 
 import type {
 
   ShortlistBrandOption,
+  ShortlistClientOption,
 
   ShortlistListRow,
 
@@ -37,6 +39,7 @@ export default async function DiscoveryShortlistsPage() {
   let shortlists: ShortlistListRow[] = [];
 
   let brands: ShortlistBrandOption[] = [];
+  let clients: ShortlistClientOption[] = [];
 
   let errorMessage: string | null = null;
 
@@ -44,11 +47,12 @@ export default async function DiscoveryShortlistsPage() {
 
   try {
 
-    [shortlists, brands] = await Promise.all([
+    [shortlists, brands, clients] = await Promise.all([
 
       getDiscoveryShortlistsV2(),
 
       getShortlistBrandOptions(),
+      getShortlistClientOptions(),
 
     ]);
 
@@ -98,7 +102,7 @@ export default async function DiscoveryShortlistsPage() {
 
         ) : (
 
-          <ShortlistsList shortlists={shortlists} brands={brands} />
+          <ShortlistsList shortlists={shortlists} brands={brands} clients={clients} />
 
         )}
 
