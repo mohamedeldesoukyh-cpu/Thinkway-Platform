@@ -1,5 +1,6 @@
 export type ApprovedSaveTarget = {
   newQuotationId: string;
+  versionNumber: number;
   itemIdMap: Record<string, string>;
 };
 

@@ -13,7 +13,7 @@ test("confirmation creates one draft and failed-save retries reuse its exact ser
   const target: { current: ApprovedSaveTarget | null } = { current: null };
   let confirmations = 0, creations = 0;
   const confirm = async () => { confirmations++; return true; };
-  const create = async () => { creations++; return { newQuotationId: "draft-v2", itemIdMap: { old1: "new1", old2: "new2" } }; };
+  const create = async () => { creations++; return { newQuotationId: "draft-v2", versionNumber: 2, itemIdMap: { old1: "new1", old2: "new2" } }; };
   const first = await resolveApprovedSaveTarget(target, confirm, create);
   const retry = await resolveApprovedSaveTarget(target, confirm, create);
   assert.equal(first, retry);

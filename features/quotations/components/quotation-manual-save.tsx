@@ -569,7 +569,7 @@ export function QuotationManualSaveProvider({ quotationId, status, items, childr
         const res = await updateQuotationHeader({
           id: targetQuotationId,
           ...savedMeta,
-          ...(revisionTarget ? { status: "draft" as const, version: undefined } : {}),
+          ...(revisionTarget ? { status: "draft" as const, version: `v${revisionTarget.versionNumber}.0` } : {}),
         });
         if (!res.ok) firstError = res.message;
       }
