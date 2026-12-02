@@ -55,6 +55,9 @@ jobs:
       - name: Partial invoice and installment regression
         run: npm run test:partial-assignment-invoice
 
+      - name: Reports directory regression
+        run: npx tsx --test features/reports/v2/catalogue.test.ts
+
       - name: FX reporting regression
         run: npm run test:fx
 
