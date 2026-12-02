@@ -32,7 +32,7 @@ export function creatorCostCards(doc: QuotationDocument): CostCard[] {
           cards.push(card);
           usedLines = 0;
         }
-        const quoted = new Set((row.quotedPlatforms ?? row.platformIcons).map(canonicalPlatformKey));
+        const quoted = new Set((row.quotedPlatforms?.length ? row.quotedPlatforms : row.primaryPlatform ? [row.primaryPlatform] : []).map(canonicalPlatformKey));
         const platforms = group.metrics.filter(metric => row.allPlatforms || quoted.has(canonicalPlatformKey(metric.platform)))
           .map(metric => ({ label: metric.platform, icon: rateReportPlatformIcon(metric.platform), url: safeProfileUrl(metric.profileUrl) }));
         card.services.push({ platforms, label: `${row.collapseOptionLabel || row.option || "Deliverables"}${index ? " · continued" : ""}`,
