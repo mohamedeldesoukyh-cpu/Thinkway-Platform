@@ -171,13 +171,6 @@
   min-width: 0;
 }
 
-.home-dashboard-suite .tw-lr .tw-nm,
-.home-dashboard-suite .tw-lr .tw-d {
-  display: block;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 .home-dashboard-suite .tw-g > *,
 .home-dashboard-suite .tw-ms2 > *,
 .home-dashboard-suite .tw-jn {
@@ -199,14 +192,6 @@
     padding-inline: 0;
   }
   .home-dashboard-suite .tw-ch { flex-wrap: wrap; }
-  .home-dashboard-suite a.tw-lr {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
-  }
-  .home-dashboard-suite .tw-lv {
-    grid-column: 2;
-    max-width: 100%;
-  }
 }
 
 .home-dashboard-suite .tw-mr {
@@ -334,39 +319,6 @@
 }
 
 /* action queue */
-.home-dashboard-suite .tw-qi {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-}
-.home-dashboard-suite .tw-qi.r {
-  background: var(--tw-badb);
-  color: var(--tw-bad);
-}
-.home-dashboard-suite .tw-qi.y {
-  background: var(--tw-wrnb);
-  color: var(--tw-wrn);
-}
-.home-dashboard-suite .tw-qi.b {
-  background: var(--tw-lav);
-  color: var(--tw-bi);
-}
-.home-dashboard-suite .tw-qi.v {
-  background: var(--tw-viob);
-  color: var(--tw-vio);
-}
-.home-dashboard-suite .tw-qd {
-  display: block;
-  font-size: 11px;
-  color: var(--tw-mut);
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: normal;
-}
 .home-dashboard-suite .tw-n {
   display: inline-grid;
   place-items: center;
@@ -524,40 +476,6 @@
   font: 700 9px "Geist Mono", monospace;
   color: var(--tw-vio);
   letter-spacing: 0.3px;
-}
-
-.home-dashboard-suite .tw-lr {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) minmax(0, 130px);
-  align-items: center;
-  gap: 10px;
-  padding: 10px 15px;
-  border-bottom: 1px solid var(--tw-hair);
-  text-decoration: none;
-  color: inherit;
-}
-.home-dashboard-suite .tw-lr:last-child {
-  border-bottom: 0;
-}
-.home-dashboard-suite .tw-lr:hover {
-  background: #fbfcff;
-}
-.home-dashboard-suite .tw-lv {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  margin-left: auto;
-  text-align: right;
-}
-.home-dashboard-suite .tw-lv b {
-  display: block;
-  font: 600 12.5px "Geist Mono", monospace;
-  font-variant-numeric: tabular-nums;
-}
-.home-dashboard-suite .tw-lv u {
-  display: block;
-  text-decoration: none;
-  font-size: 10px;
-  color: var(--tw-mut);
 }
 .home-dashboard-suite .tw-alg {
   padding: 8px 15px;

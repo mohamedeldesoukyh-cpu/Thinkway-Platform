@@ -1502,5 +1502,11 @@
       "features/discovery/shortlists/components/shortlist-workspace.tsx",
       "features/discovery/shortlists/components/shortlist-recommendation-button.tsx"
     ]
+  },
+  {
+    "file": "features/reports/v2/ReportsIndex.tsx",
+    "parents": [
+      "features/reports/components/reports-hub-view.tsx"
+    ]
   }
 ]
