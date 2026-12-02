@@ -25,7 +25,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { UserPlusIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -163,6 +163,7 @@ function QuotationWorkspaceContent({
   clientReview: QuotationClientReviewView | null;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { language } = useQuotationDesignLocale();
   const stickyHeadersRef = useQuotationStickyHeaders();
   const manualSave = useQuotationManualSave();
@@ -769,14 +770,16 @@ function QuotationWorkspaceContent({
         params.set("platforms", selection.platforms.join(","));
       }
       const query = params.toString();
-      const href = quotationPreviewPath(
-        detail.id,
-        detail.serial_number,
-        query || undefined
-      );
+      // Keep the current [id] segment so the preview opens in this workspace's slot.
+      const workspacePath = pathname?.match(/^\/discovery\/quotations\/[^/]+\/?$/)
+        ? pathname.replace(/\/$/, "")
+        : null;
+      const href = workspacePath
+        ? `${workspacePath}/preview${query ? `?${query}` : ""}`
+        : quotationPreviewPath(detail.id, detail.serial_number, query || undefined);
       openDocumentPreview(href);
     },
-    [detail.id, detail.serial_number, detail.updated_at, exportTemplate]
+    [detail.id, detail.serial_number, detail.updated_at, exportTemplate, pathname]
   );
 
   useQuotationWorkspaceShortcuts({
