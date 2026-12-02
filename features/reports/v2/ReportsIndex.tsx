@@ -1,5 +1,4 @@
-"use client";
-
+// Inherits the client boundary from ReportsHubView.
 import "./reports.css";
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
