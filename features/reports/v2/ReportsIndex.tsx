@@ -12,7 +12,7 @@ import {
 } from './select';
 import {
   ArrowRight, Check, Close, Copy, Download, Gear, Lock, Screen, Search,
-  Star, Users, Warn,
+  Star, Users,
 } from './components/icons';
 
 export function ReportsIndex(props: ReportsIndexProps & {
@@ -111,39 +111,14 @@ export function ReportsIndex(props: ReportsIndexProps & {
 
   const theme = props.theme;
 
-  if (status === 'forbidden') {
-    return (
-      <div className="thinkway-reports" data-theme={theme}>
-        <Header reports={[]} />
-        <div className="rp-body">
-          <div className="rp-blank">
-            <span className="rp-blank__i" aria-hidden="true"><Lock size={20} /></span>
-            <h2>You do not have access to performance reports</h2>
-            <p>Reporting is granted per module. Ask an administrator if you
-              need it.</p>
-          </div>
-        </div>
-      </div>);
-  }
 
   return (
-    <div className="thinkway-reports" data-theme={theme}>
+    <div className="thinkway-reports rp" data-theme={theme}>
       <Header reports={withFav} settingsHref={props.settingsHref}
         known={status === 'ok'} navigation={props.navigation} />
 
       <div className="rp-body">
-        {status === 'loading' ? <Skeleton /> : status === 'error' ? (
-          <div className="rp-blank" role="alert">
-            <span className="rp-blank__i rp-blank__i--bad" aria-hidden="true">
-              <Warn size={20} /></span>
-            <h2>The report catalogue could not be loaded</h2>
-            <p>This is not the same as having no reports — the list is
-              unknown. Nothing has changed.</p>
-            {props.onRetry && (
-              <button type="button" className="rp-btn rp-btn--pri"
-                onClick={props.onRetry}>Try again</button>)}
-          </div>
-        ) : (<>
+        {status === 'loading' ? <Skeleton /> : (<>
           {props.savedViewsError ? <section className="rp-saved rp-saved--none" role="alert">
             <h2>Saved views could not be loaded</h2><p>{props.savedViewsError}</p>
             <button type="button" className="rp-btn" onClick={props.onRetry}>Try again</button>

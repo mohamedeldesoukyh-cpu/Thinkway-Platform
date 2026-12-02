@@ -38,7 +38,8 @@
       "q-service-eyebrow",
       "q-favorites-library",
       "q-favorites-editor",
-      "q-favorites-footer"
+      "q-favorites-footer",
+      "q-creator-import"
     ]
   },
   {
@@ -175,7 +176,8 @@
       "fs-id",
       "fs-t",
       "fs-s",
-      "fs-v"
+      "fs-v",
+      "tw-star"
     ]
   },
   {
@@ -183,7 +185,11 @@
     "absentClasses": [
       "tw-bars",
       "tw-ax",
-      "tw-tiles"
+      "tw-tiles",
+      "tw-lr",
+      "tw-lv",
+      "tw-qi",
+      "tw-qd"
     ]
   },
   {
@@ -336,7 +342,8 @@
       "sl-skel",
       "sl-mrow",
       "sl-mrow__t",
-      "sl-mrow__r"
+      "sl-mrow__r",
+      "sl-nav"
     ]
   },
   {
@@ -814,6 +821,29 @@
       "bq-c",
       "bq-toolbar",
       "tw-tools"
+    ]
+  },
+  {
+    "file": "features/accounting/accounting.css",
+    "absentClasses": [
+      "tw-ac-ledger-summary",
+      "tw-ac-report-toolbar"
+    ]
+  },
+  {
+    "file": "features/finance/posting-center/redesign/posting.css",
+    "absentClasses": [
+      "pa-modal",
+      "pa-modal__bd",
+      "pa-link",
+      "pa-toolbar",
+      "pa-filters"
+    ]
+  },
+  {
+    "file": "app/styles/shortlist-redesign-integration.css",
+    "absentClasses": [
+      "sl-nav"
     ]
   }
 ]

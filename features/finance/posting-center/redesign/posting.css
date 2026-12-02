@@ -836,20 +836,6 @@
 .pa .pa-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s3); }
 
 /* ---------------------------------------------------------------- modal */
-.pa .pa-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: var(--s5);
-}
-.pa .pa-modal__bd {
-  position: absolute;
-  inset: 0;
-  background: rgba(14, 23, 41, .5);
-  backdrop-filter: blur(2px);
-}
 .pa .pa-modal__p {
   position: relative;
   width: min(520px, 100%);
@@ -944,18 +930,6 @@
   filter: none;
 }
 .pa .pa-btn:focus-visible { outline: none; box-shadow: var(--ring); }
-
-.pa .pa-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-  color: var(--blue);
-  font-size: var(--fs-sm);
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.pa .pa-link:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 3px; }
 
 .pa .pa-sr {
   position: absolute;
@@ -1077,7 +1051,7 @@
 }
 
 @media print {
-  .pa .pa-toolbar, .pa .pa-pager, .pa .pa-filters, .pa .pa-modal { display: none !important; }
+  .pa .pa-pager { display: none !important; }
 }
 
 /* Host integration: route-only styles; no shared Accounting or Finance rules. */

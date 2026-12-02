@@ -1,0 +1,6 @@
+/* These sheets always load together. Preserve cascade order while optimizing once. */
+@import "./workspace-redesign.css";
+@import "./workspace-controls.css";
+@import "./workspace-bodies.css";
+@import "./workspace-details.css";
+@import "./workspace-reference-layout.css";

@@ -52,7 +52,7 @@ export interface SavedView {
   settingsHref: string;
 }
 
-export type LoadStatus = 'ok' | 'loading' | 'error' | 'forbidden';
+export type LoadStatus = 'ok' | 'loading';
 
 export interface ReportsIndexProps {
   reports: Report[];

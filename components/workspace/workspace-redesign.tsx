@@ -1,9 +1,5 @@
+import "@/app/styles/workspace-bundle.css";
 import type { ReactNode } from "react";
-import "@/app/styles/workspace-redesign.css";
-import "@/app/styles/workspace-controls.css";
-import "@/app/styles/workspace-bodies.css";
-import "@/app/styles/workspace-details.css";
-import "@/app/styles/workspace-reference-layout.css";
 
 /** Presentation boundary: existing pages retain their data, actions and state. */
 export function WorkspaceRedesign({ children }: { children: ReactNode }) {
