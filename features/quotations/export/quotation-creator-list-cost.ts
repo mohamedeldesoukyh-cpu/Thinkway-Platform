@@ -70,11 +70,11 @@ export function buildCreatorListCostHtml(doc: QuotationDocument): string {
       .cost-identity{display:flex;align-items:center;gap:16px;min-width:0;height:100%}.cost-identity img,.cost-no-photo{width:120px;height:150px;object-fit:cover;border-radius:10px;flex-shrink:0}.cost-no-photo{display:grid;place-items:center;background:#f0eef9;color:#625b80;font-size:14px}
       .cost-identity b{display:block;font-size:20px;line-height:1.3;overflow-wrap:anywhere}.cost-identity small{display:block;font-size:13px;color:#625b80;margin-top:8px;overflow-wrap:anywhere}.cost-profile{color:inherit;text-decoration:none;min-width:0}
       .cost-services{min-width:0}.cost-columns,.cost-service{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:24px}.cost-columns{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:#625b80;border-bottom:1px solid #ddd9eb;padding-bottom:8px;margin-bottom:7px}.cost-columns b:last-child{text-align:right}
-      .cost-service{font-size:16px;line-height:20px;margin-top:5px}.cost-service strong{font-size:12px;color:#625b80}.cost-service p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.cost-amount{text-align:right;font-size:21px;line-height:1.3;overflow-wrap:anywhere;align-self:center}
+      .cost-service{font-size:16px;line-height:20px;margin-top:5px}.cost-service strong{font-size:12px;color:#625b80}.cost-service p{font-family:inherit;font-size:16px;line-height:20px;text-align:start;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.cost-amount{text-align:right;font-size:21px;line-height:1.3;overflow-wrap:anywhere;align-self:center}
       .ph{height:54px}.ph__c{flex-wrap:wrap;gap:4px}.ph__c b{max-width:720px;white-space:normal;font-size:17px}.ph__c span{letter-spacing:1px}.ph__r{display:none}.internal-notice{font-size:19px;color:#fff;margin-top:22px}
       footer:before{content:'INTERNAL USE ONLY';font-weight:700;letter-spacing:1px}
       @media print{.mosaic{filter:none!important}}
     `,
   });
-  return html;
+  return html.replace(".creator-card .portrait > img", ".creator-card .portrait > img, .cost-identity > img");
 }
