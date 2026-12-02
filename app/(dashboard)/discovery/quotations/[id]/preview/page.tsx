@@ -12,13 +12,12 @@ import { QuotationPreviewDownloads } from "@/features/quotations/components/quot
 import { QuotationPreviewTemplateToggle } from "@/features/quotations/components/quotation-preview-template-toggle";
 import {
   quotationDetailPath,
-  quotationPreviewPath,
 } from "@/features/quotations/constants";
 import { isQuotationListTemplate, resolveQuotationTemplate } from "@/features/quotations/export/quotation-template";
 import { renderQuotationPreviewHtml } from "@/features/quotations/export/render-quotation-preview-html";
 import { getQuotationDetail } from "@/features/quotations/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { metadataTitleForEntity, redirectToCanonicalEntityRoute } from "@/lib/routing/entity-page";
+import { metadataTitleForEntity } from "@/lib/routing/entity-page";
 import {
   fetchQuotationRouteSummary,
   resolveQuotationIdByRouteKey,
@@ -94,45 +93,9 @@ export default async function QuotationPreviewPage({
   const quotationId = await resolveQuotationIdByRouteKey(routeKey);
   if (!quotationId) notFound();
 
-  const routeSummary = await fetchQuotationRouteSummary(quotationId);
-  const previewParams = new URLSearchParams();
-  if (query.proposals) previewParams.set("proposals", query.proposals);
-  if (template !== "detailed") previewParams.set("template", template);
-  if (itemIds?.length) previewParams.set("items", itemIds.join(","));
-  if (platforms?.length) previewParams.set("platforms", platforms.join(","));
-  const previewQuery = previewParams.toString() || undefined;
-  const canonicalPath = routeSummary
-    ? quotationPreviewPath(
-        {
-          id: routeSummary.id,
-          slug: routeSummary.slug,
-          name: routeSummary.name,
-          serial_number: routeSummary.serial_number,
-        },
-        undefined,
-        previewQuery
-      )
-    : quotationPreviewPath(quotationId, undefined, previewQuery);
-
-  if (routeSummary) {
-    redirectToCanonicalEntityRoute(
-      {
-        routeKey,
-        entity: {
-          ...routeSummary,
-          serial_number: routeSummary.serial_number ?? null,
-        },
-        canonicalPath,
-      },
-      undefined,
-      {
-        ...(query.proposals ? { proposals: query.proposals } : {}),
-        ...(template !== "detailed" ? { template } : {}),
-        ...(itemIds?.length ? { items: itemIds.join(",") } : {}),
-        ...(platforms?.length ? { platforms: platforms.join(",") } : {}),
-      }
-    );
-  }
+  // UUID and serial aliases are valid preview routes. A canonical redirect
+  // during intercepted navigation can clear both parallel route slots and
+  // leave a blank screen, especially immediately after creating a version.
 
   const detail = await getQuotationDetail(quotationId);
   if (!detail) {
