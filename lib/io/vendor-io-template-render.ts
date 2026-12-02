@@ -316,7 +316,7 @@ ${ARABIC_REPORT_FONT_CSS}
 @media print {
   /* Let growing sections flow; only keep individual cards, table rows and signatures together. */
   .vendor-io-document .qsec { break-inside: auto; page-break-inside: auto; }
-  .vendor-io-document .sig-grid { break-inside: avoid; page-break-inside: avoid; }
+  .vendor-io-document .qsec:has(> .fee-block),.vendor-io-document .sig-grid { break-inside: avoid; page-break-inside: avoid; }
   .vendor-io-document .qtable thead { break-after: avoid; }
 }
 </style>
