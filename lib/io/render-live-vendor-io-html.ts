@@ -15,10 +15,10 @@ export async function renderLiveVendorIoHtml(
   if (signed) return signed.signed_html;
   {
     const { data: delivered, error: snapshotError } = await supabase.from("vendor_ios")
-      .select("signing_document_html, terms_html, sent_at, delivered_at, approved_at")
+      .select("signing_document_html, terms_html, status, sent_at, delivered_at, approved_at")
       .eq("id", vendorIoId).maybeSingle();
     if (snapshotError) throw new Error("Could not verify the delivered IO document. Please try again.");
-    if (delivered && (delivered.sent_at || delivered.delivered_at || delivered.approved_at)) {
+    if (delivered && (delivered.sent_at || delivered.delivered_at || delivered.approved_at || (delivered.status && !["draft", "generated"].includes(delivered.status)))) {
       const snapshot = delivered.signing_document_html || delivered.terms_html;
       if (snapshot) return snapshot;
       throw new Error("The original delivered IO is unavailable. Please open its saved attachment.");

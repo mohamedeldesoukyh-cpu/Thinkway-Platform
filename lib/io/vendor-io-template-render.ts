@@ -8,6 +8,7 @@ import { THINKWAY_AGENCY_DEFAULTS } from "@/lib/io/thinkway-agency-defaults";
 import type { VendorIoDocumentData } from "@/lib/io/vendor-io-document-types";
 import { formatMoneyDetail } from "@/lib/finance/currency-format";
 import { applyThinkwayLogoToDocumentHtml } from "@/lib/reports/document/thinkway-report-logo";
+import endorsementAssets from "@/lib/io/client-io-endorsement-assets.json";
 
 const TEMPLATE_PATH = join(process.cwd(), "lib/io/templates/Thinkway_IO_Global.html");
 
@@ -243,6 +244,10 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
         <div class="slabel">Thinkway</div>
         <div class="srow"><span class="sk">Authorized</span><span class="sv">${escapeHtml(agency.authorizedSignatory)}</span></div>
         <div class="srow"><span class="sk">Title</span><span class="sv">${escapeHtml(agency.authorizedTitle)}</span></div>
+        ${["draft", "generated"].includes(data.status) ? `<div data-vendor-io-endorsement="1" aria-label="Thinkway signature and company stamp" style="display:flex;align-items:center;justify-content:space-between;gap:4mm;margin-top:10px;break-inside:avoid">
+          <img alt="Thinkway authorized signature" src="${endorsementAssets.signature}" style="display:block;width:40mm;height:30mm;object-fit:contain;max-width:55%"/>
+          <img alt="Thinkway company stamp" src="${endorsementAssets.stamp}" style="display:block;width:30mm;height:30mm;object-fit:contain;max-width:40%"/>
+        </div>` : ""}
       </div>
       <div class="sig-box party">
         <div class="slabel">Influencer / Agency</div>
