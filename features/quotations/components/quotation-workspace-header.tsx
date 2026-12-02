@@ -270,7 +270,7 @@ export function QuotationWorkspaceHeader({
         <div className="q-head__t">
           <span className="q-ref">{formatDocumentNumberForDisplay(detail.serial_number)}</span><h1>{detail.name}</h1>
           {detail.canManage && !detail.is_archived && detail.status !== "archived" && <RenameQuotationDialog key={detail.id} id={detail.id} name={detail.name} disabled={savePending || pending} />}
-          <span className={`q-p ${detail.is_expired || ["cancelled", "rejected"].includes(detail.status) ? "q-p--bad" : ["approved", "accepted"].includes(detail.status) ? "q-p--ok" : "q-p--wrn"}`}><QuotationText>{statusLabel}</QuotationText></span><span className="q-p q-p--blue">{detail.version}</span>
+          <span className={`q-p ${detail.is_expired || ["cancelled", "rejected"].includes(detail.status) ? "q-p--bad" : ["approved", "accepted"].includes(detail.status) ? "q-p--ok" : "q-p--wrn"}`}><QuotationText>{statusLabel}</QuotationText></span>
           <span className="q-sp" />
           <button type="button" className="q-b q-b--pri" onClick={runSendToClient} disabled={!detail.canManage || detail.status === "cancelled" || detail.status === "archived" || Boolean(detail.is_archived)}><QuotationText>Send to client</QuotationText></button>
         </div>
@@ -283,6 +283,26 @@ export function QuotationWorkspaceHeader({
           <span className="q-sp" />
           <span><QuotationText>Valid to</QuotationText> <b>{detail.validity_date ? formatDesignDate(detail.validity_date) : "Not set"}</b></span>
           {detail.valid_days_remaining != null && <span className="q-p q-p--wrn">{detail.is_expired ? <QuotationText>Expired</QuotationText> : <>{detail.valid_days_remaining} <QuotationText>days left</QuotationText></>}</span>}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="q-b q-b--sm" aria-label={`Quotation version V${detail.version_number}`}
+                disabled={savePending || hasUnsavedChanges}
+                title={hasUnsavedChanges ? "Save or discard changes before switching versions" : "View quotation versions"}>
+                Version V{detail.version_number} ▾
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" aria-label="Quotation versions">
+              {[...detail.version_chain].sort((a, b) => b.version_number - a.version_number).map((version, index) => (
+                <DropdownMenuItem key={version.id} asChild>
+                  <Link href={quotationDetailPath(version.id, version.serial_number)}
+                    aria-current={version.id === detail.id ? "page" : undefined}>
+                    V{version.version_number} · {QUOTATION_STATUS_LABELS[version.status]}
+                    {index === 0 ? " · Latest" : ""}{version.id === detail.id ? " ✓" : ""}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         {metricsSlot}
       </div></header>
