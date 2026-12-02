@@ -15,6 +15,7 @@ import {
 import { useWorkspaceUndo } from "@/lib/productivity/workspace-undo";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { resolveApprovedSaveTarget, revisionItemId, type ApprovedSaveTarget } from "@/lib/quotations/approved-save-version";
 import { QuotationSavingDialog } from "./quotation-saving-dialog";
 
 import { useConfirmAction } from "@/components/shared/confirm-action-provider";
@@ -33,7 +34,7 @@ import {
   updateQuotationHeader,
   updateQuotationLinesBatch,
 } from "@/features/quotations/actions";
-import { updateQuotationClientBrand } from "@/features/quotations/lifecycle-actions";
+import { generateQuotationVersion, updateQuotationClientBrand } from "@/features/quotations/lifecycle-actions";
 import type { QuotationDeliverable, QuotationItemRow } from "@/features/quotations/types";
 import type { AutosaveStatus } from "@/lib/hooks/use-debounced-autosave";
 import type { CommercialInputMode, QuotationStatus } from "@/types/database";
@@ -134,12 +135,14 @@ function QuotationManualSaveShortcuts() {
 
 type ProviderProps = {
   quotationId: string;
+  status?: QuotationStatus;
   items: QuotationItemRow[];
   children: ReactNode;
 };
 
-export function QuotationManualSaveProvider({ quotationId, items, children }: ProviderProps) {
+export function QuotationManualSaveProvider({ quotationId, status, items, children }: ProviderProps) {
   const router = useRouter();
+  const revisionTargetRef = useRef<ApprovedSaveTarget | null>(null);
   const [refreshPending, startRefresh] = useTransition();
   const refreshCompletion = useRef<{ started: boolean; resolve: () => void } | null>(null);
   useEffect(() => {
@@ -369,6 +372,27 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
         return item && linePendingDiffersFromItem(item, payload);
       });
 
+      if (status === "approved") {
+        const target = await resolveApprovedSaveTarget(revisionTargetRef, () => confirmSave({
+          title: "Create a new quotation version?",
+          description: "This quotation is approved. Confirm to save your edits in a new Draft version. The approved version stays unchanged. The new version must go through the normal review and approval process.",
+          confirmLabel: "Create Draft version",
+        }), async () => {
+          const result = await generateQuotationVersion({ quotationId, forPendingEdits: true });
+          if (!result.ok || !result.data) {
+            throw new Error(result.message || "Could not create a Draft version. Your edits are still available.");
+          }
+          return result.data;
+        });
+        if (!target) {
+          setSaveStatus("pending");
+          return false;
+        }
+      }
+      const revisionTarget = revisionTargetRef.current;
+      const targetQuotationId = revisionTarget?.newQuotationId ?? quotationId;
+      const targetItemId = (id: string) => revisionItemId(revisionTarget, id);
+
       const saveLines = async (confirmCommercialSync: boolean) => {
         const saveOptions = {
           deferRevalidate: true,
@@ -376,7 +400,7 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
           confirmCommercialSync,
         } as const;
 
-        return updateQuotationLinesBatch(quotationId,
+        return updateQuotationLinesBatch(targetQuotationId,
           pendingEntries.map(([itemId, payload]) => {
             const item = itemById.get(itemId)!;
 
@@ -395,8 +419,8 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
 
             const { commercial_source: _source, ...commercialPayload } = payload;
             return { input: {
-                item_id: itemId,
-                quotation_id: quotationId,
+                item_id: targetItemId(itemId),
+                quotation_id: targetQuotationId,
                 ...commercialPayload,
                 ...(payload.commercial_source === "master" && payload.deliverables
                   ? { deliverables: stripDeliverableCommercialAmounts(payload.deliverables) }
@@ -543,8 +567,9 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
 
       if (!firstError && savedMeta) {
         const res = await updateQuotationHeader({
-          id: quotationId,
+          id: targetQuotationId,
           ...savedMeta,
+          ...(revisionTarget ? { status: "draft" as const, version: `v${revisionTarget.versionNumber}.0` } : {}),
         });
         if (!res.ok) firstError = res.message;
       }
@@ -553,7 +578,7 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
         const cb = savedClientBrand;
         if (cb.useTemporary) {
           const res = await updateQuotationClientBrand({
-            quotationId,
+            quotationId: targetQuotationId,
             is_temporary_client: true,
             temporary_client_name: cb.temporary_client_name,
             temporary_brand_name: cb.temporary_brand_name,
@@ -564,7 +589,7 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
             firstError = "Select both legal entity and brand, or use temporary values.";
           } else {
             const res = await updateQuotationClientBrand({
-              quotationId,
+              quotationId: targetQuotationId,
               client_id: cb.client_id,
               brand_id: cb.brand_id,
             });
@@ -572,7 +597,7 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
           }
           if (!firstError) {
             const res = await updateQuotationHeader({
-              id: quotationId,
+              id: targetQuotationId,
               campaign_header_id: cb.campaign_header_id ?? null,
             });
             if (!res.ok) firstError = res.message;
@@ -581,7 +606,7 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
       }
 
       if (!firstError && pendingEntries.length > 0) {
-        const totalsRes = await finalizeQuotationSave(quotationId);
+        const totalsRes = await finalizeQuotationSave(targetQuotationId);
         if (!totalsRes.ok) firstError = totalsRes.message;
       }
 
@@ -593,7 +618,7 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
 
       // Keep pending values and the blocking saving state through the RSC refresh.
       // Clearing them earlier exposes the old server snapshot between responses.
-      await refreshSavedQuotation();
+      if (!revisionTarget) await refreshSavedQuotation();
       // Preserve changes made while this request was in flight.
       for (const [id, payload] of stagedEntries) {
         if (linePendingRef.current.get(id) === payload) linePendingRef.current.delete(id);
@@ -602,6 +627,10 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
       if (clientBrandPendingRef.current === savedClientBrand) clientBrandPendingRef.current = null;
       syncPendingState();
       setSaveStatus(linePendingRef.current.size || metaPendingRef.current || clientBrandPendingRef.current ? "pending" : "saved");
+      if (revisionTarget) {
+        hasUnsavedRef.current = false;
+        router.push(`/discovery/quotations/${revisionTarget.newQuotationId}`);
+      }
       return true;
     } catch (error) {
       setSaveStatus("error");
@@ -611,7 +640,7 @@ export function QuotationManualSaveProvider({ quotationId, items, children }: Pr
       setSavePending(false);
       savePendingRef.current = false;
     }
-  }, [quotationId, refreshSavedQuotation, confirmSave, syncPendingState, history]);
+  }, [quotationId, status, router, refreshSavedQuotation, confirmSave, syncPendingState, history]);
 
   const discardAll = useCallback(async () => {
     if (savePendingRef.current || !hasUnsavedRef.current) return;

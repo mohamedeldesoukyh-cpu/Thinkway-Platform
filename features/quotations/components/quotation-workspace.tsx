@@ -138,7 +138,7 @@ function QuotationWorkspaceBody({
   clientReview?: QuotationClientReviewView | null;
 }) {
   return (
-    <QuotationDesignLocaleProvider><QuotationManualSaveProvider quotationId={detail.id} items={detail.items}>
+    <QuotationDesignLocaleProvider><QuotationManualSaveProvider key={detail.id} quotationId={detail.id} status={detail.status} items={detail.items}>
       <QuotationRateCardTools detail={detail}><DeliverableFavoritesProvider>
       <QuotationWorkspaceContent
         detail={detail}
