@@ -1,7 +1,7 @@
 "use client";
 
 import { CreateShortlistDialog } from "@/features/discovery/shortlists/components/create-shortlist-dialog";
-import type { ShortlistBrandOption } from "@/features/discovery/shortlists/types";
+import type { ShortlistBrandOption, ShortlistClientOption } from "@/features/discovery/shortlists/types";
 
 import { ShortlistListFilterBar } from "./shortlist-list-filter-bar";
 import type { ShortlistListFilterState } from "../shortlist-list-filters";
@@ -10,6 +10,7 @@ type Props = {
   filters: ShortlistListFilterState;
   onChange: (filters: ShortlistListFilterState) => void;
   brands: ShortlistBrandOption[];
+  clients: ShortlistClientOption[];
   resultCount: number;
   totalCount: number;
 };
@@ -19,6 +20,7 @@ export function ShortlistsListMergedHeader({
   filters,
   onChange,
   brands,
+  clients,
   resultCount,
   totalCount,
 }: Props) {
@@ -35,7 +37,7 @@ export function ShortlistsListMergedHeader({
       />
 
       <div className="ml-auto shrink-0 sm:ml-0">
-        <CreateShortlistDialog brands={brands} />
+        <CreateShortlistDialog brands={brands} clients={clients} />
       </div>
     </div>
   );

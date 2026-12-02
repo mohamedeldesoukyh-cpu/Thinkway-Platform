@@ -230,6 +230,16 @@ export async function createShortlistV2(
   const visibility: ShortlistVisibilityV2 =
     input.visibility === "client_shared" ? "team" : input.visibility ?? "private";
 
+  let clientId = input.clientId || null;
+  if (input.brandId) {
+    const { data: brand, error: brandError } = await actor.supabase
+      .from("brands").select("client_id").eq("id", input.brandId).maybeSingle();
+    if (brandError) throw new Error(brandError.message);
+    if (!brand) throw new Error("Selected brand was not found.");
+    if (clientId && brand.client_id !== clientId) throw new Error("Selected brand does not belong to this client.");
+    clientId = brand.client_id;
+  }
+
   const { data, error } = await actor.supabase
     .from("discovery_shortlists")
     .insert({
@@ -239,7 +249,7 @@ export async function createShortlistV2(
       created_by: actor.userId,
       visibility,
       status: "draft",
-      client_id: input.clientId || null,
+      client_id: clientId,
       brand_id: input.brandId || null,
       campaign_header_id: input.campaignHeaderId || null,
     })
