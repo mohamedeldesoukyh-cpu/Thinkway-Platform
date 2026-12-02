@@ -262,6 +262,8 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 
   const foot = `<div class="qfoot">Thinkway (<span lang="ar" dir="rtl" class="agency-arabic">ثنكواى</span>) · CR ${escapeHtml(agency.commercialRegister)} · VAT ${escapeHtml(agency.vatNumber)} · Tax Reg. ${escapeHtml(agency.taxRegistration)} · ${escapeHtml(agency.registeredAddress)} · ${escapeHtml(agency.email)}<br>CONFIDENTIAL &amp; PROPRIETARY — THINKWAY 2026 · ${docNum}</div>`;
 
+  const printFooter = JSON.stringify(`Thinkway (ثنكواى) · CR ${agency.commercialRegister} · VAT ${agency.vatNumber} · Tax Reg. ${agency.taxRegistration}\n${agency.registeredAddress} · ${agency.email}\nCONFIDENTIAL & PROPRIETARY — THINKWAY 2026 · ${data.documentNumber}`).replace(/\\n/g, "\\a ");
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -277,7 +279,7 @@ ${ARABIC_REPORT_FONT_CSS}
 .vendor-io-document .agency-arabic { font-family: "Report Arabic"; letter-spacing: normal; }
 .vendor-io-document [data-vendor-io-endorsement] img { mix-blend-mode: multiply; }
 /* Use the A4 printable width in both preview and export, avoiding PDF reflow. */
-@page { size: A4; margin: 0; }
+@page { size: A4; margin: 0 0 24mm; @bottom-center { content: ${printFooter}; font-family: Inter, "Report Arabic", sans-serif; font-size: 9px; line-height: 1.5; color: #7c88a4; white-space: pre-wrap; text-align: center; } }
 .vendor-io-document .paper { width: 210mm; }
 .vendor-io-document .hero { padding: 28px 32px; }
 .vendor-io-document .qsec,.vendor-io-document .section { padding: 20px 32px; }
@@ -286,7 +288,10 @@ ${ARABIC_REPORT_FONT_CSS}
 .vendor-io-document .terms-list li > span:last-child { white-space: pre-line; }
 .vendor-io-document .qgrand { gap: 12px; }
 .vendor-io-document .qgrand .gv { white-space: nowrap; font-size: 24px; }
-@media print { .vendor-io-document .paper { width: 100%; } }
+@media print {
+  .vendor-io-document .paper { width: 100%; }
+  .vendor-io-document .qfoot { display: none; }
+}
 @media print { .vendor-io-document .qsec:has(> .qgrid2) { break-inside: avoid; page-break-inside: avoid; } }
 </style>
 </head>
