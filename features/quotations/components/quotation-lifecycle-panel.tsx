@@ -278,7 +278,10 @@ export function QuotationLifecyclePanel({ detail, promoteOptions }: Props) {
                     quotationId: detail.id,
                     revisionNotes,
                   });
-                  if (res.ok) setVersionOpen(false);
+                  if (res.ok && res.data) {
+                    setVersionOpen(false);
+                    router.push(quotationDetailPath(res.data.newQuotationId, res.data.serialNumber));
+                  }
                   return res;
                 })
               }

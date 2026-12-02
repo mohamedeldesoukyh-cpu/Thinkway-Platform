@@ -253,7 +253,7 @@ export function QuotationPreviewToolbarActions({
           <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
             Download as — {activeTemplate.label.toLowerCase()} layout
           </DropdownMenuLabel>
-          {EXPORT_FORMATS.filter(f => !isQuotationListTemplate(exportTemplate) || f.format !== "excel").map(({ format, label, icon: Icon }) => (
+          {EXPORT_FORMATS.filter(f => exportTemplate === "creator-list-cost" || !isQuotationListTemplate(exportTemplate) || f.format !== "excel").map(({ format, label, icon: Icon }) => (
             <DropdownMenuItem
               key={format}
               onSelect={(event) => {
@@ -277,7 +277,7 @@ export function QuotationPreviewToolbarActions({
         onWorkspaceSelectionChange={onSelectedItemIdsChange}
         summarizeSelection={summarizeSelection}
         quotationTotalSource={{items, currency: currency || "EGP", issueDate}}
-        proposalStorageKey={isQuotationListTemplate(pending?.template ?? exportTemplate) ? quotationId : undefined}
+        proposalStorageKey={(pending?.template ?? exportTemplate) !== "creator-list-cost" && isQuotationListTemplate(pending?.template ?? exportTemplate) ? quotationId : undefined}
         title="Select creators for quotation"
         confirmLabel={pending?.type === "export" ? "Export" : "Open preview"}
         confirmDisabled={platformsLoading}

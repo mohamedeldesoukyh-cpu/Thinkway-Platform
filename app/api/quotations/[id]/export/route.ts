@@ -1,3 +1,4 @@
+import { buildCreatorListCostExcel } from "@/features/quotations/export/quotation-creator-list-cost-excel";
 import {quotationDownloadName,downloadDisposition} from '@/lib/documents/download-filename';
 import { parseProposalOptions } from "@/features/quotations/export/proposal-options";
 import { quotationListPdfOptions } from "@/features/quotations/export/quotation-creator-list";
@@ -65,7 +66,7 @@ export async function GET(request: Request, context: RouteContext) {
   const format = searchParams.get("format") ?? "preview";
   const download = searchParams.get("download") === "1";
   const template = resolveQuotationTemplate(searchParams.get("template"));
-  if (isQuotationListTemplate(template) && format === "excel") return NextResponse.json({ error: "Use HTML, PDF or PowerPoint for creator-list reports." }, { status: 400 });
+  if (isQuotationListTemplate(template) && template !== "creator-list-cost" && format === "excel") return NextResponse.json({ error: "Use HTML, PDF or PowerPoint for creator-list reports." }, { status: 400 });
   const itemIds = searchParams.get("items")
     ? searchParams
         .get("items")!
@@ -107,6 +108,7 @@ export async function GET(request: Request, context: RouteContext) {
         : undefined;
     const { rate: displayFxRateToEgp, directRates } = await resolveQuotationDisplayRates(supabase, enriched.currency || "EGP", enriched.issue_date);
     let doc = buildQuotationDocument(enriched, {
+      audience: template === "creator-list-cost" ? "internal" : "client",
       template,
       itemIds,
       proposalOptions: parseProposalOptions(searchParams.get("proposals")),
@@ -114,7 +116,7 @@ export async function GET(request: Request, context: RouteContext) {
       publicationShotsByCreatorKey,
       displayFxRateToEgp, directRates,
     });
-    if (format !== "excel") {
+    if (format !== "excel" || template === "creator-list-cost") {
       if (isQuotationListTemplate(template)) {
         const identity = await loadCreatorListClientIdentity(supabase, enriched.client_id, template !== "client-list-by-name");
         doc.clientLogo = identity?.logo ?? null;
@@ -131,7 +133,7 @@ export async function GET(request: Request, context: RouteContext) {
     );
 
     if (format === "excel") {
-      const buffer = await buildQuotationExcel(enriched, { itemIds, platforms, displayFxRateToEgp, directRates, proposalOptions: parseProposalOptions(searchParams.get("proposals")) });
+      const buffer = template === "creator-list-cost" ? await buildCreatorListCostExcel(doc, enriched) : await buildQuotationExcel(enriched, { itemIds, platforms, displayFxRateToEgp, directRates, proposalOptions: parseProposalOptions(searchParams.get("proposals")) });
       return new NextResponse(buffer as unknown as BodyInit, {
         headers: withExportCacheHeaders({
           "Content-Type":

@@ -58,6 +58,7 @@ export async function renderQuotationPreviewHtml(
     : undefined;
   const { rate: displayFxRateToEgp, directRates } = await resolveQuotationDisplayRates(supabase, enriched.currency || "EGP", enriched.issue_date);
   let doc = buildQuotationDocument(enriched, {
+      audience: template === "creator-list-cost" ? "internal" : "client",
     template,
     itemIds: options?.itemIds,
     proposalOptions: options?.proposalOptions,

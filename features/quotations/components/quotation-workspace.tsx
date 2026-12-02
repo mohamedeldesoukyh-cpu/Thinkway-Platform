@@ -1062,7 +1062,7 @@ function QuotationWorkspaceContent({
         onWorkspaceSelectionChange={(itemIds) => setSelectedIds(new Set(itemIds))}
         summarizeSelection={summarizePreviewSelection}
         quotationTotalSource={{items: detail.items, currency: detail.currency || "EGP", issueDate: detail.issue_date}}
-        proposalStorageKey={isQuotationListTemplate(exportTemplate) ? detail.id : undefined}
+        proposalStorageKey={exportTemplate !== "creator-list-cost" && isQuotationListTemplate(exportTemplate) ? detail.id : undefined}
         title="Select creators for quotation"
         confirmLabel="Open preview"
         confirmDisabled={previewPlatformsLoading}

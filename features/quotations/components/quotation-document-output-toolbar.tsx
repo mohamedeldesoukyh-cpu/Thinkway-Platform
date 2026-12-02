@@ -197,7 +197,7 @@ export function QuotationDocumentOutputToolbar({
         activeTemplateId={exportTemplate}
         onTemplateChange={(id) => onExportTemplateChange(id as QuotationTemplateVariant)}
         onOpenPreview={() => openSelection({ type: "preview", template: exportTemplate })}
-        formats={QUOTATION_EXPORT_FORMATS.filter(f => !isQuotationListTemplate(exportTemplate) || f.id !== "excel")}
+        formats={QUOTATION_EXPORT_FORMATS.filter(f => exportTemplate === "creator-list-cost" || !isQuotationListTemplate(exportTemplate) || f.id !== "excel")}
         onExport={(formatId) =>
           openSelection({ type: "export", format: formatId, template: exportTemplate })
         }
@@ -228,7 +228,7 @@ export function QuotationDocumentOutputToolbar({
         onWorkspaceSelectionChange={onSelectedItemIdsChange}
         summarizeSelection={summarizeSelection}
         quotationTotalSource={{items, currency: currency || "EGP", issueDate}}
-        proposalStorageKey={isQuotationListTemplate(pending?.template ?? exportTemplate) ? quotationId : undefined}
+        proposalStorageKey={(pending?.template ?? exportTemplate) !== "creator-list-cost" && isQuotationListTemplate(pending?.template ?? exportTemplate) ? quotationId : undefined}
         title="Select creators for quotation"
         confirmLabel={pending?.type === "export" ? "Export" : "Open preview"}
         confirmDisabled={platformsLoading}
