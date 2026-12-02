@@ -12,8 +12,6 @@
 .sl-redesign .sl-head .sl-tools button.sl-primary { background:white;color:var(--q-blue-i);border-color:white; }
 .sl-redesign .sl-head .sl-tools button.sl-warn { background:rgba(255,214,140,.2);border-color:rgba(255,214,140,.4);color:#FFE2AE; }
 .sl-redesign .sl-head .sl-tools button span { background:transparent;color:inherit;border-color:rgba(255,255,255,.3); }
-.sl-redesign .sl-nav a { color:white;background:transparent;border:0;border-radius:5px;height:26px;min-height:26px;padding:0 8px;font-size:11px;box-shadow:none; }
-.sl-redesign .sl-nav a:hover { background:rgba(255,255,255,.22); }
 .sl-redesign .sl-head__ctx { line-height:1.25; }
 .sl-redesign .tw-c { background:var(--q-surf);border:1px solid var(--q-hair);border-radius:13px;box-shadow:var(--q-e1);margin:0;overflow:hidden; }
 .sl-redesign .tw-ch { padding:10px 14px;gap:9px;min-height:0;border-color:var(--q-hair); }
