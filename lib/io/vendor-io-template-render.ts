@@ -8,6 +8,7 @@ import { THINKWAY_AGENCY_DEFAULTS } from "@/lib/io/thinkway-agency-defaults";
 import type { VendorIoDocumentData } from "@/lib/io/vendor-io-document-types";
 import { formatMoneyDetail } from "@/lib/finance/currency-format";
 import { applyThinkwayLogoToDocumentHtml } from "@/lib/reports/document/thinkway-report-logo";
+import { ARABIC_REPORT_FONT_CSS } from "@/lib/reports/document/arabic-report-font";
 import endorsementAssets from "@/lib/io/client-io-endorsement-assets.json";
 
 const TEMPLATE_PATH = join(process.cwd(), "lib/io/templates/Thinkway_IO_Global.html");
@@ -259,7 +260,7 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 
   const terms = `<section class="qsec section terms-section"><div class="qh"><span class="qnum">8</span><h3 class="section-title">Terms &amp; Conditions</h3></div><ul class="terms-list">${renderTermsListHtml(data.terms)}</ul></section>`;
 
-  const foot = `<div class="qfoot">Thinkway (ثينكواي) · CR ${escapeHtml(agency.commercialRegister)} · VAT ${escapeHtml(agency.vatNumber)} · Tax Reg. ${escapeHtml(agency.taxRegistration)} · ${escapeHtml(agency.registeredAddress)} · ${escapeHtml(agency.email)}<br>CONFIDENTIAL &amp; PROPRIETARY — THINKWAY 2026 · ${docNum}</div>`;
+  const foot = `<div class="qfoot">Thinkway (<span lang="ar" dir="rtl" class="agency-arabic">ثنكواى</span>) · CR ${escapeHtml(agency.commercialRegister)} · VAT ${escapeHtml(agency.vatNumber)} · Tax Reg. ${escapeHtml(agency.taxRegistration)} · ${escapeHtml(agency.registeredAddress)} · ${escapeHtml(agency.email)}<br>CONFIDENTIAL &amp; PROPRIETARY — THINKWAY 2026 · ${docNum}</div>`;
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -272,6 +273,9 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 ${IO_CLASSIC_DOCUMENT_STYLES}
+${ARABIC_REPORT_FONT_CSS}
+.vendor-io-document .agency-arabic { font-family: "Report Arabic"; letter-spacing: normal; }
+.vendor-io-document [data-vendor-io-endorsement] img { mix-blend-mode: multiply; }
 /* Use the A4 printable width in both preview and export, avoiding PDF reflow. */
 @page { size: A4; margin: 0; }
 .vendor-io-document .paper { width: 210mm; }
