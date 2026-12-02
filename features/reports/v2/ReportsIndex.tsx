@@ -444,7 +444,7 @@ function ReportRow({
           <span className="rp-act rp-act--mute" title="Open report to view available actions"
             aria-label="Open report to view available actions"><Screen /></span>)}
         <CopyLink href={r.href} title={r.title} />
-        <span className="rp-act rp-act--go" aria-hidden="true"><ArrowRight /></span>
+        <Link className="rp-act rp-act--go" href={r.href} aria-label={`Open ${r.title}`}><ArrowRight /></Link>
       </span>
     </li>);
 }
