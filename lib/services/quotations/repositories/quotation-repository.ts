@@ -447,13 +447,15 @@ export async function copyQuotationItems(
   sourceQuotationId: string,
   targetQuotationId: string
 ) {
-  const { data: items } = await supabase
+  const { data: items, error: readError } = await supabase
     .from("quotation_items")
     .select("*")
     .eq("quotation_id", sourceQuotationId)
     .order("sort_order", { ascending: true });
 
-  if (!items?.length) return;
+  if (readError) throw new Error(readError.message);
+  if (!items?.length) return {} as Record<string, string>;
+  const itemIdMap: Record<string, string> = {};
 
   const inserts = (items as Array<Record<string, unknown>>).map((row) => {
     const {
@@ -464,10 +466,14 @@ export async function copyQuotationItems(
       source_shortlist_item_id: _s,
       ...rest
     } = row;
-    return { ...rest, quotation_id: targetQuotationId, source_shortlist_item_id: null };
+    const id = crypto.randomUUID();
+    itemIdMap[String(_id)] = id;
+    return { ...rest, id, quotation_id: targetQuotationId, source_shortlist_item_id: null };
   });
 
-  await insertQuotationItems(supabase, inserts);
+  const { error } = await insertQuotationItems(supabase, inserts);
+  if (error) throw new Error(error.message);
+  return itemIdMap;
 }
 
 export async function copyQuotationItemsToShortlist(
