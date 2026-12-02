@@ -59,6 +59,9 @@ jobs:
       - name: Reports directory regression
         run: npx tsx --test features/reports/v2/catalogue.test.ts
 
+      - name: Quotation version navigation
+        run: npx tsx --test lib/quotations/quotation-versions.test.ts lib/navigation/media-records.test.ts
+
       - name: FX reporting regression
         run: npm run test:fx
 

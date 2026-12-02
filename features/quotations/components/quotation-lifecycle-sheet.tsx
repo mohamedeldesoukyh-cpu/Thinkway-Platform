@@ -315,7 +315,11 @@ export function QuotationLifecycleSheet({
                     quotationId: detail.id,
                     revisionNotes,
                   });
-                  if (res.ok) setVersionOpen(false);
+                  if (res.ok && res.data) {
+                    setVersionOpen(false);
+                    onOpenChange(false);
+                    router.push(quotationDetailPath(res.data.newQuotationId, res.data.serialNumber));
+                  }
                   return res;
                 })
               }
