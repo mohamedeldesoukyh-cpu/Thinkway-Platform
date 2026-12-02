@@ -260,7 +260,7 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
 
   const terms = `<section class="qsec section terms-section"><div class="qh"><span class="qnum">8</span><h3 class="section-title">Terms &amp; Conditions</h3></div><ul class="terms-list">${renderTermsListHtml(data.terms)}</ul></section>`;
 
-  const foot = `<div class="qfoot">Thinkway (<span lang="ar" dir="rtl" class="agency-arabic">ثنكواى</span>) · CR ${escapeHtml(agency.commercialRegister)} · VAT ${escapeHtml(agency.vatNumber)} · Tax Reg. ${escapeHtml(agency.taxRegistration)} · ${escapeHtml(agency.registeredAddress)} · ${escapeHtml(agency.email)}<br>CONFIDENTIAL &amp; PROPRIETARY — THINKWAY 2026 · ${docNum}</div>`;
+  const foot = `<div class="qfoot">Thinkway (<span lang="ar" dir="rtl" class="agency-arabic">ثنكواى</span>) · CR ${escapeHtml(agency.commercialRegister)} · VAT ${escapeHtml(agency.vatNumber)} · Tax Reg. ${escapeHtml(agency.taxRegistration)} · ${escapeHtml(agency.registeredAddress)}<br>${escapeHtml(agency.email)} · CONFIDENTIAL &amp; PROPRIETARY — THINKWAY 2026 · ${docNum}</div>`;
 
   const printFooter = JSON.stringify(`Thinkway (ثنكواى) · CR ${agency.commercialRegister} · VAT ${agency.vatNumber} · Tax Reg. ${agency.taxRegistration} · ${agency.registeredAddress}\n${agency.email} · CONFIDENTIAL & PROPRIETARY — THINKWAY 2026 · ${data.documentNumber}`).replace(/\\n/g, "\\a ");
 
@@ -284,7 +284,7 @@ ${ARABIC_REPORT_FONT_CSS}
 .vendor-io-document .paper { width: 210mm; }
 .vendor-io-document .hero { padding: 18px 32px; }
 .vendor-io-document .qsec,.vendor-io-document .section { padding: 12px 32px; }
-.vendor-io-document .qfoot { padding: 12px 32px; }
+.vendor-io-document .qfoot { padding: 12px 32px; font-size: 9px; line-height: 1.5; letter-spacing: normal; }
 .vendor-io-document .htype { margin-top: 14px; }
 .vendor-io-document .htype h1 { font-size: 26px; }
 .vendor-io-document .hpills { margin-top: 10px; }
