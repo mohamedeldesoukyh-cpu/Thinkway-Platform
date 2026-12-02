@@ -172,3 +172,14 @@ test('legacy service descriptions use the recorded line platform, not every conn
  assert.match(html,/href="https:\/\/www.instagram.com\/legacy-creator\/"/);
  assert.ok(!html.includes('https://www.tiktok.com/legacy-creator/'));
 });
+
+test('internal cost report includes client branding on cover and service pages', () => {
+  const doc = buildQuotationDocument(mockDetail(), { audience: 'internal', template: 'creator-list-cost' });
+  doc.clientLogo = 'data:image/png;base64,dGVzdA==';
+  doc.reportPartnerName = 'Client partner';
+  const html = buildQuotationHtml(doc);
+  assert.match(html, /class="cover-client-logo"/);
+  assert.match(html, /class="report-client-logo"/);
+  assert.match(html, /Client partner/);
+  assert.match(html, /\.cov \.cov__client h1\{font-size:52px/);
+});
