@@ -52,6 +52,19 @@ export async function generateVendorIoDocument(
     return { vendorIoId, documentNumber: io?.document_number ?? vendorIoId, html: signed.signed_html,
       htmlUrl: null, pdfUrl: signed.signed_pdf_path, generatedAt: signed.signed_at };
   }
+  // Issued agreements must retain the exact original document, including legacy
+  // approvals without an electronic signature record. Never re-stamp them.
+  const { data: existing, error: existingError } = await supabase.from("vendor_ios")
+    .select("document_number,status,sent_at,delivered_at,approved_at,signing_document_html,terms_html,generated_html_url,generated_pdf_url,document_generated_at,created_at")
+    .eq("id", vendorIoId).single();
+  if (existingError || !existing) throw new Error("Could not verify the existing IO document.");
+  if (existing.sent_at || existing.delivered_at || existing.approved_at || !["draft", "generated"].includes(existing.status)) {
+    const snapshot = existing.signing_document_html || existing.terms_html;
+    if (!snapshot) throw new Error("The original issued IO is unavailable. Please open its saved attachment.");
+    return { vendorIoId, documentNumber: existing.document_number ?? vendorIoId,
+      html: snapshot, htmlUrl: existing.generated_html_url, pdfUrl: existing.generated_pdf_url,
+      generatedAt: existing.document_generated_at ?? existing.created_at };
+  }
   const data = await loadVendorIoDocumentData(supabase, vendorIoId);
   const html = renderVendorIoHtml(data);
   const generatedAt = new Date().toISOString();
