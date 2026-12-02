@@ -21,7 +21,9 @@ import {
   getClientsForSelect,
   getMasterDataOptions,
 } from "@/lib/master-data/queries";
-import { isCommercialSyncEnabled, stripQuotationVersionSuffix } from "@/lib/commercial-sync/rules";
+import { isCommercialSyncEnabled } from "@/lib/commercial-sync/rules";
+import { latestQuotationVersions } from "@/lib/quotations/quotation-versions";
+import { loadQuotationVersionChain } from "./quotation-version-navigation";
 import {
   readHideCostAndFees,
   asMetadataRecord,
@@ -190,29 +192,36 @@ export async function getPromoteWizardOptions(
 export async function getQuotationsList(
   supabase: SupabaseClient<Database>
 ): Promise<QuotationListRow[]> {
-  const { data, error } = await supabase
-    .from("quotations")
-    .select(
-      `id, serial_number, name, status, shortlist_id, is_archived,
-       owner_id, client_id, brand_id, campaign_header_id,
-       total_cost_egp, total_revenue_egp, total_gp_value_egp, total_gp_pct,
-       total_af_egp, issue_date, validity_date, version,
-       created_at, updated_at,
-       clients:client_id(name),
-       brands:brand_id(name),
-       campaign_headers:campaign_header_id(name),
-       owner:owner_id(full_name),
-       quotation_items(count)`
-    )
-    .order("created_at", { ascending: false });
+  const allRows: Record<string, unknown>[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await supabase
+      .from("quotations")
+      .select(
+        `id, serial_number, name, status, shortlist_id, is_archived,
+         owner_id, client_id, brand_id, campaign_header_id,
+         total_cost_egp, total_revenue_egp, total_gp_value_egp, total_gp_pct,
+         total_af_egp, issue_date, validity_date, version, version_number, parent_quotation_id,
+         created_at, updated_at,
+         clients:client_id(name),
+         brands:brand_id(name),
+         campaign_headers:campaign_header_id(name),
+         owner:owner_id(full_name),
+         quotation_items(count)`
+      )
+      .order("created_at", { ascending: false }).order("id").range(offset, offset + 999);
 
-  if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message);
+    allRows.push(...(data ?? []) as Record<string, unknown>[]);
+    if (!data || data.length < 1000) break;
+  }
 
-  const rows = (data ?? []).map((raw) => {
+  const rows = latestQuotationVersions(allRows.map((raw) => {
     const row = raw as Record<string, unknown>;
     const itemsAgg = row.quotation_items as Array<{ count: number }> | undefined;
     return {
       id: row.id as string,
+      parent_quotation_id: (row.parent_quotation_id as string | null) ?? null,
+      version_number: Number(row.version_number ?? 1),
       serial_number: (row.serial_number as string | null) ?? null,
       name: row.name as string,
       status: row.status as QuotationStatus,
@@ -240,7 +249,7 @@ export async function getQuotationsList(
       created_at: row.created_at as string,
       updated_at: row.updated_at as string,
     };
-  });
+  })).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   if (rows.length === 0) return rows;
 
@@ -529,21 +538,7 @@ export async function getQuotationDetail(
   const serialNumber = (row.serial_number as string | null) ?? null;
   const versionNumber = Number(row.version_number ?? 1);
 
-  const baseSerial = stripQuotationVersionSuffix(serialNumber);
-  let versionChain: QuotationVersionSummary[] = [];
-  if (baseSerial) {
-    const { data: siblings } = await supabase
-      .from("quotations")
-      .select("id, serial_number, version_number, status")
-      .ilike("serial_number", `${baseSerial}%`)
-      .order("version_number", { ascending: true });
-    versionChain = ((siblings ?? []) as Array<Record<string, unknown>>).map((s) => ({
-      id: s.id as string,
-      serial_number: (s.serial_number as string | null) ?? null,
-      version_number: Number(s.version_number ?? 1),
-      status: s.status as QuotationStatus,
-    }));
-  }
+  const versionChain: QuotationVersionSummary[] = await loadQuotationVersionChain(supabase, row.id as string);
 
   const detail = {
     id: row.id as string,

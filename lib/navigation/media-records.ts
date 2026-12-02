@@ -2,7 +2,7 @@ import { formatDocumentNumberForDisplay } from '@/lib/documents/format-document-
 import { campaignDetailPath, quotationDetailPath, shortlistDetailPath } from '@/lib/routing/entity-paths';
 
 export type MediaRecordKind = 'campaigns' | 'quotations' | 'shortlists';
-export type MediaRecord = { id: string; number: string; client: string; name: string };
+export type MediaRecord = { id: string; number: string; client: string; name: string; versionIds?: string[] };
 
 /** Campaign summaries derive their canonical slug from the name. Avoid an ID redirect. */
 export function mediaRecordHref(kind: MediaRecordKind, row: MediaRecord, activeTab?: string) {

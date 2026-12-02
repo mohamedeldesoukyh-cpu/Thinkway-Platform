@@ -28,7 +28,7 @@ export function MediaRecordNavigator({kind, currentId, activeTab}: {kind: MediaR
     }).catch(() => { if (!cancelled) { setError('Could not load records. Please try again.'); setLoading(false); } });
     return () => { cancelled = true; };
   }, [kind, attempt]);
-  const index = records.findIndex(row => row.id === currentId);
+  const index = records.findIndex(row => row.id === currentId || (currentId && row.versionIds?.includes(currentId)));
   const matches = filterMediaRecords(records, query);
   const label = kind === 'campaigns' ? 'Camp#' : kind === 'quotations' ? 'Quote#' : 'List#';
   function choose(id: string) {
