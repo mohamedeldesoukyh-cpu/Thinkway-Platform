@@ -1,0 +1,10 @@
+{
+  "financeSignature": "827849d85d22d2e785c83998eeb5ec70f5f2e2571d30cbf0ee58818e93690e3d",
+  "workspaceOrder": [
+    "workspace-redesign.css",
+    "workspace-controls.css",
+    "workspace-bodies.css",
+    "workspace-details.css",
+    "workspace-reference-layout.css"
+  ]
+}
