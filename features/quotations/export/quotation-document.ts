@@ -179,6 +179,7 @@ export type QuotationDocCollapseContentGroup = {
 
 export type QuotationDocRow = {
   itemId?: string;
+  primaryPlatform?: string;
   quotedPlatforms?: string[];
   creator: string;
   option: string;
@@ -680,6 +681,7 @@ function buildDocRow(
 
   const row: QuotationDocRow = {
     itemId: item.id,
+    primaryPlatform: item.platform ? canonicalPlatformKey(item.platform) : undefined,
     quotedPlatforms: exportQuotedPlatforms(item),
     creator: item.creator_name ?? item.handle ?? "Creator",
     option: quotationOptionLabel(item),

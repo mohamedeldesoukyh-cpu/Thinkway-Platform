@@ -162,3 +162,13 @@ test('Excel retains numeric costs, currency totals, wrapping, filters and frozen
  assert.match(sheet.getCell('E7').formula,/^SUMIFS/);
  assert.ok(!JSON.stringify(sheet.model).includes('Client price'));
 });
+
+test('legacy service descriptions use the recorded line platform, not every connected account',()=>{
+ const doc=buildQuotationDocument(mockDetail(),{template:'creator-list-cost',audience:'internal'});
+ doc.creatorGroups[0].rows[0].quotedPlatforms=[];
+ doc.creatorGroups[0].rows[0].allPlatforms=false;
+ doc.creatorGroups[0].platformMetrics=['instagram','tiktok'].map(platform=>({platform,followers:'100',engagement:'1%',views:'10',avatarUrl:null,profileUrl:`https://www.${platform}.com/legacy-creator/`}));
+ const html=buildQuotationHtml(doc);
+ assert.match(html,/href="https:\/\/www.instagram.com\/legacy-creator\/"/);
+ assert.ok(!html.includes('https://www.tiktok.com/legacy-creator/'));
+});
