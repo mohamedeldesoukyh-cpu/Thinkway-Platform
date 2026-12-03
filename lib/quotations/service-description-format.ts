@@ -1,4 +1,4 @@
-export const DESCRIPTION_FONTS = { default: 'inherit', arial: 'Arial', georgia: 'Georgia', times: 'Times New Roman' } as const;
+export const DESCRIPTION_FONTS = { default: 'inherit', arial: 'Arimo', georgia: 'Gelasio', times: 'Gelasio' } as const;
 export type DescriptionFont = keyof typeof DESCRIPTION_FONTS;
 export type DescriptionRun = { text: string; bold: boolean; italic: boolean; underline: boolean; font?: DescriptionFont; color?: string };
 function safeColor(value: string): string | undefined {

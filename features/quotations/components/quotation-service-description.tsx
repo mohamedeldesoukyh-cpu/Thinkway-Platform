@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DESCRIPTION_FONTS, descriptionFromDom, descriptionHtml, descriptionPlainText, type DescriptionFont } from "@/lib/quotations/service-description-format";
 import { descriptionList } from '../description-lists';
+import { DESCRIPTION_FONT_CSS } from '@/lib/quotations/description-font-styles';
 import { DescriptionHistory, type TextSelection } from "../description-history";
 import { DESCRIPTION_MAX_CHARACTERS, DESCRIPTION_MAX_LINES, descriptionLimitError } from "../description-limits";
 
@@ -135,6 +136,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
   }
   const plain = descriptionPlainText(draft);
   if (editing) return <div onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit(); }}>
+    <style>{DESCRIPTION_FONT_CSS}</style>
     <div role="toolbar" aria-label="Description formatting" style={{display:'flex',alignItems:'center',gap:3,flexWrap:'wrap',padding:'3px 0',fontSize:11}}>
       {([['bold', 'Bold', 'Ctrl+B', 'B'], ['italic', 'Italic', 'Ctrl+L', 'I'], ['underline', 'Underline', 'Ctrl+U', 'U']] as const).map(([name, label, shortcut, symbol]) =>
         <button key={name} type="button" title={`${label} (${shortcut})`} aria-label={label} className="rounded border" style={{width:25,height:24,fontSize:12,fontWeight:name==='bold'?700:400,fontStyle:name==='italic'?'italic':'normal',textDecoration:name==='underline'?'underline':'none'}} onMouseDown={event => event.preventDefault()} onClick={() => command(name)}>{symbol}</button>)}
@@ -142,7 +144,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
       <button type="button" aria-label="Bullet list" title="Bullet list" className="rounded border" style={{width:25,height:24}} onMouseDown={e=>e.preventDefault()} onClick={()=>list(false)}>•</button>
       <button type="button" aria-label="Wrap text" aria-pressed={wrap} title="Wrap text in the editor on/off" className="rounded border" style={{height:24,padding:'0 5px',background:wrap?'#eef3ff':undefined}} onMouseDown={e=>e.preventDefault()} onClick={()=>setWrap(!wrap)}>↵</button>
       <select aria-label="Font style" title="Font style" value={font} onMouseDown={captureSelection} onFocus={captureSelection} onChange={e=>{const next=e.target.value as DescriptionFont;setFont(next);selectCommand('fontName',next==='default'?'inherit':DESCRIPTION_FONTS[next]);}} style={{width:90,height:24,fontSize:11,border:'1px solid #dbe2ee',borderRadius:4}}>
-        <option value="default">Default font</option><option value="arial">Arial</option><option value="georgia">Georgia</option><option value="times">Times New Roman</option>
+        <option value="default">Default font</option><option value="arial">Arimo</option><option value="georgia">Gelasio</option>
       </select>
       <span style={{position:'relative'}}>
         <button type="button" aria-label="Text color" aria-expanded={colorOpen} title="Text color" className="rounded border" onMouseDown={e=>{captureSelection();e.preventDefault();}} onClick={()=>setColorOpen(!colorOpen)} style={{width:26,height:24,borderBottom:`3px solid ${color}`}}>A</button>
@@ -183,7 +185,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
     <p className="text-xs text-muted-foreground" aria-live="polite">{plain.length}/{DESCRIPTION_MAX_CHARACTERS} characters · {plain.split('\n').length}/{DESCRIPTION_MAX_LINES} lines · Ctrl+Enter to finish</p>
     {limitMessage && <p className="text-xs text-destructive" role="alert">{limitMessage}</p>}
   </div>;
-  return <button type="button" className={`qx-svc__desc ${!value || value === derived ? 'qx-svc__desc--derived' : ''}`} disabled={readOnly}
+  return <><style>{DESCRIPTION_FONT_CSS}</style><button type="button" className={`qx-svc__desc ${!value || value === derived ? 'qx-svc__desc--derived' : ''}`} disabled={readOnly}
     title="Click to edit the service description" onClick={() => { history.current = new DescriptionHistory(); initial.current = value; setLimitMessage(descriptionLimitError(value)); setDraft(value); setEditing(true); }}
-    dangerouslySetInnerHTML={{ __html: descriptionHtml(value || derived || 'Add a description') }} />;
+    dangerouslySetInnerHTML={{ __html: descriptionHtml(value || derived || 'Add a description') }} /></>;
 }
