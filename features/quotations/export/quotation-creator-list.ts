@@ -26,7 +26,7 @@ function layout(doc: QuotationDocument) {
 
 export function quotationListPdfOptions(doc: QuotationDocument) {
   if (doc.template === "creator-list-cost") return { ...CREATOR_LIST_PDF_OPTIONS, width: "1600px", height: "900px", viewport: {width:1600,height:900,deviceScaleFactor:1} };
-  if (isPricedCreatorListTemplate(doc.template) || (doc.source === "shortlist" && doc.template === "client-list-by-name")) return { ...CREATOR_LIST_PDF_OPTIONS, width: "1600px", height: "1080px", viewport: {width:1600,height:1080,deviceScaleFactor:1} };
+  if (isPricedCreatorListTemplate(doc.template) || (doc.source === "shortlist" && doc.template === "client-list-by-name")) return { ...CREATOR_LIST_PDF_OPTIONS, width: "1600px", height: "1080px", viewport: {width:1600,height:1080,deviceScaleFactor:1}, waitForDocumentAttribute: {name:'data-creator-list-ready',value:'true'} };
   const { height } = layout(doc);
   return { ...CREATOR_LIST_PDF_OPTIONS,
     width: "1600px", height: `${height}px`,
