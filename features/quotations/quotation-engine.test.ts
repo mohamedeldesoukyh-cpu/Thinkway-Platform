@@ -77,4 +77,27 @@ import {
   assert.equal(totals.lineCount, 2);
 }
 
+// Markup is an input, not the computed margin. Repeated saves must be stable.
+for (const cost of [1_500_000, 0, 123.45]) {
+  let input = {
+    mode: "cost_markup_pct" as const,
+    cost,
+    costCurrency: "EGP",
+    gpPct: 10,
+    afPct: 15,
+    fxRateToEgp: 1,
+  };
+  for (let save = 0; save < 3; save++) {
+    const line = normalizeCommercialLine(input);
+    assert.equal(line.gp_pct, 10, `markup must survive save ${save}`);
+    assert.equal(line.revenue, Math.round(cost * 1.1 * 100) / 100);
+    if (cost === 1_500_000) {
+      assert.equal(line.revenue, 1_650_000);
+      assert.equal(line.af_value, 247_500);
+      assert.equal(line.revenue + line.af_value, 1_897_500);
+    }
+    input = { ...input, cost: line.cost, gpPct: line.gp_pct };
+  }
+}
+
 console.log("quotation-engine.test.ts: all assertions passed");

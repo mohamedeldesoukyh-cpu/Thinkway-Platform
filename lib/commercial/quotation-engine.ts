@@ -44,6 +44,13 @@ export function normalizeCommercialLine(
     gpValue: input.gpValue,
   };
   const r = computeCommercials(commercial);
+  // Persist the percentage in the same basis as the selected input mode.
+  // computeCommercials returns margin on revenue, even for markup input;
+  // saving that margin as markup makes the price shrink on every reload/save.
+  const markupPct = Number(input.gpPct);
+  const persistedPct = input.mode === "cost_markup_pct"
+    ? Number.isFinite(markupPct) ? Math.round((markupPct + Number.EPSILON) * 10000) / 10000 : 0
+    : r.gpPct;
   // A display-currency price can have fractional native cents. Round only
   // after FX conversion; the quotation database retains this native precision.
   if (options?.preserveRevenuePrecision && input.mode === "cost_revenue" && r.valid && Number.isFinite(input.revenue)) {
@@ -60,7 +67,7 @@ export function normalizeCommercialLine(
     cost: r.cost,
     cost_currency: currency,
     revenue: r.revenue,
-    gp_pct: r.gpPct,
+    gp_pct: persistedPct,
     gp_value: r.gpValue,
     af_pct: af.afPct,
     af_value: af.afValue,

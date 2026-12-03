@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { normalizeCommercialLine } from "@/lib/commercial/quotation-engine";
 
 import { mapQuotationItemsToExecutionLineSeeds } from "@/lib/domains/commercial/quotation-execution-mapper";
 import type { QuotationDeliverable } from "@/lib/domains/commercial/quotation-types";
@@ -23,6 +24,7 @@ import { rollupDeliverableCommercials } from "@/lib/quotations/quotation-deliver
 import { linePendingDiffersFromItem } from "@/lib/quotations/quotation-line-pending-diff";
 import {
   computeLiveQuotationTotals,
+  computeQuotationRowComputed,
   draftFromQuotationItem,
   draftsFromItems,
   type QuotationRowDraft,
@@ -110,6 +112,36 @@ function persistLineMasterSave(
     deliverables: cleared,
   };
 }
+
+test("10% markup survives Cost Detail rollup, server normalization, and repeated reopen/save", () => {
+  const deliverables: QuotationDeliverable[] = [{
+    platform: "instagram", type: "ig_reel", quantity: 1,
+    cost: 1_500_000, cost_currency: "EGP", commercial_input_mode: "cost_markup_pct",
+    gp_pct: 10, af_pct: 15,
+  }];
+  const rolled = rollupDeliverableCommercials(deliverables, { lineCurrency: "EGP", fxRateToEgp: 1 })!;
+  let draft: QuotationRowDraft = {
+    id: "markup-regression", mode: rolled.mode, cost: rolled.cost, costCurrency: "EGP",
+    gpPct: rolled.gpPctInput, gpValue: rolled.gpValueInput, revenue: rolled.revenue,
+    afPct: rolled.afPct, fxRateToEgp: 1,
+  };
+  for (let save = 0; save < 3; save++) {
+    const pending = draftToLinePending(draft, deliverables);
+    const persisted = normalizeCommercialLine({
+      mode: pending.mode!, cost: pending.cost, costCurrency: pending.cost_currency!,
+      gpPct: pending.gp_pct, gpValue: pending.gp_value, revenue: pending.revenue,
+      afPct: pending.af_pct, fxRateToEgp: 1,
+    });
+    draft = draftFromQuotationItem(itemWithStaleDeliverables({ ...persisted, deliverables: pending.deliverables }));
+    const reopened = computeQuotationRowComputed(draft);
+    assert.equal(draft.gpPct, 10);
+    assert.equal(reopened.costEgp, 1_500_000);
+    assert.equal(reopened.revenue, 1_650_000);
+    assert.equal(reopened.afValue, 247_500);
+    assert.equal(reopened.agencyMargin, 397_500);
+    assert.equal(reopened.gpPct, 9.0909, "reported margin remains distinct from input markup");
+  }
+});
 
 test("edit → save → remount keeps Master; deliverables cannot override", () => {
   const before = itemWithStaleDeliverables();

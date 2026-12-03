@@ -114,6 +114,7 @@ export type NormalizedCommercialLine = {
   cost: number;
   cost_currency: string;
   revenue: number;
+  /** Markup input for cost_markup_pct; margin on revenue for other modes. */
   gp_pct: number;
   gp_value: number;
   af_pct: number;
