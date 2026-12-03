@@ -29,7 +29,7 @@ import { initialsFromCreatorName } from "@/lib/performance/creator-avatar";
 import { cn } from "@/lib/utils";
 import type { ShortlistVisibilityV2 } from "@/types/database";
 
-import { createShortlistV2, refreshShortlistBrandOptions } from "../actions";
+import { createShortlistV2 } from "../actions";
 import {
   SELECTABLE_SHORTLIST_VISIBILITIES,
   SHORTLIST_VISIBILITY_LABELS,
@@ -94,7 +94,7 @@ function ShortlistPreviewAvatarStack() {
 }
 
 export function CreateShortlistDialog({
-  brands: initialBrands,
+  brands,
   clients,
   trigger,
 }: {
@@ -103,9 +103,7 @@ export function CreateShortlistDialog({
   trigger?: React.ReactNode;
 }) {
   const router = useRouter();
-  const [brands, setBrands] = useState(initialBrands);
   const returningFromBrands = useRef(false);
-  const [refreshingBrands, setRefreshingBrands] = useState(false);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -117,26 +115,13 @@ export function CreateShortlistDialog({
 
   useEffect(() => {
     if (!open) return;
-    let active = true;
-    let refreshing = false;
-    const refresh = async () => {
-      if (!returningFromBrands.current || refreshing || document.visibilityState === "hidden") return;
-      refreshing = true;
-      setRefreshingBrands(true);
-      try {
-        const options = await refreshShortlistBrandOptions();
-        if (active) setBrands(options);
-      } catch {
-        if (active) toast.error("Could not refresh brands. Return to this tab to retry.");
-      } finally {
-        refreshing = false;
-        if (active) setRefreshingBrands(false);
-      }
+    const refresh = () => {
+      if (returningFromBrands.current && document.visibilityState !== "hidden") router.refresh();
     };
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
-    return () => { active = false; window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
-  }, [open]);
+    return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [open, router]);
 
   function reset() {
     setName("");
@@ -285,18 +270,11 @@ export function CreateShortlistDialog({
 
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="shortlist-brand">Brand (optional)</Label>
-              <Select value={brandId} onOpenChange={async expanded => {
-                if (!expanded || !returningFromBrands.current) return;
-                try {
-                  setBrands(await refreshShortlistBrandOptions());
-                } catch {
-                  toast.error("Could not refresh brands. Close and reopen the Brand dropdown to retry.");
-                }
-              }} onValueChange={value => {
+              <Select value={brandId} onOpenChange={expanded => { if (expanded && returningFromBrands.current) router.refresh(); }} onValueChange={value => {
                 setBrandId(value);
                 const brand = brands.find(brand => brand.id === value);
                 if (brand) setClientId(brand.client_id);
-              }} disabled={isPending || refreshingBrands}>
+              }} disabled={isPending}>
                 <SelectTrigger
                   id="shortlist-brand"
                   className="w-full min-w-0 overflow-hidden [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate"
@@ -319,7 +297,7 @@ export function CreateShortlistDialog({
                 target="_blank" rel="noopener noreferrer"
                 onClick={() => { returningFromBrands.current = true; }}
               >+ Add new brand</a> : <p className="text-xs text-muted-foreground">Choose a client to add a new brand.</p>}
-              {refreshingBrands && <p className="text-xs text-muted-foreground" role="status">Refreshing brands…</p>}
+
             </div>
           </div>
 
