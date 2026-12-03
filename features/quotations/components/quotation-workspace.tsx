@@ -759,11 +759,12 @@ function QuotationWorkspaceContent({
   );
 
   const handlePreviewSelectionConfirm = useCallback(
-    (selection: { itemIds: string[]; platforms?: string[] | null; proposalOptions?: ProposalOption[] }) => {
+    (selection: { listView?: boolean; itemIds: string[]; platforms?: string[] | null; proposalOptions?: ProposalOption[] }) => {
       setSelectedIds(new Set(selection.itemIds));
       const params = new URLSearchParams();
       appendQuotationTemplateParam(params, exportTemplate);
       appendProposalOptions(params, selection.proposalOptions);
+      if (selection.listView) params.set("listView", "1");
       appendQuotationExportRevision(params, detail.updated_at);
       if (selection.itemIds.length) params.set("items", selection.itemIds.join(","));
       if (selection.platforms?.length) {
@@ -1058,6 +1059,7 @@ function QuotationWorkspaceContent({
       />
       {detailSheet}
       <DocumentCreatorSelectionDialog
+        allowListView={["creator-list", "creator-list-additions", "creator-list-package"].includes(exportTemplate)}
         open={previewSelectionOpen}
         onOpenChange={setPreviewSelectionOpen}
         creators={previewCreatorOptions}

@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 
 type QuotationPreviewPageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ template?: string; items?: string; platforms?: string; proposals?: string }>;
+  searchParams: Promise<{ template?: string; items?: string; platforms?: string; listView?: string; proposals?: string }>;
 };
 
 export async function generateMetadata({
@@ -117,6 +117,7 @@ export default async function QuotationPreviewPage({
       template,
       siteOrigin: host ? `${protocol}://${host}` : undefined,
       itemIds,
+      listView: query.listView === "1",
       proposalOptions: parseProposalOptions(query.proposals),
       platforms,
     });
@@ -176,6 +177,7 @@ export default async function QuotationPreviewPage({
               quotationId={detail.id}
               template={template}
               itemIds={itemIds}
+              listView={query.listView === "1"}
               proposalOptions={parseProposalOptions(query.proposals)}
               platforms={platforms}
               exportRevision={detail.updated_at}

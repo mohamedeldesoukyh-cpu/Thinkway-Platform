@@ -111,6 +111,7 @@ export async function GET(request: Request, context: RouteContext) {
       audience: template === "creator-list-cost" ? "internal" : "client",
       template,
       itemIds,
+      listView: searchParams.get("listView") === "1",
       proposalOptions: parseProposalOptions(searchParams.get("proposals")),
       platforms,
       publicationShotsByCreatorKey,
