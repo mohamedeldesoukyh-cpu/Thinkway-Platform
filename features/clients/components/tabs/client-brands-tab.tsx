@@ -3,6 +3,7 @@ import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-
 
 
 import { PlusIcon, TagIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -173,7 +174,8 @@ export function ClientBrandsTab({
 }: ClientBrandsTabProps) {
   const platformV6 = useClientProfilePlatformV6();
   const savedGroupId = client.group_id ?? client.group?.id ?? null;
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const [addDialogOpen, setAddDialogOpen] = useState(() => searchParams.get("newBrand") === "1");
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [editing, setEditing] = useState<GroupBrandRow | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ClientBrandRow | null>(null);
