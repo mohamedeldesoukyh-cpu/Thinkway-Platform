@@ -25,6 +25,16 @@ assert.ok(more.includes('Unique deliverable 3'));
 assert.ok(!more.includes('SECRET_INTERNAL_COST'));
 console.log('quotation-list-redesign tests passed');
 
+{
+ const allPlatforms=['instagram','tiktok','youtube','facebook'];
+ const report=buildRedesignedQuotationCreatorList({...doc,creatorGroups:[{...group,rows:[{...row,quotedPlatforms:allPlatforms}],platformMetrics:allPlatforms.map((platform,index)=>({platform,followers:`${index+1}M`,engagement:`${index+1}%`,views:'500K'}))}]} as QuotationDocument);
+ const overview=report.slice(report.indexOf('<div class="glance"'),report.indexOf('<section class="page page--end"'));
+ for(const label of ['Instagram','TikTok','YouTube','Facebook']) assert.ok(overview.includes(`>${label}</span>`),`${label} appears in side-by-side comparison`);
+ assert.equal((overview.match(/>Followers<\/span>/g)||[]).length,4);
+ assert.ok(overview.includes('repeat(4,'));
+ assert.ok(overview.includes('3M') && overview.includes('4M'));
+}
+
 // Horizontal rows retain formatted scope, prices and continuation offers without
 // exposing internal costs or changing the default six-card layout.
 {
@@ -39,17 +49,30 @@ console.log('quotation-list-redesign tests passed');
  const proposal=buildRedesignedQuotationCreatorList({...option,proposalOptions:[{recommended:false,document:option}]});
  assert.equal((proposal.match(/class="creator-list-panel creator-list-price"/g)||[]).length,2);
  assert.ok(proposal.includes('Unique deliverable 3'));
+ const alternatives=buildRedesignedQuotationCreatorList({...option,proposalOptions:[{recommended:false,document:option},{recommended:false,document:{...option,summary:{...option.summary,grandTotal:'230 EGP'}}}]});
+ const totals=alternatives.match(/<aside class="proposal-option-total"[\s\S]*?<\/aside>/g) ?? [];
+ assert.equal(totals.length,4,'Each horizontal option page displays its own option total');
+ assert.ok(totals[0].includes('Option 1</span> · Total price') && totals[0].includes('345 EGP'));
+ assert.ok(totals[2].includes('Option 2</span> · Total price') && totals[2].includes('230 EGP'));
+ assert.ok(!totals.some(total=>total.includes('575 EGP')),'Alternative options are never summed');
  const labeled=buildRedesignedQuotationCreatorList({...list,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',serviceDescription:'Deliverables · 1. Film the factory',totalInvestment:'115 EGP'}]}]} as QuotationDocument);
  const scope=labeled.match(/class="creator-list-panel creator-list-scope">([\s\S]*?)<div class="creator-list-panel creator-list-price"/)?.[1] ?? '';
- assert.ok(scope.includes('<h2>Deliverables</h2>'));
+ assert.ok(scope.includes('<h2>Description</h2>'));
  assert.ok(scope.includes('1. Film the factory'));
  assert.ok(!scope.includes('Deliverables ·'));
  assert.ok(!scope.includes('offer-tag'));
+ const price=labeled.match(/class="creator-list-panel creator-list-price">([\s\S]*?)<footer>/)?.[1] ?? '';
+ assert.ok(price.includes('115<small>EGP</small>'));
+ assert.ok(price.includes('Deliverables')); 
  const described=buildRedesignedQuotationCreatorList({...list,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',formattedServiceDescription:'Deliverables · [b]Film the factory[/b]\nPublish to the client accounts.',deliverables:'1× IG Reel + 1× TT Video',totalInvestment:'115 EGP'}]}]} as QuotationDocument);
  const describedScope=described.match(/class="creator-list-panel creator-list-scope">([\s\S]*?)<div class="creator-list-panel creator-list-price"/)?.[1] ?? '';
  assert.ok(describedScope.includes('<strong>Film the factory</strong><br>Publish to the client accounts.'));
  assert.ok(describedScope.includes('1× IG Reel'));
  assert.ok(describedScope.includes('1× TT Video'));
+ const describedPrice=described.match(/class="creator-list-panel creator-list-price">([\s\S]*?)<footer>/)?.[1] ?? '';
+ assert.ok(describedPrice.includes('Deliverables'));
+ assert.ok(describedPrice.includes('1× IG Reel') && describedPrice.includes('1× TT Video'));
+ assert.ok(!describedPrice.includes('Film the factory'), 'Price card shows selected deliverables without repeating the full description');
 }
 
 assert.equal(creatorListWholeMoney("749,999.94"), "750,000");

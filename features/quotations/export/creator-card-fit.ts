@@ -5,7 +5,7 @@ document.querySelectorAll('.page').forEach(page => {
   const footer = page.querySelector('footer');
   if (!footer) return;
   const boundary = footer.getBoundingClientRect().top - 8;
-  page.querySelectorAll('.creator-card, .creator-list-row').forEach(card => {
+  page.querySelectorAll('.creator-card, .creator-list-row, .proposal-option-total').forEach(card => {
     if (card.getBoundingClientRect().bottom > boundary) {
       oversized.push(card.querySelector('.creator-name')?.textContent || 'Creator');
     }
