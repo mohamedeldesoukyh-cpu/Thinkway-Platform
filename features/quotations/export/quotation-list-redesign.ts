@@ -96,17 +96,14 @@ const OFFER_PRICING_CSS = `
 `;
 
 function renderOffer(offer: Offer | undefined, single: boolean, hideFees: boolean, first: boolean, packageOnly = false, priceOnly = false): string {
-  if (priceOnly && offer?.tag === "Deliverables") {
-    return renderOffer({ ...offer, tag: "" }, single, hideFees, first, packageOnly, priceOnly).replace(/<span class="offer-tag offer-tag--[^"]*"><\/span>/g, "");
-  }
-  if (packageOnly) return offer ? `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div><div class="chips">${priceOnly ? "" : creatorListDeliverableChips(offer.description)}</div></div>` : `<div class="offer offer--empty"><span>${first ? "Scope pending" : single ? "Single package offered" : "—"}</span></div>`;
+  if (packageOnly) return offer ? `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div><div class="chips">${creatorListDeliverableChips(priceOnly ? offer.deliverables : offer.description)}</div></div>` : `<div class="offer offer--empty"><span>${first ? "Scope pending" : single ? "Single package offered" : "—"}</span></div>`;
   if (!offer) return `<div class="offer offer--empty"><span>${first ? "Rates pending" : single ? "Single package offered" : "—"}</span></div>`;
-  if (offer.shared) return `<div class="offer offer--${offer.kind}"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span><div class="chips">${priceOnly ? "" : creatorListDeliverableChips(offer.description)}</div><span>Included in shared package</span></div>`;
+  if (offer.shared) return `<div class="offer offer--${offer.kind}"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span><div class="chips">${creatorListDeliverableChips(priceOnly ? offer.deliverables : offer.description)}</div><span>Included in shared package</span></div>`;
   const pending = !Number.isFinite(number(offer.total)) || number(offer.total) <= 0;
   const amount = (value: string) => e(creatorListWholeMoney(value));
   const baseFees = hideFees || pending ? "" : `<div class="offer-fee-row"><span>Base fee</span><b>${amount(offer.base)} <small>${e(offer.currency)}</small></b></div>${offer.baseOriginal ? `<div class="offer-original-fee">≈ ${amount(offer.baseOriginal)}</div>` : ""}<div class="offer-fee-row"><span>AF ${e(offer.pct)}</span><b>${amount(offer.af)} <small>${e(offer.currency)}</small></b></div>`;
   const total = pending ? "Rates pending" : `${amount(offer.total)}<small>${e(offer.currency)}</small>`;
-  return `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div><div class="chips">${priceOnly ? "" : creatorListDeliverableChips(offer.description)}</div><div class="offer-fee-summary">${baseFees}<div class="offer-grand-total"><span class="offer-price-label">${hideFees ? "Total" : "Total incl. AF"}</span><span class="offer-total">${total}</span>${hideFees && offer.original && !pending ? `<span class="offer-original-fee">≈ ${amount(offer.original)}</span>` : ""}</div></div></div>`;
+  return `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div><div class="chips">${creatorListDeliverableChips(priceOnly ? offer.deliverables : offer.description)}</div><div class="offer-fee-summary">${baseFees}<div class="offer-grand-total"><span class="offer-price-label">${hideFees ? "Total" : "Total incl. AF"}</span><span class="offer-total">${total}</span>${hideFees && offer.original && !pending ? `<span class="offer-original-fee">≈ ${amount(offer.original)}</span>` : ""}</div></div></div>`;
 
 }
 function platformMark(platform: string) {
@@ -161,7 +158,7 @@ function renderHorizontalCreator(creator: Creator, offers: Offer[], hideFees: bo
     return `<div class="offer offer--${offer.kind}">${label}${written}${selected.length ? `<div class="chips">${creatorListDeliverableChips(selected.join(" + "))}</div>` : ""}</div>`;
   }).join("") : '<p>Scope pending</p>';
   const prices = packageOnly ? '<p>Included in package total</p>' : offers.length ? offers.map(offer => renderOffer(offer, false, hideFees, true, false, true)).join("") : '<p>Rates pending</p>';
-  return `<div class="creator-list-row">${renderCard(creator, [], hideFees, true)}<div class="creator-list-panel creator-list-scope"><h2>Deliverables</h2>${scope}</div><div class="creator-list-panel creator-list-price"><h2>Price</h2>${prices}</div></div>`;
+  return `<div class="creator-list-row">${renderCard(creator, [], hideFees, true)}<div class="creator-list-panel creator-list-scope"><h2>Description</h2>${scope}</div><div class="creator-list-panel creator-list-price"><h2>Price</h2>${prices}</div></div>`;
 }
 
 const LEGEND = `<div class="legend"><div class="legend__grp"><span class="legend__k">Tier</span>${["Mega","Macro","Mid","Micro","Nano"].map(tierLabel).join("")}</div><span class="legend__sep"></span><div class="legend__grp"><span class="legend__k">Offer</span><span class="offer-tag offer-tag--1">Option 1</span><span class="offer-tag offer-tag--2">Option 2</span><span class="offer-tag offer-tag--pkg">Package</span><span>= single offer</span></div><span class="legend__sep"></span><div class="legend__grp"><span class="legend__k">Deliverables</span><span class="chip chip--ig">Instagram</span><span class="chip chip--tt">TikTok</span><span class="chip chip--ex">Event · rights · boost</span></div><span class="legend__sep"></span><span>Totals incl. agency fee (AF) · ER = engagement rate</span></div>`;
