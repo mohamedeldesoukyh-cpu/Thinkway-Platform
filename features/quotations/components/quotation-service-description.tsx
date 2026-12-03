@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuotationListLayout } from "../use-quotation-list-layout";
 import { useEffect, useRef, useState } from "react";
 import { DESCRIPTION_FONTS, descriptionFromDom, descriptionHtml, descriptionPlainText, type DescriptionFont } from "@/lib/quotations/service-description-format";
 import { descriptionList } from '../description-lists';
@@ -49,10 +50,12 @@ function restore(field: HTMLElement, state: TextSelection) {
 }
 
 /** Multiline scope with inline formatting and local word-level undo. */
-export function QuotationServiceDescription({ value, derived, readOnly, onChange, registerSaveFlush }: {
+export function QuotationServiceDescription({ quotationId, value, derived, readOnly, onChange, registerSaveFlush }: {
+  quotationId: string;
   value: string; derived: string; readOnly: boolean; onChange: (value: string) => void;
   registerSaveFlush?: (flush: () => void) => () => void;
 }) {
+  const [horizontal] = useQuotationListLayout(quotationId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
@@ -67,7 +70,11 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
   const runningCommand = useRef(false);
   const toolbarSelection = useRef<Range | null>(null);
   const flushRef = useRef(() => {});
-  useEffect(() => { flushRef.current = () => { if (editor.current) { const error = descriptionCardLimitError(descriptionFromDom(editor.current)); if (error) { setLimitMessage(error); throw new Error(error); } commit(); } }; });
+  useEffect(() => { flushRef.current = () => {
+    const error = descriptionCardLimitError(editor.current ? descriptionFromDom(editor.current) : value, horizontal);
+    if (error) { setLimitMessage(error); throw new Error(error); }
+    if (editor.current) commit();
+  }; });
   useEffect(() => registerSaveFlush?.(() => flushRef.current()), [registerSaveFlush]);
   useEffect(() => {
     const field = editor.current;
@@ -83,7 +90,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
   function acceptInput(inputType: string) {
     const field = editor.current!;
     const after = snapshot(field);
-    const error = descriptionCardLimitError(after.markup!);
+    const error = descriptionCardLimitError(after.markup!, horizontal);
     const before = beforeInput.current;
     if (error && (after.value.length >= before.value.length || after.value.split("\n").length > before.value.split("\n").length)) {
       restore(field, before);
@@ -125,7 +132,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
     const field = editor.current!;
     const before = snapshot(field);
     const after = descriptionList(before, numbered);
-    const error = descriptionCardLimitError(after.markup!);
+    const error = descriptionCardLimitError(after.markup!, horizontal);
     if (error) { setLimitMessage(error); return; }
     history.current.record(before, after, numbered ? 'numberedList' : 'bulletList');
     restore(field, after);
@@ -136,7 +143,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
 
   function commit() {
     const next = editor.current ? descriptionFromDom(editor.current) : draft;
-    const error = descriptionCardLimitError(next);
+    const error = descriptionCardLimitError(next, horizontal);
     if (error && next !== value) { setLimitMessage(error); return; }
     setEditing(false);
     if (next.trim() !== value) onChange(next.trim());
@@ -189,10 +196,10 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
           }
         } else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onChange(initial.current); setEditing(false); }
       }} />
-    <p className="text-xs text-muted-foreground" aria-live="polite">{plain.length}/{DESCRIPTION_MAX_CHARACTERS} characters · {plain.split('\n').length}/{DESCRIPTION_MAX_LINES} typed lines · Max 6 wrapped report lines · Ctrl+Enter to finish</p>
+    <p className="text-xs text-muted-foreground" aria-live="polite">{plain.length}/{DESCRIPTION_MAX_CHARACTERS} characters · {plain.split('\n').length}/{DESCRIPTION_MAX_LINES} typed lines · Max 6 wrapped {horizontal ? "horizontal description" : "normal card"} lines · Ctrl+Enter to finish</p>
     {limitMessage && <p className="text-xs text-destructive" role="alert">{limitMessage}</p>}
   </div>;
   return <><style>{DESCRIPTION_FONT_CSS}</style><button type="button" className={`qx-svc__desc ${!value || value === derived ? 'qx-svc__desc--derived' : ''}`} disabled={readOnly}
-    title="Click to edit the service description" onClick={() => { history.current = new DescriptionHistory(); initial.current = value; setLimitMessage(descriptionCardLimitError(value)); setDraft(value); setEditing(true); }}
+    title="Click to edit the service description" onClick={() => { history.current = new DescriptionHistory(); initial.current = value; setLimitMessage(descriptionCardLimitError(value, horizontal)); setDraft(value); setEditing(true); }}
     dangerouslySetInnerHTML={{ __html: descriptionHtml(value || derived || 'Add a description') }} /></>;
 }
