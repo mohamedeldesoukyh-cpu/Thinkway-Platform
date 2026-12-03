@@ -25,6 +25,33 @@ assert.ok(more.includes('Unique deliverable 3'));
 assert.ok(!more.includes('SECRET_INTERNAL_COST'));
 console.log('quotation-list-redesign tests passed');
 
+// Horizontal rows retain formatted scope, prices and continuation offers without
+// exposing internal costs or changing the default six-card layout.
+{
+ const list = {...many, listView:true, template:'creator-list', creatorGroups:many.creatorGroups.map(g=>({...g,rows:g.rows.map(r=>({...r,formattedServiceDescription:`[b]${r.serviceDescription}[/b]\n2. Next line`}))}))} as QuotationDocument;
+ const result=buildRedesignedQuotationCreatorList(list);
+ assert.equal((result.match(/class="creator-list-row"/g)||[]).length,2);
+ assert.ok(result.includes('<strong>Unique deliverable 3</strong><br>2. Next line'));
+ assert.ok(result.includes('115<small>EGP</small>'));
+ assert.ok(!result.includes('SECRET_INTERNAL_COST'));
+ assert.ok(!buildRedesignedQuotationCreatorList({...list,listView:false}).includes('class="creator-list-row"'));
+ const option={...list,summary:{creatorCount:1,grandTotal:'345 EGP'}} as QuotationDocument;
+ const proposal=buildRedesignedQuotationCreatorList({...option,proposalOptions:[{recommended:false,document:option}]});
+ assert.equal((proposal.match(/class="creator-list-panel creator-list-price"/g)||[]).length,2);
+ assert.ok(proposal.includes('Unique deliverable 3'));
+ const labeled=buildRedesignedQuotationCreatorList({...list,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',serviceDescription:'Deliverables · 1. Film the factory',totalInvestment:'115 EGP'}]}]} as QuotationDocument);
+ const scope=labeled.match(/class="creator-list-panel creator-list-scope">([\s\S]*?)<div class="creator-list-panel creator-list-price"/)?.[1] ?? '';
+ assert.ok(scope.includes('<h2>Deliverables</h2>'));
+ assert.ok(scope.includes('1. Film the factory'));
+ assert.ok(!scope.includes('Deliverables ·'));
+ assert.ok(!scope.includes('offer-tag'));
+ const described=buildRedesignedQuotationCreatorList({...list,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',formattedServiceDescription:'Deliverables · [b]Film the factory[/b]\nPublish to the client accounts.',deliverables:'1× IG Reel + 1× TT Video',totalInvestment:'115 EGP'}]}]} as QuotationDocument);
+ const describedScope=described.match(/class="creator-list-panel creator-list-scope">([\s\S]*?)<div class="creator-list-panel creator-list-price"/)?.[1] ?? '';
+ assert.ok(describedScope.includes('<strong>Film the factory</strong><br>Publish to the client accounts.'));
+ assert.ok(describedScope.includes('1× IG Reel'));
+ assert.ok(describedScope.includes('1× TT Video'));
+}
+
 assert.equal(creatorListWholeMoney("749,999.94"), "750,000");
 assert.equal(creatorListWholeMoney("112,500.04"), "112,500");
 assert.equal(creatorListWholeMoney("25,854.59 USD"), "25,855 USD");

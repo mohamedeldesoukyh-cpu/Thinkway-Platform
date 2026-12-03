@@ -37,6 +37,7 @@ export async function renderQuotationPreviewHtml(
     template?: QuotationTemplateVariant | string | null;
     proposalOptions?: import("./proposal-options").ProposalOption[];
     itemIds?: string[];
+    listView?: boolean;
     platforms?: string[] | null;
     siteOrigin?: string;
   }
@@ -62,6 +63,7 @@ export async function renderQuotationPreviewHtml(
     template,
     itemIds: options?.itemIds,
     proposalOptions: options?.proposalOptions,
+    listView: options?.listView,
     platforms: options?.platforms,
     publicationShotsByCreatorKey,
     displayFxRateToEgp, directRates,

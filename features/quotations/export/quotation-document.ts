@@ -265,6 +265,7 @@ export type QuotationDocumentFullTierBreakdown = {
 
 export type QuotationDocument = {
   isRateCard?: boolean;
+  listView?: boolean;
   proposalOptions?: { kind?: "rate_card"; showDeliverables?: boolean; recommended: boolean; document: QuotationDocument }[];
   shortlistCreatorListCost?: import("@/features/discovery/shortlists/creator-list-cost").CreatorListCost;
   creatorListOrder?: string[];
@@ -948,6 +949,7 @@ export function buildQuotationDocument(
     /** Filter to specific quotation item IDs (Preview / PDF / PPTX share this selection). */
     itemIds?: string[];
     /** Optional platform subset for icons / metrics (linked platforms). */
+    listView?: boolean;
     platforms?: string[] | null;
     /** Showcase: preloaded publication screenshot map keyed by creator duplicate key. */
     publicationShotsByCreatorKey?: Map<string, QuotationDocPublicationShot[]>;
@@ -1186,6 +1188,7 @@ export function buildQuotationDocument(
   return {
     audience,
     source: "quotation",
+    listView: Boolean(options?.listView),
     creatorListOrder: detail.creatorListOrder,
     template,
     hideCostAndFees,
