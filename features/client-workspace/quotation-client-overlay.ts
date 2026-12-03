@@ -1,6 +1,7 @@
 import type { QuotationItemRow } from "@/lib/domains/commercial/quotation-detail-types";
 import { shouldIncludeItemInLiveTotals } from "@/lib/quotations/quotation-collapse-package";
 import { quotationServiceDescription } from "@/lib/quotations/service-description";
+import { descriptionPlainText } from "@/lib/quotations/service-description-format";
 import { isOtherService } from "@/lib/commercial/other-service";
 
 import { formatDeliverableItems, parseDeliverableItems } from "./deliverables";
@@ -11,7 +12,7 @@ import type { ClientReviewSourceSnapshotCreator } from "./types";
 
 export function formatQuotationItemDeliverables(item: QuotationItemRow): string | undefined {
   const items = parseDeliverableItems(item.deliverables);
-  return formatDeliverableItems(items) || item.service_description?.trim() || undefined;
+  return formatDeliverableItems(items) || descriptionPlainText(item.service_description?.trim() || '') || undefined;
 }
 
 /** Same source as the quotation workspace Service description column. */
@@ -19,7 +20,8 @@ export function clientServiceDescriptionFromQuotationItem(item: {
   service_description?: string | null;
   deliverables?: Array<{ service_description?: string | null }> | null;
 }): string | undefined {
-  return quotationServiceDescription(item);
+  const description = quotationServiceDescription(item);
+  return description ? descriptionPlainText(description) : undefined;
 }
 
 export function quotationItemSnapshotCreator(
