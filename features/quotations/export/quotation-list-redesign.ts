@@ -49,7 +49,7 @@ export function creatorListViews(value: string) {
 }
 export function creatorListDeliverableChips(description: string) {
   // Keep styles spanning a plus sign together rather than splitting their markers.
-  return (/\[\/?[biu]\]/.test(description) ? [description] : description.split(/\s+\+\s+/)).filter(Boolean).map(raw => {
+  return (/\[(?:\/?[biu]|font=[^\]]+|color=#[0-9a-fA-F]{6})\]/.test(description) ? [description] : description.split(/\s+\+\s+/)).filter(Boolean).map(raw => {
     const label = raw.replace(/IG Set of stories/gi, "IG Story set").replace(/1[×x]\s*Usage Rights \(UR\)/gi, "Usage rights").replace(/1[×x]\s*Boosting/gi, "Boosting").replace(/1[×x]\s*Event Attendance in hour/gi, "Event attendance · 1 hr").replace(/1[×x]\s*Event Attendance/gi, "Event attendance").replace(/1[×x]\s*Event Coverage/gi, "Event coverage").replace(/1 month/gi, "1 mo");
     const kind = raw.length > 100 ? "ex" : /\bTT\b|tiktok/i.test(raw) ? "tt" : /\bIG\b|instagram|reel|stor/i.test(raw) ? "ig" : "ex";
     return `<span class="chip chip--${kind}" style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;max-width:100%">${descriptionHtml(label)}</span>`;

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { descriptionHtml, descriptionPlainText, descriptionSlice } from '@/lib/quotations/service-description-format';
 import { descriptionLimitError } from './description-limits';
 import { DescriptionHistory } from './description-history';
+import { descriptionList } from './description-lists';
 
 test('restricted formatting escapes HTML and keeps multiline styles', () => {
   assert.equal(descriptionHtml('[b]Farm[/b]\n[i][u]<script>[/u][/i]'), '<strong>Farm</strong><br><u><em>&lt;script&gt;</em></u>');
@@ -25,4 +26,23 @@ test('format-only edits undo and redo without changing text', () => {
   history.record(plain,bold,'bold');
   assert.deepEqual(history.step(bold),plain);
   assert.deepEqual(history.step(plain,true),bold);
+});
+
+test('font and color survive preview rendering and slicing without allowing arbitrary CSS', () => {
+  const value='[font=georgia][color=#a3005f][b]Farm[/b]\nFactory[/color][/font]';
+  assert.equal(descriptionPlainText(value), 'Farm\nFactory');
+  assert.match(descriptionHtml(value), /font-family:Georgia;color:#a3005f/);
+  assert.match(descriptionHtml(descriptionSlice(value,5,12)), /font-family:Georgia;color:#a3005f/);
+  assert.ok(!descriptionHtml('[color=red;background:url(x)]Text[/color]').includes('style='));
+});
+
+test('numbering and bullets affect selected lines only and retain text styles', () => {
+  const markup='Before\n[b]Farm[/b]\nFactory\nAfter';
+  const state={markup,value:descriptionPlainText(markup),start:7,end:19};
+  const numbered=descriptionList(state,true);
+  assert.equal(numbered.value,'Before\n1. Farm\n2. Factory\nAfter');
+  assert.match(numbered.markup!,/\[b\]Farm\[\/b\]/);
+  const bullets=descriptionList(numbered,false);
+  assert.equal(bullets.value,'Before\n• Farm\n• Factory\nAfter');
+  assert.equal(descriptionList(bullets,false).value,state.value);
 });
