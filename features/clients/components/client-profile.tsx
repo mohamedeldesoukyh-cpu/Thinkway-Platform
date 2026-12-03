@@ -451,6 +451,7 @@ export function ClientProfile({
             <OperationalWorkspaceTabContent value="brands" className={tabPanelClassName}>
               <OperationalWorkspaceTabPanel className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <ClientBrandsTab
+                  initiallyAddBrand={searchParams.get("newBrand") === "1"}
                   client={clientRecord}
                   masterData={masterData}
                   onCancel={handleCancel}

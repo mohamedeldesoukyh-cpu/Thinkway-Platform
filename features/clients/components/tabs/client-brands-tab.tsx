@@ -3,7 +3,6 @@ import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-
 
 
 import { PlusIcon, TagIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -59,6 +58,7 @@ type ClientBrandsTabProps = {
   onCancel?: () => void;
   shortcutsEnabled?: boolean;
   onGoToOverview?: () => void;
+  initiallyAddBrand?: boolean;
 };
 
 type BrandTableContext = {
@@ -171,11 +171,11 @@ export function ClientBrandsTab({
   onCancel,
   shortcutsEnabled = true,
   onGoToOverview,
+  initiallyAddBrand = false,
 }: ClientBrandsTabProps) {
   const platformV6 = useClientProfilePlatformV6();
   const savedGroupId = client.group_id ?? client.group?.id ?? null;
-  const searchParams = useSearchParams();
-  const [addDialogOpen, setAddDialogOpen] = useState(() => searchParams.get("newBrand") === "1");
+  const [addDialogOpen, setAddDialogOpen] = useState(initiallyAddBrand);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [editing, setEditing] = useState<GroupBrandRow | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ClientBrandRow | null>(null);
