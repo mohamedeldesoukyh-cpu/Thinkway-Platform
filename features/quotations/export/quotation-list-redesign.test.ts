@@ -39,6 +39,12 @@ console.log('quotation-list-redesign tests passed');
  const proposal=buildRedesignedQuotationCreatorList({...option,proposalOptions:[{recommended:false,document:option}]});
  assert.equal((proposal.match(/class="creator-list-panel creator-list-price"/g)||[]).length,2);
  assert.ok(proposal.includes('Unique deliverable 3'));
+ const labeled=buildRedesignedQuotationCreatorList({...list,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',serviceDescription:'Deliverables · 1. Film the factory',totalInvestment:'115 EGP'}]}]} as QuotationDocument);
+ const scope=labeled.match(/class="creator-list-panel creator-list-scope">([\s\S]*?)<div class="creator-list-panel creator-list-price"/)?.[1] ?? '';
+ assert.ok(scope.includes('<h2>Deliverables</h2>'));
+ assert.ok(scope.includes('1. Film the factory'));
+ assert.ok(!scope.includes('Deliverables ·'));
+ assert.ok(!scope.includes('offer-tag'));
 }
 
 assert.equal(creatorListWholeMoney("749,999.94"), "750,000");
