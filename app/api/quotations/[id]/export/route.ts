@@ -169,9 +169,10 @@ export async function GET(request: Request, context: RouteContext) {
           )
         : await renderHtmlToPdf(pdfHtml, QUOTATION_PDF_OPTIONS);
       if (!pdfResult.ok) {
+        const doesNotFit = pdfResult.error.startsWith("Description does not fit the creator card:");
         return NextResponse.json(
-          { error: pdfUnavailableMessage(pdfResult.error) },
-          { status: 503 }
+          { error: doesNotFit ? pdfResult.error : pdfUnavailableMessage(pdfResult.error) },
+          { status: doesNotFit ? 422 : 503 }
         );
       }
       return new NextResponse(pdfResult.buffer as unknown as BodyInit, {
