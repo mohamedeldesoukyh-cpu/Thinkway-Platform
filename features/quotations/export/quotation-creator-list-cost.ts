@@ -1,4 +1,5 @@
 import { canonicalPlatformKey } from "@/lib/campaigns/deliverable-taxonomy";
+import { descriptionHtml, descriptionPlainText, descriptionSlice } from "@/lib/quotations/service-description-format";
 import { rateReportPlatformIcon } from "@/features/rate-cards/report-icons";
 import { RATE_CARD_LOGO_CSS } from "@/features/rate-cards/report-styles";
 import { renderCreatorListReport } from "@/features/discovery/shortlists/export/creator-list-html";
@@ -10,7 +11,18 @@ type CostCard = { name: string; handle: string; portrait: string | null; profile
 
 /** Bound both explicit line breaks and long words so printed cards cannot overflow. */
 function descriptionParts(value: string): string[] {
-  const lines = value.replace(/\r/g, "").split("\n").flatMap(line => line.match(/.{1,64}(?:\s|$)|.{1,64}/gu) ?? [""]);
+  value = value.replace(/\r/g, "");
+  let offset = 0;
+  const lines = descriptionPlainText(value).split("\n").flatMap(line => {
+    const chunks = line.match(/.{1,64}(?:\s|$)|.{1,64}/gu) ?? [""];
+    const styled = chunks.map(chunk => {
+      const part = descriptionSlice(value, offset, offset + chunk.length);
+      offset += chunk.length;
+      return part;
+    });
+    offset++;
+    return styled;
+  });
   const parts: string[] = [];
   for (let i = 0; i < lines.length; i += 5) parts.push(lines.slice(i, i + 5).join("\n"));
   return parts.length ? parts : ["—"];
@@ -25,7 +37,7 @@ export function creatorCostCards(doc: QuotationDocument): CostCard[] {
     let card: CostCard | undefined;
     let usedLines = 0;
     for (const row of group.rows) {
-      const parts = descriptionParts(row.serviceDescription || row.deliverables || "Deliverables not recorded");
+      const parts = descriptionParts(row.formattedServiceDescription || row.serviceDescription || row.deliverables || "Deliverables not recorded");
       parts.forEach((description, index) => {
         const lines = description.split("\n").length + 3;
         if (!card || usedLines + lines > 8) {
@@ -70,7 +82,7 @@ export function buildCreatorListCostHtml(doc: QuotationDocument): string {
       const photo = portraitUrl(card.portrait);
       const url = safeProfileUrl(card.profileUrl);
       const identity = `<div class="cost-identity">${photo ? `<img src="${e(photo)}" alt="${e(card.name)}" />` : '<div class="cost-no-photo">No photo</div>'}<div><b dir="auto">${e(card.name)}</b><small dir="auto">${e(card.handle)}</small>${card.continued ? '<small>Continued</small>' : ''}</div></div>`;
-      return `<article class="cost-card">${url ? `<a class="cost-profile" href="${e(url)}" target="_blank" rel="noopener noreferrer">${identity}</a>` : identity}<div class="cost-services"><div class="cost-columns"><b>Deliverables</b><b>Agreed internal cost</b></div>${card.services.map(service => `<div class="cost-service"><div><strong>${e(service.label)}</strong><p dir="auto">${e(service.description)}</p><div class="cost-platforms">${service.platforms.map(platform => { const icon = platform.icon ? `<img src="${e(platform.icon)}" alt="${e(platform.label)}" />` : e(platform.label); return platform.url ? `<a href="${e(platform.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(card.name)} on ${e(platform.label)}">${icon}</a>` : `<span title="Profile link not available">${icon}</span>`; }).join('')}</div></div><b class="cost-amount">${e(service.cost)}</b></div>`).join('')}</div></article>`;
+      return `<article class="cost-card">${url ? `<a class="cost-profile" href="${e(url)}" target="_blank" rel="noopener noreferrer">${identity}</a>` : identity}<div class="cost-services"><div class="cost-columns"><b>Deliverables</b><b>Agreed internal cost</b></div>${card.services.map(service => `<div class="cost-service"><div><strong>${e(service.label)}</strong><p dir="auto">${descriptionHtml(service.description)}</p><div class="cost-platforms">${service.platforms.map(platform => { const icon = platform.icon ? `<img src="${e(platform.icon)}" alt="${e(platform.label)}" />` : e(platform.label); return platform.url ? `<a href="${e(platform.url)}" target="_blank" rel="noopener noreferrer" aria-label="${e(card.name)} on ${e(platform.label)}">${icon}</a>` : `<span title="Profile link not available">${icon}</span>`; }).join('')}</div></div><b class="cost-amount">${e(service.cost)}</b></div>`).join('')}</div></article>`;
     },
     extraCss: `
       ${RATE_CARD_LOGO_CSS}

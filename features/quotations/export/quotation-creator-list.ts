@@ -1,3 +1,4 @@
+import { descriptionHtml } from "@/lib/quotations/service-description-format";
 import { isPricedCreatorListTemplate } from "./quotation-template";
 import { buildRedesignedQuotationCreatorList } from "./quotation-list-redesign";
 
@@ -65,7 +66,7 @@ function buildCreatorListHtml(doc: QuotationDocument): string {
     cardSupplement: (_creator, index) => {
       const group = groups[index];
       const prices = performanceOnly ? "" : `${group.rows.map(row =>
-        `<div class="price">${group.optionCount > 1 ? `<strong>${e(row.collapseOptionLabel || row.option)}</strong>` : ""}<h3 class="rate-list-heading">Deliverables</h3><p>${e(row.serviceDescription || row.deliverables)}</p>${row.isCollapsePackageFollower
+        `<div class="price">${group.optionCount > 1 ? `<strong>${e(row.collapseOptionLabel || row.option)}</strong>` : ""}<h3 class="rate-list-heading">Deliverables</h3><p>${descriptionHtml(row.formattedServiceDescription || row.serviceDescription || row.deliverables)}</p>${row.isCollapsePackageFollower
           ? `<p>Included in shared package</p>`
           : doc.hideCostAndFees
             ? `<div class="quote-money"><span>Total price inc. AF</span><b>${e(row.totalInvestment ?? row.clientCost)}</b></div>`

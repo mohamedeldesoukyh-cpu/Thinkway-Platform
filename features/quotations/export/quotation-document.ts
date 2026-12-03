@@ -61,6 +61,7 @@ import {
   exportItemPlatformIcons,
   exportQuotedPlatforms,
   exportItemServiceDescription,
+  exportItemFormattedServiceDescription,
   exportItemTierLabel,
   exportItemTypeLabel,
   formatCreatorHandle,
@@ -156,6 +157,7 @@ export type QuotationDocCollapsePackageCreator = {
 };
 
 export type QuotationDocCollapsePackage = {
+  formattedServiceDescription?: string;
   collapseGroupId: string;
   optionLabel: string;
   optionNumber: number;
@@ -178,6 +180,7 @@ export type QuotationDocCollapseContentGroup = {
 };
 
 export type QuotationDocRow = {
+  formattedServiceDescription?: string;
   itemId?: string;
   primaryPlatform?: string;
   quotedPlatforms?: string[];
@@ -693,6 +696,7 @@ function buildDocRow(
     country: item.country_code ?? "—",
     deliverables: deliverablesLabel(item),
     serviceDescription: item.option_label ? `${quotationOptionLabel(item)} · ${exportItemServiceDescription(item)}` : exportItemServiceDescription(item),
+    formattedServiceDescription: item.option_label ? `${quotationOptionLabel(item)} · ${exportItemFormattedServiceDescription(item)}` : exportItemFormattedServiceDescription(item),
     tier: exportItemTierLabel(item),
     type: exportItemTypeLabel(item),
     isCollapsePackageFollower,
@@ -855,6 +859,7 @@ function buildCollapsePackage(
     optionLabel: optionNumberLabel(collapsePackageOptionNumber(allItems, groupItems)),
     optionNumber: collapsePackageOptionNumber(allItems, groupItems),
     serviceDescription: leaderRow.serviceDescription,
+    formattedServiceDescription: leaderRow.formattedServiceDescription,
     type: leaderRow.type,
     /** Package deliverable platform (leader line) — not a union of every creator profile. */
     platforms: leaderRow.platform,

@@ -6,6 +6,7 @@ import { quotationPackageRepeat } from "@/lib/quotations/quotation-package-repea
 import { isOtherService } from "@/lib/commercial/other-service";
 import { canonicalPlatformKey } from "@/lib/campaigns/deliverable-taxonomy";
 import { quotationServiceDescription } from "@/lib/quotations/service-description";
+import { descriptionPlainText } from "@/lib/quotations/service-description-format";
 import { resolveCreatorTierLabel } from "@/lib/creators/creator-tier";
 import { resolveQuotationCreatorDisplayCategories } from "@/lib/quotations/quotation-creator-categories";
 import type { UnifiedCreatorResult } from "@/lib/creators/types";
@@ -238,6 +239,10 @@ export function exportItemTypeLabel(item: QuotationExportItem): string {
 }
 
 export function exportItemServiceDescription(item: QuotationExportItem): string {
+  return descriptionPlainText(exportItemFormattedServiceDescription(item));
+}
+
+export function exportItemFormattedServiceDescription(item: QuotationExportItem): string {
   const description = quotationServiceDescription(item) ?? "—";
   const repeat = quotationPackageRepeat(item.deliverables ?? []);
   return repeat && repeat > 1 ? `${description} (×${repeat} packages)` : description;

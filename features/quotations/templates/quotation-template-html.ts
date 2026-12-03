@@ -1,3 +1,4 @@
+import { descriptionHtml } from "@/lib/quotations/service-description-format";
 /**
  * Thinkway quotation HTML — landscape brand template for preview + export.
  * Port of `templates/quotation-template.html` (Handlebars → TypeScript).
@@ -844,7 +845,7 @@ function renderCommercialPage(
         <td class="name"><div class="creator-name-cell">${avatarHtml}<span class="creator-name">${esc(line.creator)}</span></div></td>
         <td><span class="pill">${esc(line.tier)}</span></td>
         <td class="platform-cell">${platformCell}</td>
-        <td>${esc(line.deliverable)}</td>
+        <td>${descriptionHtml(line.formattedDeliverable || line.deliverable)}</td>
         ${feeCell}
       </tr>`;
   };
@@ -1067,7 +1068,7 @@ function renderCollapsePackageCard(
         <div class="collap-package-meta">
           <div class="collap-package-field">
             <span class="collap-field-label">Service</span>
-            <span class="collap-field-value">${esc(pkg.serviceDescription)}</span>
+            <span class="collap-field-value">${descriptionHtml(pkg.formattedServiceDescription || pkg.serviceDescription)}</span>
           </div>
           <div class="collap-package-field">
             <span class="collap-field-label">Type</span>

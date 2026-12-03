@@ -1,4 +1,5 @@
 import { buildQuotationProposalReport } from "./quotation-proposal-report";
+import { descriptionHtml, descriptionPlainText } from "@/lib/quotations/service-description-format";
 import { withArabicReportFont } from "@/lib/reports/document/arabic-report-font";
 import { reportCreatorName } from "@/lib/reports/document/report-creator-name";
 import { QUOTATION_LIST_REDESIGN_CSS } from "./quotation-list-redesign-styles";
@@ -47,10 +48,11 @@ export function creatorListViews(value: string) {
   return n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : value;
 }
 export function creatorListDeliverableChips(description: string) {
-  return description.split(/\s+\+\s+/).filter(Boolean).map(raw => {
+  // Keep styles spanning a plus sign together rather than splitting their markers.
+  return (/\[\/?[biu]\]/.test(description) ? [description] : description.split(/\s+\+\s+/)).filter(Boolean).map(raw => {
     const label = raw.replace(/IG Set of stories/gi, "IG Story set").replace(/1[×x]\s*Usage Rights \(UR\)/gi, "Usage rights").replace(/1[×x]\s*Boosting/gi, "Boosting").replace(/1[×x]\s*Event Attendance in hour/gi, "Event attendance · 1 hr").replace(/1[×x]\s*Event Attendance/gi, "Event attendance").replace(/1[×x]\s*Event Coverage/gi, "Event coverage").replace(/1 month/gi, "1 mo");
     const kind = raw.length > 100 ? "ex" : /\bTT\b|tiktok/i.test(raw) ? "tt" : /\bIG\b|instagram|reel|stor/i.test(raw) ? "ig" : "ex";
-    return `<span class="chip chip--${kind}">${e(label)}</span>`;
+    return `<span class="chip chip--${kind}" style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:0;max-width:100%">${descriptionHtml(label)}</span>`;
   }).join("");
 }
 function offersFor(group: QuotationDocCreatorGroup, additions: boolean, includePending = false): Offer[] {
@@ -65,7 +67,7 @@ function offersFor(group: QuotationDocCreatorGroup, additions: boolean, includeP
     return { kind: rows.length === 1 ? "pkg" : String(index === 0 ? 1 : 2), tag: additions && /^Option\s+2(?:\/\d+)?$/i.test(tag) ? "Additions" : tag,
       total: money.amount, currency: money.currency, original: money.original,
       baseOriginal: creatorListMoney(row.clientCost, row.currency).original, base: creatorListMoney(row.clientCost, row.currency).amount, af: creatorListMoney(row.af, row.currency).amount, pct: row.afPct,
-      description: row.serviceDescription || row.deliverables, shared: Boolean(row.isCollapsePackageFollower) };
+      description: row.formattedServiceDescription || row.serviceDescription || row.deliverables, shared: Boolean(row.isCollapsePackageFollower) };
   });
 }
 function tierLabel(tier: string) {
@@ -135,12 +137,17 @@ export function buildRedesignedQuotationCreatorList(doc: QuotationDocument): str
     return { group, index:index+1, tier:group.highestPlatformTier ?? group.rows[0]?.tier ?? "Mid", offers:offersFor(group, additions, doc.isRateCard), metrics:group.platformMetrics.filter(metric => included.has(canonicalPlatformKey(metric.platform)) && [metric.followers,metric.engagement,metric.views].some(value => /\d/.test(value))) };
   });
   // Additional alternatives continue on another card; every card still has exactly two slots.
-  const cards = creators.flatMap(creator => (creator.offers.length ? chunks(creator.offers,2) : [[]]).map(offers => ({creator,offers})));
+  const cards = creators.flatMap(creator => {
+    // Reserve a full card for long written scopes instead of stacking two tall offers.
+    const perCard = creator.offers.some(offer => descriptionPlainText(offer.description).length > 180 || offer.description.split("\n").length > 2) ? 1 : 2;
+    return (creator.offers.length ? chunks(creator.offers, perCard) : [[]]).map(offers => ({creator,offers}));
+  });
   const twoRows = shortlist && doc.template === "client-list-by-name";
   const twelveOriginalCards = shortlist && doc.template === "creator-list";
-  const pages = chunks(cards,twoRows || twelveOriginalCards ? 12 : 6), overview = chunks(creators,16);
+  const longDescriptions = !shortlist && creators.some(creator => creator.offers.some(offer => descriptionPlainText(offer.description).length > 180 || offer.description.split('\n').length > 2));
+  const pages = chunks(cards,twoRows || twelveOriginalCards ? 12 : longDescriptions ? 4 : 6), overview = chunks(creators,16);
   // Keep normal card widths and let incomplete rows start at the left edge.
-  const cardTrayCss = `.cards{grid-template-columns:repeat(12,minmax(0,1fr));background:none;border-color:transparent;box-shadow:none}.cards>.creator-card{grid-column:span 2}`;
+  const cardTrayCss = `.cards{grid-template-columns:repeat(12,minmax(0,1fr));background:none;border-color:transparent;box-shadow:none}.cards>.creator-card{grid-column:span ${longDescriptions ? 3 : 2}}${longDescriptions ? '.cards .portrait{height:200px}' : ''}`;
   const total = 2 + pages.length + overview.length;
   const currencies = [...new Set(creators.flatMap(c => c.offers.map(o => o.currency)))];
   const currencyLabel = currencies.length === 1 ? currencies[0] : currencies.length ? currencies.join(" / ") : "EGP";
