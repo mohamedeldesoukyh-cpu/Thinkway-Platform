@@ -126,9 +126,9 @@ const HORIZONTAL_LIST_CSS = `
 .creator-list-row{display:grid;grid-template-columns:232px minmax(0,1fr) 250px;gap:18px;align-items:stretch;margin-top:22px;break-inside:avoid}
 .creator-list-row>.creator-card{display:flex;flex-direction:column;gap:10px;grid-row:auto;grid-column:auto;padding:10px;border-radius:14px;background:#fff;min-width:0}
 .creator-list-row .portrait{height:232px;flex:none}
-.creator-list-panel{min-width:0;background:#fff;border-radius:14px;padding:20px;color:var(--ink)}
+.creator-list-panel{display:flex;flex-direction:column;min-width:0;background:#fff;border-radius:14px;padding:20px;color:var(--ink)}
 .creator-list-panel>h2{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:0 0 16px;color:var(--ink-3)}
-.creator-list-panel .offer{margin-top:14px;padding:16px;min-height:0}
+.creator-list-panel .offer{flex:1;display:flex;flex-direction:column;margin-top:14px;padding:16px;min-height:min-content}
 .creator-list-panel .offer:first-of-type{margin-top:0}
 .creator-list-scope .chips{display:block;margin-top:14px}
 .creator-list-scope .offer>.chips:first-child{margin-top:0}
@@ -136,7 +136,7 @@ const HORIZONTAL_LIST_CSS = `
 .creator-list-description+.chips{border-top:1px solid var(--hair-dash);padding-top:12px}
 .creator-list-scope .chip{display:block;width:100%;box-sizing:border-box;font-size:15px;line-height:1.55;padding:0;border:0;background:transparent;color:var(--ink);font-weight:400;margin:0 0 8px}
 .creator-list-price .chips:empty{display:none}
-.creator-list-price .offer-fee-summary{margin-top:14px}
+.creator-list-price .offer-fee-summary{margin-top:auto;padding-top:16px}
 .creator-list-price .offer-fee-row,.creator-list-price .offer-fee-row b{font-size:12px}
 .creator-list-price .offer-total{font-size:22px}
 `;
