@@ -491,15 +491,16 @@ export function PostToAccounting(props: PageProps) {
       <ConfirmDialog
         open={confirming && posted}
         label="Confirm accounting posting"
-        title="Unpost the related campaigns?"
-        message={'All posted revenue, cost and tax journals linked to the selected campaigns will become Pending and leave posted balances, including documents outside the current filter. Their existing amounts remain visible until reposting.'}
+        title="Unpost the selected documents?"
+        message={'Only the selected documents and their linked journals will become Pending and leave posted balances. Revenue and creator costs are selected separately. Their existing amounts remain visible until reposting.'}
         detail={<>
           <BatchDetail rows={selectedRows} />
           <p className="pa-modal__reason">
             <span>Reason</span><b>{reasonTrimmed}</b></p>
           <p className="pa-modal__fine">
-            Each campaign is unposted together. If a linked document cannot be
-            unposted, that campaign remains unchanged. Correct the sources, then
+            Select an individual creator cost row to unpost only that cost.
+            Each selected document is processed independently. Payment allocations,
+            Accounting locks and accrual dependencies are checked before unposting. Correct the sources, then
             repost the pending documents to replace amounts on the same JVs.
           </p>
         </>}
@@ -607,7 +608,7 @@ function ResultBanner({ feedback, running, quiet, unposting }: {
 
   if (feedback.kind === 'result') {
     const { posted, failed, wasUnpost } = feedback;
-    const verb = wasUnpost ? 'unposted; linked JVs are pending' : 'posted to Accounting';
+    const verb = wasUnpost ? (posted > 0 ? 'unposted; their linked JVs are pending' : 'unposted') : 'posted to Accounting';
     const tone = failed === 0 ? 'ok' : posted === 0 ? 'bad' : 'warn';
     return (
       <p className={`pa-note pa-note--${tone}`} role="status" aria-live="polite">

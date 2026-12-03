@@ -31,7 +31,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(v.id==='2'&&failSecond){res.statusCode=409;return res.end(JSON.stringify({error:'Document changed. Browse again.'}));}
  if(v.operation==='allocate'&&allocationFail){res.statusCode=409;return res.end(JSON.stringify({error:'Note changed. Reload allocations.'}));}
  if(v.operation==='allocate')return res.end(JSON.stringify({saved:true}));
- if(v.operation==='post')posted.add(v.id);else posted.delete(v.id);res.end(JSON.stringify({journal:'22222222-2222-4222-8222-222222222222'}));
+ if(v.operation==='post')posted.add(v.id);else posted.delete(v.id);res.end(JSON.stringify(v.operation==='unpost'?{documents:[{id:v.id,type:v.type}]}:{journal:'22222222-2222-4222-8222-222222222222'}));
  }catch(e){res.statusCode=500;res.end(JSON.stringify({error:e.message}));}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
@@ -61,7 +61,7 @@ try{
  await shot('05-posted');
  const allocationCall=calls.filter(c=>c.operation==='allocate').at(-1);assert.deepEqual(allocationCall.lines,[{id:'inv-1',amount:'100.00'}]);assert.equal(allocationCall.version,1);
  evidence.checks.push('Note allocations display invoice balances, cancel without saving and submit confirmed amounts with version');
- await page.getByLabel('Select QA-1').check();await page.getByLabel('Unposting reason').fill('Correct supplier cost');await page.getByRole('button',{name:/^Unpost selected/}).click();await shot('07-confirm-unpost');await page.getByRole('button',{name:/^Confirm unposting/}).click();await page.getByRole('status').filter({hasText:'1 unposted; linked JVs are pending'}).waitFor();assert.equal(calls.at(-1).operation,'unpost');assert.equal(calls.at(-1).reason,'Correct supplier cost');
+ await page.getByLabel('Select QA-1').check();await page.getByLabel('Unposting reason').fill('Correct supplier cost');await page.getByRole('button',{name:/^Unpost selected/}).click();await shot('07-confirm-unpost');await page.getByRole('button',{name:/^Confirm unposting/}).click();await page.getByRole('status').filter({hasText:'1 unposted; their linked JVs are pending'}).waitFor();assert.equal(calls.at(-1).operation,'unpost');assert.equal(calls.at(-1).reason,'Correct supplier cost');
  evidence.checks.push('Posted view, reason and confirmed unposting work');
  await page.getByRole('button',{name:'Invoice allocations',exact:true}).first().click();
  await page.getByLabel('Allocate INV-1',{exact:true}).fill('2000.00');

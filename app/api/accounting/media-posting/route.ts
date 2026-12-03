@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     }
     const r = v.operation === 'post'
       ? await db.rpc('tw_accounting_media_post', { p_company: v.company, p_type: v.type, p_id: v.id, p_token: v.token })
-      : await db.rpc('media_unpost_campaign', { p_company: v.company, p_type: v.type, p_id: v.id, p_version: v.version, p_reason: v.reason });
+      : await db.rpc('media_unpost_document', { p_company: v.company, p_type: v.type, p_id: v.id, p_version: v.version, p_reason: v.reason });
     if (r.error) return reply({ error: r.error.message }, r.error.code === '42501' ? 403 : r.error.code === '40001' ? 409 : 400);
     revalidatePath('/campaigns', 'layout');
     revalidatePath('/billing');
