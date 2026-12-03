@@ -82,6 +82,7 @@ function quotationPreviewHref(
   options?: {
     exportRevision?: string | null;
     itemIds?: string[];
+    listView?: boolean;
     platforms?: string[] | null;
     proposalOptions?: ProposalOption[];
   }
@@ -92,6 +93,7 @@ function quotationPreviewHref(
   if (options?.itemIds?.length) {
     params.set("items", options.itemIds.join(","));
   }
+  if (options?.listView) params.set("listView", "1");
   appendPlatformsQueryParam(params, options?.platforms);
   appendProposalOptions(params, options?.proposalOptions);
   const query = params.toString();
@@ -171,7 +173,8 @@ export function QuotationPreviewToolbarActions({
         exportRevision,
         itemIds: ids,
         platforms,
-        proposalOptions: selection.proposalOptions,
+        listView: selection.listView,
+      proposalOptions: selection.proposalOptions,
       });
       openDocumentPreview(href);
       return;
@@ -182,6 +185,7 @@ export function QuotationPreviewToolbarActions({
       exportRevision,
       itemIds: ids,
       platforms,
+      listView: selection.listView,
       proposalOptions: selection.proposalOptions,
     });
     triggerBrowserDownload(href);
@@ -270,6 +274,7 @@ export function QuotationPreviewToolbarActions({
       </DropdownMenu>
 
       <DocumentCreatorSelectionDialog
+        allowListView={["creator-list", "creator-list-additions", "creator-list-package"].includes(pending?.template ?? exportTemplate)}
         open={selectionOpen}
         onOpenChange={setSelectionOpen}
         creators={creatorOptions}
