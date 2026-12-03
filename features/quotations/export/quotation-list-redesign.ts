@@ -19,10 +19,11 @@ const platforms = ["instagram", "tiktok"];
 const SHORTLIST_CLIENT_LOGO_CSS = `.report--shortlist .cov__client-logo,.report--shortlist .ph__client-logo{box-sizing:border-box;background:#fff;border-radius:12px;filter:none}.report--shortlist .cov__client-logo{padding:24px}.report--shortlist .ph__client-logo{padding:6px 10px;border-radius:6px}`;
 const CREATOR_WATERMARK_CSS = `
 .page:has(>.creator-watermark){isolation:isolate}
-.creator-watermark{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;user-select:none}
-.creator-watermark:before{content:"";position:absolute;width:1200px;height:1200px;left:620px;top:80px;border:1px solid #ffffff0b;border-radius:50%;box-shadow:0 0 0 65px #ffffff04,0 0 0 130px #ffffff04,0 0 0 195px #ffffff03,0 0 0 260px #ffffff03}
-.creator-watermark__wordmark{position:absolute;width:1180px;max-width:none;right:-110px;bottom:115px;transform:rotate(-12deg);opacity:.065}
-.creator-watermark__icon{position:absolute;width:620px;max-width:none;left:-170px;top:280px;transform:rotate(-16deg);opacity:.035}
+.creator-watermark{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;user-select:none;background:radial-gradient(ellipse at 94% 96%,#0054ff1a,transparent 64%)}
+.creator-watermark:before{content:"";position:absolute;width:720px;height:720px;left:-160px;bottom:-290px;border:1px solid #ffffff12;border-radius:140px;transform:rotate(-24deg);box-shadow:0 0 0 34px #ffffff03,0 0 0 35px #0054ff20,0 0 0 105px #ffffff02,0 0 0 106px #ffffff08}
+.creator-watermark:after{content:"";position:absolute;width:1900px;height:86px;left:-120px;bottom:310px;transform:rotate(-16deg);border-top:1px solid #0054ff28;border-bottom:1px solid #ffffff09;background:linear-gradient(90deg,transparent,#0054ff0d,transparent)}
+.creator-watermark__wordmark{position:absolute;width:920px;max-width:none;right:90px;bottom:105px;opacity:.085}
+.creator-watermark__icon{position:absolute;width:450px;max-width:none;right:-230px;top:170px;transform:rotate(18deg);opacity:.025}
 `;
 const chunks = <T,>(items: T[], size: number): T[][] => Array.from({length: Math.ceil(items.length / size)}, (_, i) => items.slice(i * size, (i + 1) * size));
 const image = (value: string | null | undefined) => value && /^(data:image\/(?:png|jpe?g|webp|gif);base64,|https?:\/\/)/i.test(value) ? e(value) : "";
