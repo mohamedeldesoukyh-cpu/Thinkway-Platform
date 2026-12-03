@@ -49,8 +49,9 @@ function restore(field: HTMLElement, state: TextSelection) {
 }
 
 /** Multiline scope with inline formatting and local word-level undo. */
-export function QuotationServiceDescription({ value, derived, readOnly, onChange }: {
+export function QuotationServiceDescription({ value, derived, readOnly, onChange, registerSaveFlush }: {
   value: string; derived: string; readOnly: boolean; onChange: (value: string) => void;
+  registerSaveFlush?: (flush: () => void) => () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -65,6 +66,9 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
   const initial = useRef("");
   const runningCommand = useRef(false);
   const toolbarSelection = useRef<Range | null>(null);
+  const flushRef = useRef(() => {});
+  useEffect(() => { flushRef.current = () => { if (editor.current) commit(); }; });
+  useEffect(() => registerSaveFlush?.(() => flushRef.current()), [registerSaveFlush]);
   useEffect(() => {
     const field = editor.current;
     if (!field) return;
@@ -87,6 +91,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
     }
     history.current.record(before, after, inputType);
     setDraft(after.markup!);
+    onChange(after.markup!.trim());
     setLimitMessage(error);
   }
 
@@ -124,6 +129,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
     history.current.record(before, after, numbered ? 'numberedList' : 'bulletList');
     restore(field, after);
     setDraft(after.markup!);
+    onChange(after.markup!.trim());
     setLimitMessage(null);
   }
 
@@ -169,7 +175,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
         } else if (mod && (key === 'z' || key === 'y')) {
           event.preventDefault(); event.stopPropagation();
           const target = history.current.step(snapshot(event.currentTarget), key === 'y' || event.shiftKey);
-          if (target) { restore(event.currentTarget, target); setDraft(target.markup ?? target.value); setLimitMessage(descriptionLimitError(target.value)); }
+          if (target) { restore(event.currentTarget, target); setDraft(target.markup ?? target.value); onChange((target.markup ?? target.value).trim()); setLimitMessage(descriptionLimitError(target.value)); }
         } else if (event.key === 'Enter') {
           event.preventDefault(); event.stopPropagation();
           if (mod) commit();
@@ -180,7 +186,7 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
             const prefix = event.shiftKey ? '' : numbered ? `${Number(numbered[1]) + 1}. ` : line.startsWith('• ') ? '• ' : '';
             if (prefix) command('insertText', `\n${prefix}`); else command('insertLineBreak');
           }
-        } else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setEditing(false); }
+        } else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onChange(initial.current); setEditing(false); }
       }} />
     <p className="text-xs text-muted-foreground" aria-live="polite">{plain.length}/{DESCRIPTION_MAX_CHARACTERS} characters · {plain.split('\n').length}/{DESCRIPTION_MAX_LINES} lines · Ctrl+Enter to finish</p>
     {limitMessage && <p className="text-xs text-destructive" role="alert">{limitMessage}</p>}
