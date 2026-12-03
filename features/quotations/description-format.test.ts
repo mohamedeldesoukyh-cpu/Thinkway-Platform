@@ -4,6 +4,17 @@ import { descriptionHtml, descriptionPlainText, descriptionSlice } from '@/lib/q
 import { descriptionLimitError } from './description-limits';
 import { DescriptionHistory } from './description-history';
 import { descriptionList } from './description-lists';
+import { withDescriptionFonts } from '@/lib/quotations/description-font-assets';
+
+test('reports embed only the selected font families for offline PDF rendering', () => {
+  const plain = '<html><head></head><body>Farm</body></html>';
+  assert.equal(withDescriptionFonts(plain), plain);
+  const styled = withDescriptionFonts(plain.replace('Farm', descriptionHtml('[font=georgia]Farm[/font]')));
+  assert.match(styled, /data-description-fonts/);
+  assert.match(styled, /data:font\/ttf;base64,/);
+  assert.match(styled, /font-family: 'Gelasio'/);
+  assert.ok(!styled.includes("font-family: 'Arimo'"));
+});
 
 test('restricted formatting escapes HTML and keeps multiline styles', () => {
   assert.equal(descriptionHtml('[b]Farm[/b]\n[i][u]<script>[/u][/i]'), '<strong>Farm</strong><br><u><em>&lt;script&gt;</em></u>');
@@ -31,8 +42,8 @@ test('format-only edits undo and redo without changing text', () => {
 test('font and color survive preview rendering and slicing without allowing arbitrary CSS', () => {
   const value='[font=georgia][color=#a3005f][b]Farm[/b]\nFactory[/color][/font]';
   assert.equal(descriptionPlainText(value), 'Farm\nFactory');
-  assert.match(descriptionHtml(value), /font-family:Georgia;color:#a3005f/);
-  assert.match(descriptionHtml(descriptionSlice(value,5,12)), /font-family:Georgia;color:#a3005f/);
+  assert.match(descriptionHtml(value), /font-family:Gelasio;color:#a3005f/);
+  assert.match(descriptionHtml(descriptionSlice(value,5,12)), /font-family:Gelasio;color:#a3005f/);
   assert.ok(!descriptionHtml('[color=red;background:url(x)]Text[/color]').includes('style='));
 });
 
