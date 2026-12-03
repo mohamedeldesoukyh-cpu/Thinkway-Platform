@@ -123,7 +123,7 @@ function renderCard(creator: Creator, offers: Offer[], hideFees: boolean, shortl
 }
 
 const HORIZONTAL_LIST_CSS = `
-.creator-list-row{display:grid;grid-template-columns:232px minmax(0,1fr) 250px;gap:18px;align-items:start;margin-top:22px;break-inside:avoid}
+.creator-list-row{display:grid;grid-template-columns:232px minmax(0,1fr) 250px;gap:18px;align-items:stretch;margin-top:22px;break-inside:avoid}
 .creator-list-row>.creator-card{display:flex;flex-direction:column;gap:10px;grid-row:auto;grid-column:auto;padding:10px;border-radius:14px;background:#fff;min-width:0}
 .creator-list-row .portrait{height:232px;flex:none}
 .creator-list-panel{min-width:0;background:#fff;border-radius:14px;padding:20px;color:var(--ink)}
