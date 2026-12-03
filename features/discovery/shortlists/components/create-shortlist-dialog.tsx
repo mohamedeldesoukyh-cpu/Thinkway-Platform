@@ -285,7 +285,14 @@ export function CreateShortlistDialog({
 
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="shortlist-brand">Brand (optional)</Label>
-              <Select value={brandId} onValueChange={value => {
+              <Select value={brandId} onOpenChange={async expanded => {
+                if (!expanded || !returningFromBrands.current) return;
+                try {
+                  setBrands(await refreshShortlistBrandOptions());
+                } catch {
+                  toast.error("Could not refresh brands. Close and reopen the Brand dropdown to retry.");
+                }
+              }} onValueChange={value => {
                 setBrandId(value);
                 const brand = brands.find(brand => brand.id === value);
                 if (brand) setClientId(brand.client_id);
