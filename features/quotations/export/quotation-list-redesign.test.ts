@@ -33,6 +33,20 @@ console.log('quotation-list-redesign tests passed');
  assert.equal((overview.match(/>Followers<\/span>/g)||[]).length,4);
  assert.ok(overview.includes('repeat(4,'));
  assert.ok(overview.includes('3M') && overview.includes('4M'));
+ for (const listView of [false,true]) {
+  const output=buildRedesignedQuotationCreatorList({...doc,listView,creatorGroups:[{...group,rows:[{...row,quotedPlatforms:allPlatforms}],platformMetrics:allPlatforms.map(platform=>({platform,followers:'1M',engagement:'2%',views:'500K'}))}]} as QuotationDocument);
+  const closing=output.slice(output.indexOf('<section class="page page--end"'));
+  for (const label of ['Instagram','TikTok','YouTube','Facebook']) assert.ok(closing.includes(`<b>1</b><span>on ${label}</span>`),`${label} coverage appears in ${listView?'horizontal':'normal'} view`);
+  const badges=output.match(/class="pb-stack">([\s\S]*?)<\/span>/)?.[1] ?? '';
+  for (const platform of allPlatforms) assert.ok(badges.includes(`alt="${platform}"`),`${platform} badge is included`);
+ }
+ const selected=buildRedesignedQuotationCreatorList({...doc,creatorGroups:[{...group,rows:[{...row,quotedPlatforms:['youtube','facebook']}],platformMetrics:allPlatforms.map(platform=>({platform,followers:'1M',engagement:'2%',views:'500K'}))}]} as QuotationDocument);
+ const selectedOverview=selected.slice(selected.indexOf('<div class="glance"'),selected.indexOf('<section class="page page--end"'));
+ const selectedClosing=selected.slice(selected.indexOf('<section class="page page--end"'));
+ for (const label of ['Instagram','TikTok']) {
+  assert.ok(!selectedOverview.includes(`>${label}</span>`),'Unselected platforms are excluded from comparison');
+  assert.ok(!selectedClosing.includes(`on ${label}</span>`),'Unselected platforms are excluded from coverage');
+ }
 }
 
 // Horizontal rows retain formatted scope, prices and continuation offers without
@@ -73,6 +87,11 @@ console.log('quotation-list-redesign tests passed');
  assert.ok(describedPrice.includes('Deliverables'));
  assert.ok(describedPrice.includes('1× IG Reel') && describedPrice.includes('1× TT Video'));
  assert.ok(!describedPrice.includes('Film the factory'), 'Price card shows selected deliverables without repeating the full description');
+ for (const listView of [false,true]) {
+  const selectedTypes='1× IG Reel + 1× TT Video + 1× YT Short + 1× FB Reel';
+  const selectedReport=buildRedesignedQuotationCreatorList({...list,listView,creatorGroups:[{...group,rows:[{...row,serviceDescription:'Film the factory and publish 1× IG Reel',deliverables:selectedTypes,totalInvestment:'115 EGP'}]}]} as QuotationDocument);
+  for (const selected of selectedTypes.split(' + ')) assert.ok(selectedReport.includes(`>${selected}</span>`),`${selected} remains a separate selected deliverable in ${listView?'horizontal':'normal'} view`);
+ }
 }
 
 assert.equal(creatorListWholeMoney("749,999.94"), "750,000");
