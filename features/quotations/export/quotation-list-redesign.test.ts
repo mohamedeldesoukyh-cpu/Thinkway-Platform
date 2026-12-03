@@ -53,12 +53,16 @@ console.log('quotation-list-redesign tests passed');
  assert.ok(!scope.includes('offer-tag'));
  const price=labeled.match(/class="creator-list-panel creator-list-price">([\s\S]*?)<footer>/)?.[1] ?? '';
  assert.ok(price.includes('115<small>EGP</small>'));
- assert.ok(!price.includes('Deliverables'));
+ assert.ok(price.includes('Deliverables')); 
  const described=buildRedesignedQuotationCreatorList({...list,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',formattedServiceDescription:'Deliverables · [b]Film the factory[/b]\nPublish to the client accounts.',deliverables:'1× IG Reel + 1× TT Video',totalInvestment:'115 EGP'}]}]} as QuotationDocument);
  const describedScope=described.match(/class="creator-list-panel creator-list-scope">([\s\S]*?)<div class="creator-list-panel creator-list-price"/)?.[1] ?? '';
  assert.ok(describedScope.includes('<strong>Film the factory</strong><br>Publish to the client accounts.'));
  assert.ok(describedScope.includes('1× IG Reel'));
  assert.ok(describedScope.includes('1× TT Video'));
+ const describedPrice=described.match(/class="creator-list-panel creator-list-price">([\s\S]*?)<footer>/)?.[1] ?? '';
+ assert.ok(describedPrice.includes('Deliverables'));
+ assert.ok(describedPrice.includes('1× IG Reel') && describedPrice.includes('1× TT Video'));
+ assert.ok(!describedPrice.includes('Film the factory'), 'Price card shows selected deliverables without repeating the full description');
 }
 
 assert.equal(creatorListWholeMoney("749,999.94"), "750,000");
