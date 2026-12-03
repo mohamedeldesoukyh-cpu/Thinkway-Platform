@@ -1,6 +1,6 @@
 import { CREATOR_CARD_FIT_SCRIPT } from './creator-card-fit';
 import { buildQuotationProposalReport } from "./quotation-proposal-report";
-import { descriptionHtml } from "@/lib/quotations/service-description-format";
+import { descriptionHtml, descriptionPlainText } from "@/lib/quotations/service-description-format";
 import { withArabicReportFont } from "@/lib/reports/document/arabic-report-font";
 import { reportCreatorName } from "@/lib/reports/document/report-creator-name";
 import { QUOTATION_LIST_REDESIGN_CSS } from "./quotation-list-redesign-styles";
@@ -12,7 +12,7 @@ import { canonicalPlatformKey } from "@/lib/campaigns/deliverable-taxonomy";
 import { orderedQuotationReportCreators } from "./quotation-report-order";
 import type { QuotationDocument, QuotationDocCreatorGroup, QuotationDocRow } from "./quotation-document";
 
-type Offer = { kind: string; tag: string; total: string; currency: string; original: string; baseOriginal: string; base: string; af: string; pct: string; description: string; shared: boolean };
+type Offer = { kind: string; tag: string; total: string; currency: string; original: string; baseOriginal: string; base: string; af: string; pct: string; description: string; deliverables: string; shared: boolean };
 type Creator = { group: QuotationDocCreatorGroup; index: number; tier: string; offers: Offer[]; metrics: QuotationDocCreatorGroup["platformMetrics"] };
 const platforms = ["instagram", "tiktok"];
 // Preserve client artwork colors while separating dark logos from the navy report.
@@ -68,7 +68,7 @@ function offersFor(group: QuotationDocCreatorGroup, additions: boolean, includeP
     return { kind: rows.length === 1 ? "pkg" : String(index === 0 ? 1 : 2), tag: additions && /^Option\s+2(?:\/\d+)?$/i.test(tag) ? "Additions" : tag,
       total: money.amount, currency: money.currency, original: money.original,
       baseOriginal: creatorListMoney(row.clientCost, row.currency).original, base: creatorListMoney(row.clientCost, row.currency).amount, af: creatorListMoney(row.af, row.currency).amount, pct: row.afPct,
-      description: row.formattedServiceDescription || row.serviceDescription || row.deliverables, shared: Boolean(row.isCollapsePackageFollower) };
+      description: row.formattedServiceDescription || row.serviceDescription || row.deliverables, deliverables: row.deliverables, shared: Boolean(row.isCollapsePackageFollower) };
   });
 }
 function tierLabel(tier: string) {
@@ -132,6 +132,8 @@ const HORIZONTAL_LIST_CSS = `
 .creator-list-panel .offer:first-of-type{margin-top:0}
 .creator-list-scope .chips{display:block;margin-top:14px}
 .creator-list-scope .offer>.chips:first-child{margin-top:0}
+.creator-list-description{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;font-weight:400}
+.creator-list-description+.chips{border-top:1px solid var(--hair-dash);padding-top:12px}
 .creator-list-scope .chip{display:block;width:100%;box-sizing:border-box;font-size:15px;line-height:1.55;padding:0;border:0;background:transparent;color:var(--ink);font-weight:400;margin:0 0 8px}
 .creator-list-price .chips:empty{display:none}
 .creator-list-price .offer-fee-summary{margin-top:14px}
@@ -142,7 +144,10 @@ function renderHorizontalCreator(creator: Creator, offers: Offer[], hideFees: bo
   const scope = offers.length ? offers.map(offer => {
     const label = offer.tag === "Deliverables" ? "" : `<div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div>`;
     const description = offer.description.replace(/^Deliverables\s*·\s*/, "");
-    return `<div class="offer offer--${offer.kind}">${label}<div class="chips">${creatorListDeliverableChips(description)}</div></div>`;
+    const plain = descriptionPlainText(description);
+    const selected = (offer.deliverables || "").split(/\s+\+\s+/).filter(value => value && value !== "—" && !plain.includes(value));
+    const written = plain && plain !== "—" ? `<div class="creator-list-description">${descriptionHtml(description)}</div>` : "";
+    return `<div class="offer offer--${offer.kind}">${label}${written}${selected.length ? `<div class="chips">${creatorListDeliverableChips(selected.join(" + "))}</div>` : ""}</div>`;
   }).join("") : '<p>Scope pending</p>';
   const prices = packageOnly ? '<p>Included in package total</p>' : offers.length ? offers.map(offer => renderOffer(offer, false, hideFees, true, false, true)).join("") : '<p>Rates pending</p>';
   return `<div class="creator-list-row">${renderCard(creator, [], hideFees, true)}<div class="creator-list-panel creator-list-scope"><h2>Deliverables</h2>${scope}</div><div class="creator-list-panel creator-list-price"><h2>Price</h2>${prices}</div></div>`;
