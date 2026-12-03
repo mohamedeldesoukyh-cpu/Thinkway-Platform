@@ -393,7 +393,7 @@ function QuotationPackLineRow({
         <div className="q-cell-service" role="cell">
           <span className="q-mobile-label"><QuotationText>Service</QuotationText></span>
           <div className="q-dels">{lineFields.deliverableDrafts.flatMap(deliverableTypeLines).filter(line => line.type.trim()).map((line,index) => <span className={`q-del ${/boost/i.test(line.type) ? "q-del--bo" : /usage/i.test(line.type) ? "q-del--ur" : /event/i.test(line.type) ? "q-del--ev" : ""}`} key={`${line.type}:${index}`}>{formatTypeLinesSummary([line])}</span>)}</div>
-          <QuotationServiceDescription value={lineFields.serviceDescription} derived={formatTypeLinesSummary(lineFields.deliverableDrafts.flatMap(deliverableTypeLines))} readOnly={!canManage} onChange={updateServiceDescription} />
+          <QuotationServiceDescription value={lineFields.serviceDescription} derived={formatTypeLinesSummary(lineFields.deliverableDrafts.flatMap(deliverableTypeLines))} readOnly={!canManage} onChange={updateServiceDescription} registerSaveFlush={manualSave.registerSaveFlush} />
         </div>
         <div className="q-cell-repeat" role="cell">
           <span className="q-mobile-label">Repeat</span>
