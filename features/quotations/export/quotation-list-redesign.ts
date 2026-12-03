@@ -1,5 +1,5 @@
 import { buildQuotationProposalReport } from "./quotation-proposal-report";
-import { descriptionHtml, descriptionPlainText } from "@/lib/quotations/service-description-format";
+import { descriptionHtml } from "@/lib/quotations/service-description-format";
 import { withArabicReportFont } from "@/lib/reports/document/arabic-report-font";
 import { reportCreatorName } from "@/lib/reports/document/report-creator-name";
 import { QUOTATION_LIST_REDESIGN_CSS } from "./quotation-list-redesign-styles";
@@ -137,17 +137,12 @@ export function buildRedesignedQuotationCreatorList(doc: QuotationDocument): str
     return { group, index:index+1, tier:group.highestPlatformTier ?? group.rows[0]?.tier ?? "Mid", offers:offersFor(group, additions, doc.isRateCard), metrics:group.platformMetrics.filter(metric => included.has(canonicalPlatformKey(metric.platform)) && [metric.followers,metric.engagement,metric.views].some(value => /\d/.test(value))) };
   });
   // Additional alternatives continue on another card; every card still has exactly two slots.
-  const cards = creators.flatMap(creator => {
-    // Reserve a full card for long written scopes instead of stacking two tall offers.
-    const perCard = creator.offers.some(offer => descriptionPlainText(offer.description).length > 180 || offer.description.split("\n").length > 2) ? 1 : 2;
-    return (creator.offers.length ? chunks(creator.offers, perCard) : [[]]).map(offers => ({creator,offers}));
-  });
+  const cards = creators.flatMap(creator => (creator.offers.length ? chunks(creator.offers,2) : [[]]).map(offers => ({creator,offers})));
   const twoRows = shortlist && doc.template === "client-list-by-name";
   const twelveOriginalCards = shortlist && doc.template === "creator-list";
-  const longDescriptions = !shortlist && creators.some(creator => creator.offers.some(offer => descriptionPlainText(offer.description).length > 180 || offer.description.split('\n').length > 2));
-  const pages = chunks(cards,twoRows || twelveOriginalCards ? 12 : longDescriptions ? 4 : 6), overview = chunks(creators,16);
+  const pages = chunks(cards,twoRows || twelveOriginalCards ? 12 : 6), overview = chunks(creators,16);
   // Keep normal card widths and let incomplete rows start at the left edge.
-  const cardTrayCss = `.cards{grid-template-columns:repeat(12,minmax(0,1fr));background:none;border-color:transparent;box-shadow:none}.cards>.creator-card{grid-column:span ${longDescriptions ? 3 : 2}}${longDescriptions ? '.cards .portrait{height:200px}' : ''}`;
+  const cardTrayCss = `.cards{grid-template-columns:repeat(12,minmax(0,1fr));background:none;border-color:transparent;box-shadow:none}.cards>.creator-card{grid-column:span 2}`;
   const total = 2 + pages.length + overview.length;
   const currencies = [...new Set(creators.flatMap(c => c.offers.map(o => o.currency)))];
   const currencyLabel = currencies.length === 1 ? currencies[0] : currencies.length ? currencies.join(" / ") : "EGP";

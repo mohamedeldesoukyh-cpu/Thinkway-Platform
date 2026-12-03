@@ -126,13 +126,16 @@ assert.match(buildQuotationCreatorListHtml({...doc, template:'creator-list'}), /
 assert.ok(groupIdentityReport.includes('@media print{.mosaic{filter:none!important}}'));
 assert.equal((groupIdentityReport.match(/<article class="creator-card">/g)||[]).length,17);
 
-// A maximum-length formatted scope gets a wide card and keeps prices on its own card.
+// Multiline formatting must not change card geometry, offer grouping, or pagination.
 {
  const description='[b]'+'W'.repeat(390)+'\nW\nW\nW\nW\nW[/b]';
  const long={...doc,creatorGroups:[{...group,rows:[{...row,serviceDescription:'W'.repeat(400),formattedServiceDescription:description,totalInvestment:'115 EGP'},{...row,serviceDescription:'Second service',totalInvestment:'230 EGP'}]}]} as unknown as QuotationDocument;
  const output=buildRedesignedQuotationCreatorList(long);
- assert.equal((output.match(/<article class="creator-card">/g)||[]).length,2);
- assert.ok(output.includes('grid-column:span 3'));
+ assert.equal((output.match(/<article class="creator-card">/g)||[]).length,1);
+ assert.ok(output.includes('grid-column:span 2'));
+ assert.ok(!output.includes('.cards .portrait{height:200px}'));
+ const six=buildRedesignedQuotationCreatorList({...long,creatorGroups:Array(6).fill(long.creatorGroups[0])});
+ assert.ok(six.includes('4 / 4'), 'Six creators retain one card page, plus cover, overview and closing');
  assert.ok(output.includes('<strong>'+'W'.repeat(390)+'<br>W'));
  assert.ok(!output.includes('[b]'));
  assert.ok(output.includes('115') && output.includes('230'));
