@@ -25,6 +25,16 @@ assert.ok(more.includes('Unique deliverable 3'));
 assert.ok(!more.includes('SECRET_INTERNAL_COST'));
 console.log('quotation-list-redesign tests passed');
 
+{
+ const allPlatforms=['instagram','tiktok','youtube','facebook'];
+ const report=buildRedesignedQuotationCreatorList({...doc,creatorGroups:[{...group,rows:[{...row,quotedPlatforms:allPlatforms}],platformMetrics:allPlatforms.map((platform,index)=>({platform,followers:`${index+1}M`,engagement:`${index+1}%`,views:'500K'}))}]} as QuotationDocument);
+ const overview=report.slice(report.indexOf('<div class="glance"'),report.indexOf('<section class="page page--end"'));
+ for(const label of ['Instagram','TikTok','YouTube','Facebook']) assert.ok(overview.includes(`>${label}</span>`),`${label} appears in side-by-side comparison`);
+ assert.equal((overview.match(/>Followers<\/span>/g)||[]).length,4);
+ assert.ok(overview.includes('repeat(4,'));
+ assert.ok(overview.includes('3M') && overview.includes('4M'));
+}
+
 // Horizontal rows retain formatted scope, prices and continuation offers without
 // exposing internal costs or changing the default six-card layout.
 {
