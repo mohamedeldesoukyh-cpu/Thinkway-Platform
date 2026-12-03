@@ -97,6 +97,7 @@ export type QuotationTemplatePayload = {
     tier: string;
     platform: string;
     deliverable: string;
+    formattedDeliverable?: string;
     grossFee?: string;
     avatarSrc?: string | null;
     avatarInitials?: string;
