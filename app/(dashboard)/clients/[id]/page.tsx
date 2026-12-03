@@ -28,7 +28,7 @@ import {
 
 type ClientProfilePageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; newBrand?: string }>;
 };
 
 export async function generateMetadata({
@@ -51,7 +51,7 @@ export default async function ClientProfilePage({
   searchParams,
 }: ClientProfilePageProps) {
   const { id: routeKey } = await params;
-  const { tab } = await searchParams;
+  const { tab, newBrand } = await searchParams;
 
   const clientId = await resolveClientIdByRouteKey(routeKey);
   if (!clientId) notFound();
@@ -62,7 +62,7 @@ export default async function ClientProfilePage({
       routeKey,
       entity: routeSummary,
       canonicalPath: clientDetailPath(routeSummary),
-    });
+    }, undefined, { tab, newBrand });
   }
 
   let client;

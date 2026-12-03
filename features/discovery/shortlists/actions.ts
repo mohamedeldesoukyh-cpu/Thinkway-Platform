@@ -25,7 +25,7 @@ import {
   buildQuotationCommercialPatch,
   shouldSyncQuotationCommercial,
 } from "./commercial-propagation";
-import { getCampaignShortlistAssignments } from "./queries";
+import { getCampaignShortlistAssignments, getShortlistBrandOptions } from "./queries";
 import { logCreatorMovement, logShortlistLifecycle } from "./movements";
 import { notifyShortlistEvent } from "./notifications";
 import { enqueueCreatorEnrichmentBestEffort } from "@/lib/creator-enrichment/queue";
@@ -209,6 +209,12 @@ function recipientsFor(row: {
 // ---------------------------------------------------------------------------
 // Create / edit
 // ---------------------------------------------------------------------------
+export async function refreshShortlistBrandOptions() {
+  const actor = await getActor();
+  if (!actor.ok) throw new Error(actor.message);
+  return getShortlistBrandOptions();
+}
+
 export type CreateShortlistV2Input = {
   name: string;
   description?: string | null;

@@ -1,7 +1,7 @@
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { ListPlusIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -29,7 +29,7 @@ import { initialsFromCreatorName } from "@/lib/performance/creator-avatar";
 import { cn } from "@/lib/utils";
 import type { ShortlistVisibilityV2 } from "@/types/database";
 
-import { createShortlistV2 } from "../actions";
+import { createShortlistV2, refreshShortlistBrandOptions } from "../actions";
 import {
   SELECTABLE_SHORTLIST_VISIBILITIES,
   SHORTLIST_VISIBILITY_LABELS,
@@ -94,7 +94,7 @@ function ShortlistPreviewAvatarStack() {
 }
 
 export function CreateShortlistDialog({
-  brands,
+  brands: initialBrands,
   clients,
   trigger,
 }: {
@@ -103,6 +103,9 @@ export function CreateShortlistDialog({
   trigger?: React.ReactNode;
 }) {
   const router = useRouter();
+  const [brands, setBrands] = useState(initialBrands);
+  const returningFromBrands = useRef(false);
+  const [refreshingBrands, setRefreshingBrands] = useState(false);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -112,12 +115,36 @@ export function CreateShortlistDialog({
   const visibleBrands = clientId === NO_BRAND ? brands : brands.filter(brand => brand.client_id === clientId);
   const [isPending, startTransition] = useTransition();
 
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    let refreshing = false;
+    const refresh = async () => {
+      if (!returningFromBrands.current || refreshing || document.visibilityState === "hidden") return;
+      refreshing = true;
+      setRefreshingBrands(true);
+      try {
+        const options = await refreshShortlistBrandOptions();
+        if (active) setBrands(options);
+      } catch {
+        if (active) toast.error("Could not refresh brands. Return to this tab to retry.");
+      } finally {
+        refreshing = false;
+        if (active) setRefreshingBrands(false);
+      }
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { active = false; window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [open]);
+
   function reset() {
     setName("");
     setDescription("");
     setVisibility("private");
     setBrandId(NO_BRAND);
     setClientId(NO_BRAND);
+    returningFromBrands.current = false;
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -262,7 +289,7 @@ export function CreateShortlistDialog({
                 setBrandId(value);
                 const brand = brands.find(brand => brand.id === value);
                 if (brand) setClientId(brand.client_id);
-              }} disabled={isPending}>
+              }} disabled={isPending || refreshingBrands}>
                 <SelectTrigger
                   id="shortlist-brand"
                   className="w-full min-w-0 overflow-hidden [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate"
@@ -279,6 +306,13 @@ export function CreateShortlistDialog({
                 </SelectContent>
               </Select>
               {clientId !== NO_BRAND && !visibleBrands.length && <p className="text-xs text-muted-foreground">No brands available for this client.</p>}
+              {clientId !== NO_BRAND ? <a
+                className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+                href={`/clients/${encodeURIComponent(clientId)}?tab=brands&newBrand=1`}
+                target="_blank" rel="noopener noreferrer"
+                onClick={() => { returningFromBrands.current = true; }}
+              >+ Add new brand</a> : <p className="text-xs text-muted-foreground">Choose a client to add a new brand.</p>}
+              {refreshingBrands && <p className="text-xs text-muted-foreground" role="status">Refreshing brands…</p>}
             </div>
           </div>
 
