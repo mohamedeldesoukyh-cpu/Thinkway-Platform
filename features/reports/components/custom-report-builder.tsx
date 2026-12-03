@@ -18,8 +18,8 @@ const plural = { clientId: "clients", brandId: "brands", campaignId: "campaigns"
 const column = (key: CustomColumn) => CUSTOM_COLUMNS.find(c => c.key === key)!;
 
 function FieldTag({ field }: { field: CustomColumn }) {
-  const text = field.startsWith("accrued") ? "Acc." : field.startsWith("total") ? "Total" : field === "creator" ? "Row per creator" : field === "revenueShare" ? "Share" : "";
-  return text ? <span className={`cr-tag ${field.startsWith("accrued") ? "accrued" : field.startsWith("total") ? "total" : "creator"}`}>{text}</span> : null;
+  const text = field.startsWith("bih") ? "BIH" : field.startsWith("accrued") ? "ACC" : field.startsWith("total") ? "Total" : field === "creator" ? "Row per creator" : field === "revenueShare" ? "Share" : "";
+  return text ? <span className={`cr-tag ${field.startsWith("bih") ? "bih" : field.startsWith("accrued") ? "accrued" : field.startsWith("total") ? "total" : "creator"}`}>{text}</span> : null;
 }
 
 export function CustomReportBuilder({ report }: { report: CustomReport }) {

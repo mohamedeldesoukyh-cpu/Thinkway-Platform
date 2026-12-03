@@ -56,7 +56,7 @@ test("keeps invoice balances, overdue subsets and negative margins distinct", ()
   assert.doesNotMatch(html, /700\.00/);
   assert.match(html, /-10\.0%/);
   assert.match(html, /including VAT/);
-  assert.match(html, /Not yet live/);
+  assert.match(html, /Recognized revenue = Actual \+ ACC/);
   assert.deepEqual(s, before);
 });
 
@@ -71,6 +71,18 @@ test("campaign rows preserve native currencies and PO over-limit stays explicit"
   assert.match(operations, /125%/);
   assert.match(operations, /EGP 25\.00/);
   assert.match(operations, /inline-size:100%/);
+});
+
+test("home separates recognized Actual and ACC from unfinished BIH with matching costs", () => {
+  const s = snapshot();
+  s.media_buckets = {actual:{revenue:400,cost:200},accrued:{revenue:600,cost:900},bih:{revenue:800,cost:500}};
+  const html = renderToStaticMarkup(<FinancialSnapshot snapshot={s} />);
+  assert.match(html, /Actual · completed and invoiced/);
+  assert.match(html, /ACC · completed, not invoiced/);
+  assert.match(html, /BIH · not yet completed\/went live/);
+  assert.match(html, /EGP 800.00/);
+  assert.match(html, /EGP -300.00/);
+  assert.doesNotMatch(html, /Not yet live \(Acc.\)/);
 });
 
 test("VAT uses authoritative carry-forward per country and currency, and isolates failure", () => {

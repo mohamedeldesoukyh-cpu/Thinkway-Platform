@@ -46,7 +46,7 @@ test("column metadata keeps every key and the concise headings from the report d
 test("header groups span consecutive columns of the same family", () => {
   assert.deepEqual(
     overviewHeaderGroups(ALL).map(group => [group.label, group.span]),
-    [["Campaign", 4], ["Revenue", 3], ["Cost", 3], ["Gross profit", 3], ["Revenue share", 2]],
+    [["Campaign", 4], ["Revenue", 4], ["Cost", 4], ["Gross profit", 4], ["Revenue share", 2]],
   );
   assert.deepEqual(overviewHeaderGroups(["gp", "campaign", "cost"]).map(group => group.label), ["Gross profit", "Campaign", "Cost"]);
 });

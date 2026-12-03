@@ -26,8 +26,9 @@ type OverviewFilterPanelProps = {
 
 const STATUS_LABEL = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
 const ACTIVITY_DETAIL: Record<string, string> = {
-  actual: "Campaigns with any went-live revenue or cost",
-  accrued: "Campaigns with any amount not yet live",
+  actual: "Campaigns with completed, invoiced revenue or matching cost",
+  accrued: "Completed service with an uninvoiced amount (ACC)",
+  bih: "Service not yet completed/went live (BIH)",
   both: "Campaigns with both actual and accrued amounts",
 };
 

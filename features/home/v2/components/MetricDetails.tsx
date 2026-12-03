@@ -30,12 +30,10 @@ export function MetricDetails({ definitions }: { definitions: MetricDefinition[]
               <dd><em>{d.basis}.</em> {d.detail}</dd>
             </React.Fragment>))}
         </dl>
-        {/* the distinction the reference spells out, kept verbatim in
-            substance because conflating the two misstates the business */}
         <p className="thw-defs__note">
-          <b>Not yet live (Acc.)</b> in Reports Overview means total campaign
-          value minus went-live value. It is not earned-but-unbilled revenue.
-          Total = went live + not yet live.
+          <b>Recognized revenue = Actual + ACC.</b> Actual is completed and invoiced;
+          ACC is completed but not invoiced. BIH is not yet completed/went live,
+          including advance invoices. Total = Actual + ACC + BIH.
         </p>
       </div>
     </details>

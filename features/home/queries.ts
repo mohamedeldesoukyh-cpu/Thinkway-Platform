@@ -2,7 +2,6 @@ import { homeInvoicesDueSoon } from "./finance-summary";
 import { loadAnalyticsFacts } from "@/lib/analytics/queries/load-facts";
 import {getCampaignPoFxTotals} from '@/lib/finance/po/fx-totals';
 import {homeInvoiceBalances,homePoSummary,homeCreatorOutstanding} from './finance-summary';
-import {isActiveInvoiceForFinancialTotals} from '@/lib/finance/status/invoice-status';
 import type {FinanceAlertsPayload,FinanceAlert} from '@/lib/analytics/queries/dashboard-alerts';
 import {
   isActiveCampaignStatus,
@@ -46,6 +45,7 @@ export type HomeTopVendor = {
 };
 
 export type HomeDashboardSnapshot = {
+  media_buckets?: { actual: { revenue: number; cost: number }; accrued: { revenue: number; cost: number }; bih: { revenue: number; cost: number } };
   alerts: FinanceAlertsPayload;
   unbilled: number;
   overdue: {amount:number;count:number};
@@ -337,10 +337,8 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
   const financeAlerts:FinanceAlert[]=[];
   let unbilled=0;
   for(const h of operationalHeaders){
-    const earned=(recognizedByHeader.get(h.id)?.revenue ?? 0) / reportingRate;
-    const billed=(invoicesResult.data??[]).filter(i=>i.campaign_header_id===h.id&&!!i.issue_date&&isActiveInvoiceForFinancialTotals(i)).reduce((sum,i)=>sum+convert(Number(i.revenue_before_vat??i.subtotal??0),i.currency),0);
-    const remaining=Math.max(0,earned-billed);unbilled+=remaining;
-    if(remaining>0)financeAlerts.push({id:`billing-${h.id}`,group:'billing',severity:'warning',title:'Unbilled recognized revenue',description:`${h.name}: live-ad revenue less active invoices, excluding VAT.`,href:'/billing',amount:remaining});
+    const remaining=(recognizedByHeader.get(h.id)?.accrued_revenue ?? 0) / reportingRate;unbilled+=remaining;
+    if(remaining>0)financeAlerts.push({id:`billing-${h.id}`,group:'billing',severity:'warning',title:'Unbilled recognized revenue',description:`${h.name}: completed service not yet invoiced (ACC), excluding VAT.`,href:'/billing',amount:remaining});
     const payable=(vendorsResult.data??[]).filter(a=>a.campaign_header_id===h.id).reduce((sum,a)=>sum+convert(homeCreatorOutstanding(Number(a.cost_after_vat??0),a.vendor_payment_status,((paymentEntriesResult.data??[]) as Array<{assignment_id:string;status:string;cleared_at:string|null;original_amount:number}>).filter(e=>e.assignment_id===a.id)),a.currency),0);
     if(payable>0)financeAlerts.push({id:`vendor-${h.id}`,group:'vendor',severity:'warning',title:'Creator balance remaining',description:`${h.name}: total fees including VAT less recorded payments.`,href:`/campaigns/${h.id}?tab=finance`,amount:payable});
     const metrics=displayByHeader.get(h.id)!;
@@ -424,6 +422,10 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
       : null;
 
   return {
+    media_buckets: Object.fromEntries((["actual", "accrued", "bih"] as const).map(bucket => [bucket, {
+      revenue: recognition.facts.reduce((sum,f) => sum + (f.metrics[`${bucket}_revenue`] ?? 0), 0) / reportingRate,
+      cost: recognition.facts.reduce((sum,f) => sum + (f.metrics[`${bucket}_cost`] ?? 0), 0) / reportingRate,
+    }])) as NonNullable<HomeDashboardSnapshot["media_buckets"]>,
     alerts, unbilled, overdue:{amount:balances.overdue,count:balances.count},missing_po:operationalHeaders.filter(h=>!Number(h.po_amount_campaign_currency)).length,
     greetingName,
     displayName,
