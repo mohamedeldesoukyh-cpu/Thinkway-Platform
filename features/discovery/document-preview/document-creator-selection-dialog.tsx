@@ -40,6 +40,7 @@ export type DocumentCreatorOption = {
 
 type Props = {
   proposalStorageKey?: string;
+  allowListView?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   creators: DocumentCreatorOption[];
@@ -82,6 +83,7 @@ function platformsForCreators(
 export function DocumentCreatorSelectionDialog({
   open,
   proposalStorageKey,
+  allowListView = false,
   onOpenChange,
   creators,
   workspaceItemIds,
@@ -94,6 +96,7 @@ export function DocumentCreatorSelectionDialog({
   confirmDisabled = false,
   onConfirm,
 }: Props) {
+  const [listView, setListView] = useState(false);
   const [proposalOptions, setProposalOptions] = useState<ProposalOption[]>([]);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsSaving, setOptionsSaving] = useState(false);
@@ -308,7 +311,7 @@ export function DocumentCreatorSelectionDialog({
       allPlatformsSelected || availablePlatforms.length === 0
         ? null
         : [...selectedPlatforms];
-    onConfirm({ itemIds: confirmedIds, platforms, proposalOptions: proposals.length ? proposals : undefined });
+    onConfirm({ listView: allowListView && listView, itemIds: confirmedIds, platforms, proposalOptions: proposals.length ? proposals : undefined });
     onOpenChange(false);
   }
 
@@ -356,7 +359,7 @@ export function DocumentCreatorSelectionDialog({
           <aside className="cs-rail" aria-label="Selection context">
             {money && <section className="cs-card"><h3 className="cs-card__h">Totals<em className="cs-scope">{scope}</em></h3>{rateCardActive ? <p className="cs-fine">Rate-card prices are alternatives. A combined total would be misleading, so totals are hidden here.</p> : <><div className="cs-sides"><div className="cs-side cs-side--client"><h4>Client-facing · quotation prices</h4>{metricsList(clientMetrics)}</div><div className="cs-side cs-side--int"><h4><LockKeyholeIcon size={12}/> Internal · never in client exports</h4>{metricsList(internalMetrics)}</div></div><p className="cs-fine">Fees are taken per line. Margin is gross profit ÷ client total; markup is gross profit ÷ creator cost.</p>{quotationTotalSource && <QuotationConvertedTotal source={quotationTotalSource} itemIds={selectedItemIds} compact />}</>}</section>}
             <section className="cs-card"><h3 className="cs-card__h">Audience<em>{scope}</em></h3>{metricsList(audienceMetrics)}<p className="cs-fine">From the existing forecast for the selected lines.</p></section>
-            <section className="cs-card"><h3 className="cs-card__h">Platforms shown</h3><div className="cs-plat-list" role="group" aria-label="Platforms shown">{availablePlatforms.map(platform => <button key={platform} type="button" className={`cs-plat-btn${selectedPlatforms.has(platform) ? " is-on" : ""}`} aria-pressed={selectedPlatforms.has(platform)} onClick={() => togglePlatform(platform)}><PlatformIcon platform={platform} size="xs" variant="logo"/><span>{platformLabel(platform)}</span><i>{creators.filter(creator => (currentOptions.length ? currentOptions.some(option => creator.itemIds.some(id => option.itemIds.includes(id))) : selectedKeys.has(creator.creatorKey)) && creator.platforms?.some(value => canonicalPlatformKey(value) === platform)).length}</i></button>)}</div>
+            <section className="cs-card">{allowListView && <label className="cs-switch"><input type="checkbox" checked={listView} onChange={event => setListView(event.target.checked)}/><span>List view · wider deliverables</span></label>}<h3 className="cs-card__h">Platforms shown</h3><div className="cs-plat-list" role="group" aria-label="Platforms shown">{availablePlatforms.map(platform => <button key={platform} type="button" className={`cs-plat-btn${selectedPlatforms.has(platform) ? " is-on" : ""}`} aria-pressed={selectedPlatforms.has(platform)} onClick={() => togglePlatform(platform)}><PlatformIcon platform={platform} size="xs" variant="logo"/><span>{platformLabel(platform)}</span><i>{creators.filter(creator => (currentOptions.length ? currentOptions.some(option => creator.itemIds.some(id => option.itemIds.includes(id))) : selectedKeys.has(creator.creatorKey)) && creator.platforms?.some(value => canonicalPlatformKey(value) === platform)).length}</i></button>)}</div>
               {availablePlatforms.length ? <button type="button" className="cs-link" disabled={allPlatformsSelected} onClick={selectAllPlatforms}>All platforms</button> : <p className="cs-fine">No linked accounts. Selected creators still appear in the output.</p>}
               {confirmDisabled && <p className="cs-fine" role="status">Loading linked platforms…</p>}
               <p className="cs-fine cs-platform-help">Platforms control displayed accounts and metrics. Selected services and prices stay included.</p>
