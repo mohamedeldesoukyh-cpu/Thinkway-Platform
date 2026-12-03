@@ -467,12 +467,12 @@
 /* ---- the service description, inline on the line ---- */
 .qx .qx-svc__desc{display:block;margin-top:5px;border:0;background:none;
   padding:0;cursor:text;text-align:start;font:500 var(--fs-sm)/1.5 var(--sans);
-  color:var(--ink2);overflow-wrap:anywhere;max-width:62ch}
+  color:var(--ink2);overflow-wrap:anywhere;max-width:62ch;white-space:pre-wrap}
 .qx .qx-svc__desc:hover:not(:disabled){color:var(--ink);
   text-decoration:underline;text-decoration-style:dotted;
   text-decoration-color:var(--hairline);text-underline-offset:3px}
 .qx .qx-svc__desc:disabled{cursor:default}
-.qx .qx-svc__descin{margin-top:5px;max-width:62ch}
+.qx .qx-svc__descin{margin-top:5px;max-width:62ch;width:100%;height:auto;resize:vertical;white-space:pre-wrap;line-height:1.5}
 
 /* ---- drag handle and drop feedback ---- */
 .qx .qx-grip{border:0;background:none;padding:0;cursor:grab;color:transparent;
