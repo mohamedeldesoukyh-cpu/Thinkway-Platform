@@ -95,7 +95,7 @@ const OFFER_PRICING_CSS = `
 .offer-grand-total .offer-price-label{font-size:9px;color:var(--ink-3)}
 `;
 
-function renderOffer(offer: Offer | undefined, single: boolean, hideFees: boolean, first: boolean, packageOnly = false, priceOnly = false) {
+function renderOffer(offer: Offer | undefined, single: boolean, hideFees: boolean, first: boolean, packageOnly = false, priceOnly = false): string {
   if (priceOnly && offer?.tag === "Deliverables") {
     return renderOffer({ ...offer, tag: "" }, single, hideFees, first, packageOnly, priceOnly).replace(/<span class="offer-tag offer-tag--[^"]*"><\/span>/g, "");
   }
