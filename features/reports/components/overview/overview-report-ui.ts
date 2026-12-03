@@ -15,7 +15,7 @@ import {
 import { reorderTableColumns } from "@/lib/tables/operational-table-column-settings";
 
 /** Visual category of a column. Drives tints, header markers and the legend. */
-export type OverviewColumnKind = "text" | "actual" | "accrued" | "total" | "share" | "afterShare";
+export type OverviewColumnKind = "text" | "actual" | "accrued" | "bih" | "total" | "share" | "afterShare";
 
 /** Related columns that share a group heading (Revenue / Cost / Gross profit / Revenue share). */
 export type OverviewColumnFamily = "campaign" | "revenue" | "cost" | "gp" | "share";
@@ -38,14 +38,17 @@ const DESCRIPTIONS: Record<OverviewColumn, { fullName: string; meaning: string; 
   client: { fullName: "Client name", meaning: "Client", family: "campaign" },
   brand: { fullName: "Brand", meaning: "Campaign brand", family: "campaign" },
   campaign: { fullName: "Campaign name", meaning: "Campaign", family: "campaign" },
-  revenue: { fullName: "Revenue", meaning: "Went-live revenue", family: "revenue" },
-  accruedRevenue: { fullName: "Accrued revenue", meaning: "Revenue not yet live", family: "revenue" },
-  totalRevenue: { fullName: "Total revenue", meaning: "Rev. + Acc. Rev.", family: "revenue" },
-  cost: { fullName: "Cost", meaning: "Went-live cost", family: "cost" },
-  accruedCost: { fullName: "Accrued cost", meaning: "Cost not yet live", family: "cost" },
-  totalCost: { fullName: "Total cost", meaning: "Cost + Acc. Cost", family: "cost" },
+  revenue: { fullName: "Actual revenue", meaning: "Completed/went-live service that is invoiced", family: "revenue" },
+  accruedRevenue: { fullName: "ACC revenue", meaning: "Completed/went-live service not yet invoiced", family: "revenue" },
+  bihRevenue: { fullName: "BIH revenue", meaning: "Budget in hand: service not yet completed/went live, even if invoiced in advance", family: "revenue" },
+  totalRevenue: { fullName: "Total revenue", meaning: "Actual + ACC + BIH; recognized revenue is Actual + ACC", family: "revenue" },
+  cost: { fullName: "Actual cost", meaning: "Costs matching Actual revenue", family: "cost" },
+  accruedCost: { fullName: "ACC cost", meaning: "Costs matching ACC revenue", family: "cost" },
+  bihCost: { fullName: "BIH cost", meaning: "Costs matching BIH revenue", family: "cost" },
+  totalCost: { fullName: "Total cost", meaning: "Actual + ACC + BIH costs", family: "cost" },
   gp: { fullName: "Gross profit", meaning: "Rev. − Cost", family: "gp" },
   accruedGp: { fullName: "Accrued gross profit", meaning: "Acc. Rev. − Acc. Cost", family: "gp" },
+  bihGp: { fullName: "BIH gross profit", meaning: "BIH revenue − BIH cost", family: "gp" },
   totalGp: { fullName: "Total gross profit", meaning: "Total Rev. − Total Cost, before revenue share", family: "gp" },
   revenueShare: { fullName: "Revenue share", meaning: "Full campaign revenue-share amount in the display currency", family: "share" },
   gpAfterShare: { fullName: "Gross profit after revenue share", meaning: "Total GP − Rev. Share", family: "share" },
@@ -63,6 +66,7 @@ function kindOf(column: (typeof OVERVIEW_COLUMNS)[number]): OverviewColumnKind {
   if (!column.numeric) return "text";
   if (column.key === "revenueShare") return "share";
   if (column.key === "gpAfterShare") return "afterShare";
+  if (column.key.startsWith("bih")) return "bih";
   if (column.accrued) return "accrued";
   if (column.total) return "total";
   return "actual";
@@ -158,8 +162,9 @@ export const CLIENT_TYPE_OPTIONS = [
 ] as const;
 
 export const ACTIVITY_OPTIONS = [
-  { value: "actual", label: "Has went-live activity" },
-  { value: "accrued", label: "Has accrual amounts" },
+  { value: "actual", label: "Actual · completed and invoiced" },
+  { value: "accrued", label: "ACC · completed, not invoiced" },
+  { value: "bih", label: "BIH · not yet completed/went live" },
   { value: "both", label: "Actual and accrued" },
 ] as const;
 

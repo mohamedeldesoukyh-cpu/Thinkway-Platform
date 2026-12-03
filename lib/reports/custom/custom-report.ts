@@ -1,5 +1,6 @@
 import { plannedPostingDate, formatPlannedPostingDates } from "@/lib/campaigns/planned-posting-date";
 import { buildRecognitionEvents } from "@/lib/analytics/queries/reporting-financials";
+import { mediaInvoiceCoverage } from "@/lib/analytics/queries/media-financial-buckets";
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 import { readRevenueShare } from "@/lib/campaigns/revenue-share";
 import { deliverableTypeLabel } from "@/lib/campaigns/deliverable-taxonomy";
@@ -8,7 +9,7 @@ import { creatorFxAmount } from "@/lib/commercial/creator-fx";
 import { resolveLineCostCurrency, resolveLineRevenueCurrency, requireReportingRate } from "@/lib/campaigns/campaign-display-financials";
 import { roundMoney } from "@/lib/analytics/aggregations/round";
 
-const keys = ["group", "client", "brand", "campaign", "revenue", "accruedRevenue", "cost", "accruedCost", "gp", "accruedGp", "totalRevenue", "totalCost", "totalGp", "revenueShare"] as const;
+const keys = ["group", "client", "brand", "campaign", "revenue", "accruedRevenue", "bihRevenue", "cost", "accruedCost", "bihCost", "gp", "accruedGp", "bihGp", "totalRevenue", "totalCost", "totalGp", "revenueShare"] as const;
 const CUSTOM_BASE_COLUMNS = OVERVIEW_COLUMNS.filter((c): c is Extract<typeof OVERVIEW_COLUMNS[number], { key: typeof keys[number] }> => (keys as readonly string[]).includes(c.key));
 const DATE_COLUMNS = [{ key: "plannedDate", label: "Planned Date", numeric: false, accrued: false }, { key: "date", label: "Date", numeric: false, accrued: false }, { key: "wentLive", label: "Went live", numeric: false, accrued: false }, { key: "wentLiveDate", label: "Went live date", numeric: false, accrued: false }] as const;
 export const CUSTOM_COLUMNS = [...DATE_COLUMNS, { key: "campaignNumber", label: "Campaign Number", numeric: false, accrued: false }, ...CUSTOM_BASE_COLUMNS, ...(["creator", "deliverables", "platform"] as const).map(key => ({ key, label: { creator: "Vendor / Creator Name", deliverables: "Deliverables", platform: "Platform" }[key], numeric: false as const, accrued: false })), { key: "vat", label: "VAT", numeric: true, accrued: false }] as const;
@@ -20,8 +21,8 @@ export type CustomDateBasis = "date" | "plannedDate" | "wentLiveDate" | "entered
 export type CustomRow = { id: string; dateValues?: Record<CustomDateBasis, string[]>; creatorIdentities?: { name: string; username: string }[]; cells: Record<CustomColumn, string | Money | null> };
 export type CustomReport = { period?: { from: string; to: string; basis?: CustomDateBasis }; rows: CustomRow[]; totals: CustomRow; currency: CustomCurrency; asOf: string; options: Record<keyof ReturnType<typeof buildOverviewReport>["options"] | "creatorId", { value: string; label: string; code?: string | null; username?: string }[]>; recordCurrency: string; filterLabels: string[]; campaignCount: number; creatorDetail: boolean };
 type Input = Parameters<typeof buildOverviewReport>[0];
-const profitKeys = new Set<CustomColumn>(["gp", "accruedGp", "totalGp"]);
-const costKeys = new Set<CustomColumn>(["cost", "accruedCost", "totalCost"]);
+const profitKeys = new Set<CustomColumn>(["gp", "accruedGp", "bihGp", "totalGp"]);
+const costKeys = new Set<CustomColumn>(["cost", "accruedCost", "bihCost", "totalCost"]);
 function emptyRow(id: string): CustomRow {
   return { id, cells: Object.fromEntries(CUSTOM_COLUMNS.map(c => [c.key, c.numeric ? {} : ""])) as CustomRow["cells"] };
 }
@@ -34,6 +35,7 @@ export function buildCustomReport(input: Omit<Input, "lines"> & { lines: (Input[
   const headers = input.headers.filter(h => !h.metadata?.signing_test);
   const realIds = new Set(headers.map(h => h.id));
   input = { ...input, headers, lines: input.lines.filter(l => realIds.has(l.campaign_header_id)) };
+  input = { ...input, invoiceCoverage: input.invoiceCoverage ?? mediaInvoiceCoverage({ ...input, campaignCurrencies: new Map(headers.map(h => [h.id, h.currency_code || "EGP"])), today: input.filters.asOf }) };
   const period = { from: input.filters.from, to: input.filters.to || (input.filters.from ? cairoToday() : ""), basis: dateBasis };
   // Filter rows after creator expansion; period selection must not distort financial allocation.
   input = { ...input, filters: { ...input.filters, from: "", to: "" } };

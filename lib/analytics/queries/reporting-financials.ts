@@ -19,7 +19,7 @@ export type RecognitionPublication = {
   assignment_deliverable_id: string | null; assignment_post_schedule_id: string | null;
   publication_date: string | null; status: string;
 };
-export type RecognitionEvent = { campaign_line_id?: string; campaign_header_id: string; date: string; revenue: number; cost: number; gp: number; base_revenue?: number; ur_rev?: number; agency_fees?: number };
+export type RecognitionEvent = { unit_id?: string; assignment_deliverable_id?: string; assignment_post_schedule_id?: string; campaign_line_id?: string; campaign_header_id: string; date: string; revenue: number; cost: number; gp: number; base_revenue?: number; ur_rev?: number; agency_fees?: number };
 const LIVE = new Set(["posted", "published", "live", "verified"]);
 
 /** A planned date, commercial approval, invoice, or payment is not proof of going live. */
@@ -27,6 +27,7 @@ export function buildRecognitionEvents(input: {
   lines: RecognitionLine[]; deliverables: RecognitionDeliverable[]; posts: RecognitionPost[];
   publications: RecognitionPublication[]; rates: ReadonlyMap<string, number>;
   campaignCurrencies: ReadonlyMap<string, string>; today: string;
+  includeNotLive?: boolean;
 }): RecognitionEvent[] {
   const events: RecognitionEvent[] = [];
   const dateOnly = (date: string | null | undefined) => {
@@ -39,9 +40,9 @@ export function buildRecognitionEvents(input: {
     const children = input.deliverables.filter(d => d.campaign_line_id === line.id).sort((a, b) => a.id.localeCompare(b.id));
     if (!children.length) {
       const date = dateOnly(typeof line.metadata?.went_live_date === "string" ? line.metadata.went_live_date : null);
-      if (date && line.metadata?.went_live === true) {
+      if (input.includeNotLive || date && line.metadata?.went_live === true) {
         const f = resolveReportCommercial(line, input.rates, input.campaignCurrencies.get(line.campaign_header_id));
-        events.push({ campaign_line_id: line.id, campaign_header_id: line.campaign_header_id, date,
+        events.push({ unit_id: line.id, campaign_line_id: line.id, campaign_header_id: line.campaign_header_id, date: line.metadata?.went_live === true ? date ?? "" : "",
           revenue: Math.round((f.revenue + f.ur_rev + f.agency_fees) * 100) / 100,
           base_revenue: f.revenue, ur_rev: f.ur_rev, agency_fees: f.agency_fees, cost: f.cost, gp: f.gp });
       }
@@ -79,11 +80,12 @@ export function buildRecognitionEvents(input: {
       // Manual dates and Performance publications synchronize this persisted state atomically.
       const dates = units.map(unit => LIVE.has(unit.status) ? dateOnly(unit.live_date) : null);
       units.forEach((unit, j) => {
-        const date = dates[j];
+        const assignmentDate = typeof line.metadata?.went_live_date === "string" ? line.metadata.went_live_date : null;
+        const date = line.metadata?.went_live === false ? null : assignmentDate ? dateOnly(assignmentDate) : dates[j];
         const financials = resolveReportCommercial({ ...line, currency_code: line.currency_code || input.campaignCurrencies.get(line.campaign_header_id) || "EGP",
             revenue_before_vat: rev[j], usage_rights_amount: urRev[j], agency_fee_amount: af[j], agency_fee_percent: 0,
             cost_received: cost[j], cost_before_vat: cost[j], usage_rights_cost: urCost[j] }, input.rates);
-        lineEvents.push({ campaign_line_id: line.id, campaign_header_id: line.campaign_header_id, date: date ?? "",
+        lineEvents.push({ unit_id: unit.id, assignment_deliverable_id: child.id, assignment_post_schedule_id: posts.length ? unit.id : undefined, campaign_line_id: line.id, campaign_header_id: line.campaign_header_id, date: date ?? "",
           revenue: Math.round((financials.revenue + financials.ur_rev + financials.agency_fees) * 100) / 100,
           base_revenue: financials.revenue, ur_rev: financials.ur_rev, agency_fees: financials.agency_fees,
           gp: financials.gp, cost: financials.cost });
@@ -106,7 +108,7 @@ export function buildRecognitionEvents(input: {
       }
       last.base_revenue = cents(last.revenue - (last.ur_rev ?? 0) - (last.agency_fees ?? 0));
     }
-    events.push(...lineEvents.filter(e => !!e.date));
+    events.push(...lineEvents.filter(e => input.includeNotLive || !!e.date));
   }
   return events;
 }
