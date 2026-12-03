@@ -27,6 +27,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { initialsFromCreatorName } from "@/lib/performance/creator-avatar";
 import { cn } from "@/lib/utils";
+import { clientDetailPath } from "@/lib/routing/entity-paths";
 import type { ShortlistVisibilityV2 } from "@/types/database";
 
 import { createShortlistV2 } from "../actions";
@@ -110,6 +111,7 @@ export function CreateShortlistDialog({
   const [visibility, setVisibility] = useState<ShortlistVisibilityV2>("private");
   const [brandId, setBrandId] = useState<string>(NO_BRAND);
   const [clientId, setClientId] = useState<string>(NO_BRAND);
+  const selectedClient = clients.find((client) => client.id === clientId);
   const visibleBrands = clientId === NO_BRAND ? brands : brands.filter(brand => brand.client_id === clientId);
   const [isPending, startTransition] = useTransition();
 
@@ -293,7 +295,7 @@ export function CreateShortlistDialog({
               {clientId !== NO_BRAND && !visibleBrands.length && <p className="text-xs text-muted-foreground">No brands available for this client.</p>}
               {clientId !== NO_BRAND ? <a
                 className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
-                href={`/clients/${encodeURIComponent(clientId)}?tab=brands&newBrand=1`}
+                href={`${clientDetailPath(selectedClient ?? clientId)}?tab=brands&newBrand=1`}
                 target="_blank" rel="noopener noreferrer"
                 onClick={() => { returningFromBrands.current = true; }}
               >+ Add new brand</a> : <p className="text-xs text-muted-foreground">Choose a client to add a new brand.</p>}
