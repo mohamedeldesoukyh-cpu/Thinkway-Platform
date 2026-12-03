@@ -384,6 +384,8 @@ export async function renderHtmlToPdf(
     if (options.sizeAutoHeightPages) {
       await sizeAutoHeightPagesForPdf(page, options.sizeAutoHeightPages);
     }
+    const layoutError = await page.evaluate(() => document.documentElement.getAttribute('data-report-layout-error'));
+    if (layoutError) throw new Error(layoutError);
     const { initialZoom, ...printOptions } = options;
     const pdf = await page.pdf(printOptions);
     if (initialZoom != null) {
