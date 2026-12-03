@@ -1,4 +1,4 @@
-export type TextSelection = { value: string; start: number; end: number };
+export type TextSelection = { value: string; start: number; end: number; markup?: string };
 
 /** Local text history: continuous typing is grouped by word, never by the whole field. */
 export class DescriptionHistory {
@@ -8,7 +8,7 @@ export class DescriptionHistory {
   private lastTime = 0;
 
   record(before: TextSelection, after: TextSelection, inputType: string, now = Date.now()) {
-    if (before.value === after.value) return;
+    if (before.value === after.value && before.markup === after.markup) return;
     const inserted = after.value.slice(before.start, after.start);
     const typing = inputType === "insertText" && before.start === before.end && inserted.length === 1;
     const continuesWord = typing && this.last?.value === before.value && this.last.start === before.start

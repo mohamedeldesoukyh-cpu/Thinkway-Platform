@@ -478,6 +478,7 @@ export function buildQuotationTemplatePayload(doc: QuotationDocument): Quotation
         deliverable: row.isCollapsePackageLeader
           ? `Collap package · ${deliverableLabel(row)}`
           : deliverableLabel(row),
+        formattedDeliverable: row.formattedServiceDescription ? `${row.isCollapsePackageLeader ? 'Collap package · ' : ''}${row.formattedServiceDescription}` : undefined,
         ...(flags.showFees
           ? { grossFee: resolveDisplayedGrossFee(row, flags) }
           : {}),

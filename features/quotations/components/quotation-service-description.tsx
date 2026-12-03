@@ -1,54 +1,134 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { descriptionFromDom, descriptionHtml, descriptionPlainText } from "@/lib/quotations/service-description-format";
 import { DescriptionHistory, type TextSelection } from "../description-history";
+import { DESCRIPTION_MAX_CHARACTERS, DESCRIPTION_MAX_LINES, descriptionLimitError } from "../description-limits";
 
-/** Multiline scope with local word-level undo while editing. */
+function snapshot(field: HTMLElement): TextSelection {
+  const markup = descriptionFromDom(field);
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  const offset = (node: Node, position: number) => {
+    const prefix = document.createRange();
+    prefix.selectNodeContents(field);
+    prefix.setEnd(node, position);
+    return descriptionPlainText(descriptionFromDom(prefix.cloneContents())).length;
+  };
+  return { value: descriptionPlainText(markup), markup,
+    start: range && field.contains(range.startContainer) ? offset(range.startContainer, range.startOffset) : 0,
+    end: range && field.contains(range.endContainer) ? offset(range.endContainer, range.endOffset) : 0 };
+}
+
+function restore(field: HTMLElement, state: TextSelection) {
+  field.innerHTML = descriptionHtml(state.markup ?? state.value);
+  const locate = (offset: number): [Node, number] => {
+    const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let node: Node | null;
+    let remaining = offset;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === 3) {
+        const length = node.textContent?.length ?? 0;
+        if (remaining <= length) return [node, remaining];
+        remaining -= length;
+      } else if ((node as HTMLElement).tagName === "BR") {
+        if (remaining === 0) return [node.parentNode!, Array.from(node.parentNode!.childNodes).indexOf(node as ChildNode)];
+        remaining--;
+      }
+    }
+    return [field, field.childNodes.length];
+  };
+  const range = document.createRange();
+  range.setStart(...locate(state.start));
+  range.setEnd(...locate(state.end));
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}
+
+/** Multiline scope with inline formatting and local word-level undo. */
 export function QuotationServiceDescription({ value, derived, readOnly, onChange }: {
   value: string; derived: string; readOnly: boolean; onChange: (value: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const history = useRef(new DescriptionHistory());
   const beforeInput = useRef<TextSelection>({ value: "", start: 0, end: 0 });
-  const editor = useRef<HTMLTextAreaElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const initial = useRef("");
+  const runningCommand = useRef(false);
   useEffect(() => {
     const field = editor.current;
     if (!field) return;
-    const capture = () => { beforeInput.current = { value: field.value, start: field.selectionStart, end: field.selectionEnd }; };
+    field.innerHTML = descriptionHtml(initial.current);
+    field.focus();
+    const capture = () => { if (!runningCommand.current) beforeInput.current = snapshot(field); };
     field.addEventListener("beforeinput", capture);
     return () => field.removeEventListener("beforeinput", capture);
   }, [editing]);
-  function commit() {
-    setEditing(false);
-    if (draft.trim() !== value) onChange(draft.trim());
+
+  function acceptInput(inputType: string) {
+    const field = editor.current!;
+    const after = snapshot(field);
+    const error = descriptionLimitError(after.value);
+    const before = beforeInput.current;
+    if (error && (after.value.length >= before.value.length || after.value.split("\n").length > before.value.split("\n").length)) {
+      restore(field, before);
+      setLimitMessage(error);
+      return;
+    }
+    history.current.record(before, after, inputType);
+    setDraft(after.markup!);
+    setLimitMessage(error);
   }
-  if (editing) return <textarea ref={editor} autoFocus className="in in--xs qx-svc__descin" aria-label="Service description" value={draft} placeholder={derived || "Describe this package"}
-    rows={Math.min(12, Math.max(4, draft.split("\n").length))}
-    title="Enter or Shift+Enter for a new line. Ctrl+Enter to finish. Ctrl+Z to undo typing."
-    onChange={event => {
-      const field = event.currentTarget;
-      history.current.record(beforeInput.current, { value: field.value, start: field.selectionStart, end: field.selectionEnd }, (event.nativeEvent as InputEvent).inputType);
-      setDraft(field.value);
-    }} onBlur={commit}
-    onKeyDown={event => {
-      if (event.nativeEvent.isComposing) return;
-      const key = event.key.toLowerCase();
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === "z" || key === "y")) {
-        event.preventDefault();
-        event.stopPropagation();
-        const field = event.currentTarget;
-        const target = history.current.step({ value: field.value, start: field.selectionStart, end: field.selectionEnd }, key === "y" || event.shiftKey);
-        if (target) {
-          setDraft(target.value);
-          requestAnimationFrame(() => field.setSelectionRange(target.start, target.end));
-        }
-      }
-      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); commit(); }
-      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setEditing(false); }
-    }} />;
-  return <button type="button" className={`qx-svc__desc ${!value || value === derived ? "qx-svc__desc--derived" : ""}`} disabled={readOnly}
-    title="Click to edit the service description" onClick={() => { history.current = new DescriptionHistory(); setDraft(value); setEditing(true); }}>
-    {value || derived || "Add a description"}
-  </button>;
+
+  function command(name: string, text?: string) {
+    const field = editor.current;
+    if (!field) return;
+    beforeInput.current = snapshot(field);
+    runningCommand.current = true;
+    try { document.execCommand(name, false, text); } finally { runningCommand.current = false; }
+    acceptInput(name);
+  }
+
+  function commit() {
+    const next = editor.current ? descriptionFromDom(editor.current) : draft;
+    const error = descriptionLimitError(next);
+    if (error && next !== value) { setLimitMessage(error); return; }
+    setEditing(false);
+    if (next.trim() !== value) onChange(next.trim());
+  }
+  const plain = descriptionPlainText(draft);
+  if (editing) return <div onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit(); }}>
+    <div role="toolbar" aria-label="Description formatting" className="flex gap-1">
+      {([['bold', 'Bold', 'Ctrl+B'], ['italic', 'Italic', 'Ctrl+L'], ['underline', 'Underline', 'Ctrl+U']] as const).map(([name, label, shortcut]) =>
+        <button key={name} type="button" title={`${label} (${shortcut})`} aria-label={label} className="rounded border px-2 py-1 text-xs" onMouseDown={event => event.preventDefault()} onClick={() => command(name)}>{label}</button>)}
+    </div>
+    <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Service description"
+      aria-invalid={Boolean(descriptionLimitError(draft))} className="in in--xs qx-svc__descin" style={{ minHeight: 100, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+      onInput={event => { if (!runningCommand.current) acceptInput((event.nativeEvent as InputEvent).inputType); }}
+      onPaste={event => { event.preventDefault(); command('insertText', event.clipboardData.getData('text/plain')); }}
+      onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
+        const key = event.key.toLowerCase();
+        const mod = (event.ctrlKey || event.metaKey) && !event.altKey;
+        if (mod && ['b', 'l', 'i', 'u'].includes(key)) {
+          event.preventDefault(); event.stopPropagation();
+          command(key === 'b' ? 'bold' : key === 'u' ? 'underline' : 'italic');
+        } else if (mod && (key === 'z' || key === 'y')) {
+          event.preventDefault(); event.stopPropagation();
+          const target = history.current.step(snapshot(event.currentTarget), key === 'y' || event.shiftKey);
+          if (target) { restore(event.currentTarget, target); setDraft(target.markup ?? target.value); setLimitMessage(descriptionLimitError(target.value)); }
+        } else if (event.key === 'Enter') {
+          event.preventDefault(); event.stopPropagation();
+          if (mod) commit(); else command('insertLineBreak');
+        } else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setEditing(false); }
+      }} />
+    <p className="text-xs text-muted-foreground" aria-live="polite">{plain.length}/{DESCRIPTION_MAX_CHARACTERS} characters · {plain.split('\n').length}/{DESCRIPTION_MAX_LINES} lines · Ctrl+Enter to finish</p>
+    {limitMessage && <p className="text-xs text-destructive" role="alert">{limitMessage}</p>}
+  </div>;
+  return <button type="button" className={`qx-svc__desc ${!value || value === derived ? 'qx-svc__desc--derived' : ''}`} disabled={readOnly}
+    title="Click to edit the service description" onClick={() => { history.current = new DescriptionHistory(); initial.current = value; setLimitMessage(descriptionLimitError(value)); setDraft(value); setEditing(true); }}
+    dangerouslySetInnerHTML={{ __html: descriptionHtml(value || derived || 'Add a description') }} />;
 }
