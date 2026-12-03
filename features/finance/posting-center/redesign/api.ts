@@ -17,7 +17,7 @@ export const mediaPostingApi: PostingApi = {
   post: write, unpost: async body => {
     const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Campaign unposting failed');
+    if (!response.ok) throw new Error(data.error || 'Document unposting failed');
     return data;
   }, allocate: write,
 };
