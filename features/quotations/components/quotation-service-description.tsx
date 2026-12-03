@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { descriptionFromDom, descriptionHtml, descriptionPlainText } from "@/lib/quotations/service-description-format";
+import { DESCRIPTION_FONTS, descriptionFromDom, descriptionHtml, descriptionPlainText, type DescriptionFont } from "@/lib/quotations/service-description-format";
+import { descriptionList } from '../description-lists';
 import { DescriptionHistory, type TextSelection } from "../description-history";
 import { DESCRIPTION_MAX_CHARACTERS, DESCRIPTION_MAX_LINES, descriptionLimitError } from "../description-limits";
 
@@ -53,11 +54,16 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
+  const [wrap, setWrap] = useState(true);
+  const [font, setFont] = useState<DescriptionFont>('default');
+  const [color, setColor] = useState('#080642');
+  const [colorOpen, setColorOpen] = useState(false);
   const history = useRef(new DescriptionHistory());
   const beforeInput = useRef<TextSelection>({ value: "", start: 0, end: 0 });
   const editor = useRef<HTMLDivElement>(null);
   const initial = useRef("");
   const runningCommand = useRef(false);
+  const toolbarSelection = useRef<Range | null>(null);
   useEffect(() => {
     const field = editor.current;
     if (!field) return;
@@ -92,6 +98,34 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
     acceptInput(name);
   }
 
+  function captureSelection() {
+    const selection = window.getSelection();
+    if (selection?.rangeCount && editor.current?.contains(selection.anchorNode)) toolbarSelection.current = selection.getRangeAt(0).cloneRange();
+  }
+
+  function selectCommand(name: string, value: string) {
+    editor.current?.focus();
+    if (toolbarSelection.current) {
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(toolbarSelection.current);
+    }
+    command(name, value);
+    captureSelection();
+  }
+
+  function list(numbered: boolean) {
+    const field = editor.current!;
+    const before = snapshot(field);
+    const after = descriptionList(before, numbered);
+    const error = descriptionLimitError(after.markup!);
+    if (error) { setLimitMessage(error); return; }
+    history.current.record(before, after, numbered ? 'numberedList' : 'bulletList');
+    restore(field, after);
+    setDraft(after.markup!);
+    setLimitMessage(null);
+  }
+
   function commit() {
     const next = editor.current ? descriptionFromDom(editor.current) : draft;
     const error = descriptionLimitError(next);
@@ -101,12 +135,26 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
   }
   const plain = descriptionPlainText(draft);
   if (editing) return <div onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) commit(); }}>
-    <div role="toolbar" aria-label="Description formatting" className="flex gap-1">
-      {([['bold', 'Bold', 'Ctrl+B'], ['italic', 'Italic', 'Ctrl+L'], ['underline', 'Underline', 'Ctrl+U']] as const).map(([name, label, shortcut]) =>
-        <button key={name} type="button" title={`${label} (${shortcut})`} aria-label={label} className="rounded border px-2 py-1 text-xs" onMouseDown={event => event.preventDefault()} onClick={() => command(name)}>{label}</button>)}
+    <div role="toolbar" aria-label="Description formatting" style={{display:'flex',alignItems:'center',gap:3,flexWrap:'wrap',padding:'3px 0',fontSize:11}}>
+      {([['bold', 'Bold', 'Ctrl+B', 'B'], ['italic', 'Italic', 'Ctrl+L', 'I'], ['underline', 'Underline', 'Ctrl+U', 'U']] as const).map(([name, label, shortcut, symbol]) =>
+        <button key={name} type="button" title={`${label} (${shortcut})`} aria-label={label} className="rounded border" style={{width:25,height:24,fontSize:12,fontWeight:name==='bold'?700:400,fontStyle:name==='italic'?'italic':'normal',textDecoration:name==='underline'?'underline':'none'}} onMouseDown={event => event.preventDefault()} onClick={() => command(name)}>{symbol}</button>)}
+      <button type="button" aria-label="Numbered list" title="Numbered list" className="rounded border" style={{width:28,height:24}} onMouseDown={e=>e.preventDefault()} onClick={()=>list(true)}>1.</button>
+      <button type="button" aria-label="Bullet list" title="Bullet list" className="rounded border" style={{width:25,height:24}} onMouseDown={e=>e.preventDefault()} onClick={()=>list(false)}>•</button>
+      <button type="button" aria-label="Wrap text" aria-pressed={wrap} title="Wrap text in the editor on/off" className="rounded border" style={{height:24,padding:'0 5px',background:wrap?'#eef3ff':undefined}} onMouseDown={e=>e.preventDefault()} onClick={()=>setWrap(!wrap)}>↵</button>
+      <select aria-label="Font style" title="Font style" value={font} onMouseDown={captureSelection} onFocus={captureSelection} onChange={e=>{const next=e.target.value as DescriptionFont;setFont(next);selectCommand('fontName',next==='default'?'inherit':DESCRIPTION_FONTS[next]);}} style={{width:90,height:24,fontSize:11,border:'1px solid #dbe2ee',borderRadius:4}}>
+        <option value="default">Default font</option><option value="arial">Arial</option><option value="georgia">Georgia</option><option value="times">Times New Roman</option>
+      </select>
+      <span style={{position:'relative'}}>
+        <button type="button" aria-label="Text color" aria-expanded={colorOpen} title="Text color" className="rounded border" onMouseDown={e=>{captureSelection();e.preventDefault();}} onClick={()=>setColorOpen(!colorOpen)} style={{width:26,height:24,borderBottom:`3px solid ${color}`}}>A</button>
+        {colorOpen && <span role="group" aria-label="Text colors" style={{position:'absolute',right:0,top:27,zIndex:30,background:'#fff',border:'1px solid #dbe2ee',borderRadius:5,padding:6,boxShadow:'0 3px 12px #0002',width:150,display:'flex',flexWrap:'wrap',gap:5}}>
+          {['#080642','#000000','#0057ff','#a3005f','#c62828','#167d40'].map(hex=><button type="button" key={hex} aria-label={`Color ${hex}`} title={hex} onMouseDown={e=>e.preventDefault()} onClick={()=>{setColor(hex);selectCommand('foreColor',hex);setColorOpen(false);}} style={{background:hex,width:18,height:18,border:'1px solid #dbe2ee',borderRadius:3}} />)}
+          <input aria-label="Custom text color" value={color} maxLength={7} onChange={e=>setColor(e.target.value)} style={{width:85,height:24,border:'1px solid #dbe2ee',borderRadius:3,fontSize:11,padding:'0 4px'}} />
+          <button type="button" disabled={!/^#[0-9a-f]{6}$/i.test(color)} onClick={()=>{selectCommand('foreColor',color);setColorOpen(false);}} style={{fontSize:11}}>Apply</button>
+        </span>}
+      </span>
     </div>
     <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Service description"
-      aria-invalid={Boolean(descriptionLimitError(draft))} className="in in--xs qx-svc__descin" style={{ minHeight: 100, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+      aria-invalid={Boolean(descriptionLimitError(draft))} className="in in--xs qx-svc__descin" style={{ minHeight: 100, whiteSpace: wrap ? 'pre-wrap' : 'pre', overflowWrap: wrap ? 'anywhere' : 'normal', overflowX:'auto' }}
       onInput={event => { if (!runningCommand.current) acceptInput((event.nativeEvent as InputEvent).inputType); }}
       onPaste={event => { event.preventDefault(); command('insertText', event.clipboardData.getData('text/plain')); }}
       onKeyDown={event => {
@@ -122,7 +170,14 @@ export function QuotationServiceDescription({ value, derived, readOnly, onChange
           if (target) { restore(event.currentTarget, target); setDraft(target.markup ?? target.value); setLimitMessage(descriptionLimitError(target.value)); }
         } else if (event.key === 'Enter') {
           event.preventDefault(); event.stopPropagation();
-          if (mod) commit(); else command('insertLineBreak');
+          if (mod) commit();
+          else {
+            const current = snapshot(event.currentTarget);
+            const line = current.value.slice(0, current.start).split('\n').pop() ?? '';
+            const numbered = line.match(/^(\d+)\. /);
+            const prefix = event.shiftKey ? '' : numbered ? `${Number(numbered[1]) + 1}. ` : line.startsWith('• ') ? '• ' : '';
+            if (prefix) command('insertText', `\n${prefix}`); else command('insertLineBreak');
+          }
         } else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setEditing(false); }
       }} />
     <p className="text-xs text-muted-foreground" aria-live="polite">{plain.length}/{DESCRIPTION_MAX_CHARACTERS} characters · {plain.split('\n').length}/{DESCRIPTION_MAX_LINES} lines · Ctrl+Enter to finish</p>
