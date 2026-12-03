@@ -96,6 +96,9 @@ const OFFER_PRICING_CSS = `
 `;
 
 function renderOffer(offer: Offer | undefined, single: boolean, hideFees: boolean, first: boolean, packageOnly = false, priceOnly = false) {
+  if (priceOnly && offer?.tag === "Deliverables") {
+    return renderOffer({ ...offer, tag: "" }, single, hideFees, first, packageOnly, priceOnly).replace(/<span class="offer-tag offer-tag--[^"]*"><\/span>/g, "");
+  }
   if (packageOnly) return offer ? `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div><div class="chips">${priceOnly ? "" : creatorListDeliverableChips(offer.description)}</div></div>` : `<div class="offer offer--empty"><span>${first ? "Scope pending" : single ? "Single package offered" : "—"}</span></div>`;
   if (!offer) return `<div class="offer offer--empty"><span>${first ? "Rates pending" : single ? "Single package offered" : "—"}</span></div>`;
   if (offer.shared) return `<div class="offer offer--${offer.kind}"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span><div class="chips">${priceOnly ? "" : creatorListDeliverableChips(offer.description)}</div><span>Included in shared package</span></div>`;
