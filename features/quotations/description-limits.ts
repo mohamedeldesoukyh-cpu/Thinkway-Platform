@@ -4,18 +4,19 @@ export const DESCRIPTION_MAX_CHARACTERS = 400;
 export const DESCRIPTION_MAX_LINES = 6;
 
 /** Measure wrapping, not just newline characters, using the report's text width. */
-export function descriptionCardLimitError(value: string): string | null {
+export function descriptionCardLimitError(value: string, horizontal = false): string | null {
   const basic = descriptionLimitError(value);
   if (basic || typeof document === 'undefined') return basic;
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:fixed;left:-10000px;top:0;visibility:hidden;width:178px;padding:0;border:0;font-size:10px;font-weight:600;line-height:13px;white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:content-box;';
+  const lineHeight = horizontal ? 23.25 : 13;
+  probe.style.cssText = `position:fixed;left:-10000px;top:0;visibility:hidden;width:${horizontal ? 880 : 178}px;padding:0;border:0;font-size:${horizontal ? 15 : 10}px;font-weight:${horizontal ? 400 : 600};line-height:${lineHeight}px;white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:content-box;`;
   probe.style.fontFamily = getComputedStyle(document.body).fontFamily;
-  probe.innerHTML = descriptionHtml(`Deliverables · ${value}`);
+  probe.innerHTML = descriptionHtml(horizontal ? value : `Deliverables · ${value}`);
   document.body.append(probe);
-  const lines = Math.round(probe.getBoundingClientRect().height / 13);
+  const lines = Math.round(probe.getBoundingClientRect().height / lineHeight);
   probe.remove();
   return lines > DESCRIPTION_MAX_LINES
-    ? `Description uses ${lines} wrapped lines; the card allows ${DESCRIPTION_MAX_LINES}. Shorten it to keep both offers and prices inside the page.`
+    ? `Description uses ${lines} wrapped lines; the ${horizontal ? 'horizontal description panel' : 'card'} allows ${DESCRIPTION_MAX_LINES}. Shorten it to keep both offers and prices inside the page.`
     : null;
 }
 
