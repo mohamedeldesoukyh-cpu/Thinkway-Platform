@@ -131,6 +131,7 @@ const HORIZONTAL_LIST_CSS = `
 .creator-list-panel .offer{margin-top:14px;padding:16px;min-height:0}
 .creator-list-panel .offer:first-of-type{margin-top:0}
 .creator-list-scope .chips{display:block;margin-top:14px}
+.creator-list-scope .offer>.chips:first-child{margin-top:0}
 .creator-list-scope .chip{display:block;width:100%;box-sizing:border-box;font-size:15px;line-height:1.55;padding:0;border:0;background:transparent;color:var(--ink);font-weight:400;margin:0 0 8px}
 .creator-list-price .chips:empty{display:none}
 .creator-list-price .offer-fee-summary{margin-top:14px}
@@ -138,7 +139,11 @@ const HORIZONTAL_LIST_CSS = `
 .creator-list-price .offer-total{font-size:22px}
 `;
 function renderHorizontalCreator(creator: Creator, offers: Offer[], hideFees: boolean, packageOnly: boolean) {
-  const scope = offers.length ? offers.map(offer => renderOffer(offer, false, hideFees, true, true)).join("") : '<p>Scope pending</p>';
+  const scope = offers.length ? offers.map(offer => {
+    const label = offer.tag === "Deliverables" ? "" : `<div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div>`;
+    const description = offer.description.replace(/^Deliverables\s*·\s*/, "");
+    return `<div class="offer offer--${offer.kind}">${label}<div class="chips">${creatorListDeliverableChips(description)}</div></div>`;
+  }).join("") : '<p>Scope pending</p>';
   const prices = packageOnly ? '<p>Included in package total</p>' : offers.length ? offers.map(offer => renderOffer(offer, false, hideFees, true, false, true)).join("") : '<p>Rates pending</p>';
   return `<div class="creator-list-row">${renderCard(creator, [], hideFees, true)}<div class="creator-list-panel creator-list-scope"><h2>Deliverables</h2>${scope}</div><div class="creator-list-panel creator-list-price"><h2>Price</h2>${prices}</div></div>`;
 }
