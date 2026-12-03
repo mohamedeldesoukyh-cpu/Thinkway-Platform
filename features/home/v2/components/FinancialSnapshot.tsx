@@ -29,27 +29,26 @@ export const METRIC_DEFINITIONS: MetricDefinition[] = [
       + 'a payment alone does not make revenue went-live.',
   },
   {
-    key: 'actual_cost', label: 'Actual cost',
+    key: 'actual_cost', label: 'Recognized cost',
     basis: 'Costs matching went-live activity · before VAT',
     detail: 'Went-live revenue minus actual gross profit, representing '
       + 'costs matching published activity.',
   },
   {
-    key: 'gross_profit', label: 'Actual gross profit',
-    basis: 'Actual revenue − actual cost · before revenue share',
+    key: 'gross_profit', label: 'Recognized gross profit',
+    basis: 'Recognized revenue − matching cost · before revenue share',
     detail: 'Revenue share is applied after this figure.',
   },
   {
     key: 'margin_percent', label: 'Gross margin',
-    basis: 'Actual gross profit ÷ actual revenue',
-    detail: 'Actual gross profit divided by went-live revenue.',
+    basis: 'Recognized gross profit ÷ recognized revenue',
+    detail: 'Recognized gross profit divided by went-live revenue (Actual + ACC).',
   },
   {
-    key: 'unbilled', label: 'Unbilled revenue',
-    basis: 'Went-live revenue less invoiced revenue · before VAT',
-    detail: 'Calculated per campaign. This revenue has already gone live. '
-      + 'It is not the same as “Not yet live (Acc.)” in Reports Overview, '
-      + 'which is total campaign value minus went-live value.',
+    key: 'unbilled', label: 'ACC · uninvoiced recognized revenue',
+    basis: 'Completed/went-live service not invoiced · before VAT',
+    detail: 'Calculated from assignment and post invoice allocations. Actual + ACC is recognized revenue. '
+      + 'BIH is service not yet completed/went live, even when invoiced in advance.',
   },
   {
     key: 'outstanding_revenue', label: 'Unpaid client invoices',
@@ -83,7 +82,7 @@ export function FinancialSnapshot(
       {part !== 'strip' && (
       <div className="thw-balances">
         <article className="thw-bal" aria-labelledby="thw-bal-unbilled">
-          <h3 id="thw-bal-unbilled">Unbilled revenue</h3>
+          <h3 id="thw-bal-unbilled">ACC · Unbilled revenue</h3>
           <p className="thw-bal__v">
             <span className="thw-bal__ccy">{currency}</span>
             <b>{amount(s.unbilled)}</b></p>
@@ -132,6 +131,20 @@ export function FinancialSnapshot(
               <dd className="thw-metric__b">{m.def.basis}</dd>
             </div>))}
         </dl>
+        {s.media_buckets && <div className="thw-media-buckets">
+          <p>Recognized = Actual + ACC. BIH is not recognized until the service is completed/went live.</p>
+          <table aria-label="Actual, ACC and budget in hand">
+            <thead><tr><th scope="col">Category</th><th scope="col">Revenue</th><th scope="col">Matching cost</th><th scope="col">GP</th></tr></thead>
+            <tbody>{([
+              ['actual', 'Actual · completed and invoiced'],
+              ['accrued', 'ACC · completed, not invoiced'],
+              ['bih', 'BIH · not yet completed/went live'],
+            ] as const).map(([key,label]) => {
+              const value = s.media_buckets![key];
+              return <tr key={key}><th scope="row">{label}</th><td>{money(value.revenue,currency)}</td><td>{money(value.cost,currency)}</td><td>{money(value.revenue-value.cost,currency)}</td></tr>;
+            })}</tbody>
+          </table>
+        </div>}
       </section>)}
     </>
   );
