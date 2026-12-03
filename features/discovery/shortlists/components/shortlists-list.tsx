@@ -41,7 +41,7 @@ import {
   filterShortlistRows,
   type ShortlistListFilterState,
 } from "../shortlist-list-filters";
-import type { ShortlistBrandOption, ShortlistListRow } from "../types";
+import type { ShortlistBrandOption, ShortlistClientOption, ShortlistListRow } from "../types";
 import {
   ShortlistSelectionFlyout,
   shortlistListFloatingBarContentClass,
@@ -87,6 +87,7 @@ const LIST_ACTION_RUNNERS: Record<
 type Props = {
   shortlists: ShortlistListRow[];
   brands?: ShortlistBrandOption[];
+  clients?: ShortlistClientOption[];
 };
 
 function ownerTone(index: number): "k1" | "k2" | "k3" | "k4" {
@@ -97,7 +98,7 @@ function ownerTone(index: number): "k1" | "k2" | "k3" | "k4" {
   return "k4";
 }
 
-export function ShortlistsList({ shortlists, brands = [] }: Props) {
+export function ShortlistsList({ shortlists, brands = [], clients = [] }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [filters, setFilters] = useState<ShortlistListFilterState>(
@@ -340,7 +341,7 @@ export function ShortlistsList({ shortlists, brands = [] }: Props) {
             <button type="button" className="tw-b sm">
               Sort
             </button>
-            <CreateShortlistDialog brands={brands} />
+            <CreateShortlistDialog brands={brands} clients={clients} />
           </div>
 
           {filtersOpen ? (

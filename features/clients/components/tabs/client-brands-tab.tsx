@@ -58,6 +58,7 @@ type ClientBrandsTabProps = {
   onCancel?: () => void;
   shortcutsEnabled?: boolean;
   onGoToOverview?: () => void;
+  initiallyAddBrand?: boolean;
 };
 
 type BrandTableContext = {
@@ -170,10 +171,11 @@ export function ClientBrandsTab({
   onCancel,
   shortcutsEnabled = true,
   onGoToOverview,
+  initiallyAddBrand = false,
 }: ClientBrandsTabProps) {
   const platformV6 = useClientProfilePlatformV6();
   const savedGroupId = client.group_id ?? client.group?.id ?? null;
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(initiallyAddBrand);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [editing, setEditing] = useState<GroupBrandRow | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ClientBrandRow | null>(null);

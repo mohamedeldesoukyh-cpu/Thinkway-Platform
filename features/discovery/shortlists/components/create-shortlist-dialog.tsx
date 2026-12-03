@@ -1,7 +1,7 @@
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { ListPlusIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -34,7 +34,7 @@ import {
   SELECTABLE_SHORTLIST_VISIBILITIES,
   SHORTLIST_VISIBILITY_LABELS,
 } from "../constants";
-import type { ShortlistBrandOption } from "../types";
+import type { ShortlistBrandOption, ShortlistClientOption } from "../types";
 
 const NO_BRAND = "__none__";
 
@@ -95,24 +95,41 @@ function ShortlistPreviewAvatarStack() {
 
 export function CreateShortlistDialog({
   brands,
+  clients,
   trigger,
 }: {
   brands: ShortlistBrandOption[];
+  clients: ShortlistClientOption[];
   trigger?: React.ReactNode;
 }) {
   const router = useRouter();
+  const returningFromBrands = useRef(false);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<ShortlistVisibilityV2>("private");
   const [brandId, setBrandId] = useState<string>(NO_BRAND);
+  const [clientId, setClientId] = useState<string>(NO_BRAND);
+  const visibleBrands = clientId === NO_BRAND ? brands : brands.filter(brand => brand.client_id === clientId);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!open) return;
+    const refresh = () => {
+      if (returningFromBrands.current && document.visibilityState !== "hidden") router.refresh();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [open, router]);
 
   function reset() {
     setName("");
     setDescription("");
     setVisibility("private");
     setBrandId(NO_BRAND);
+    setClientId(NO_BRAND);
+    returningFromBrands.current = false;
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -129,6 +146,7 @@ export function CreateShortlistDialog({
           name: trimmed,
           description: description.trim() || null,
           visibility,
+          clientId: clientId === NO_BRAND ? null : clientId,
           brandId: brandId === NO_BRAND ? null : brandId,
         });
         toast.success(
@@ -210,6 +228,22 @@ export function CreateShortlistDialog({
             />
           </div>
 
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="shortlist-client">Client (optional)</Label>
+            <Select value={clientId} disabled={isPending} onValueChange={value => {
+              setClientId(value);
+              if (!brands.some(brand => brand.id === brandId && brand.client_id === value)) setBrandId(NO_BRAND);
+            }}>
+              <SelectTrigger id="shortlist-client" className="w-full min-w-0 [&_[data-slot=select-value]]:truncate">
+                <SelectValue placeholder="No client" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_BRAND}>No client</SelectItem>
+                {clients.map(client => <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="shortlist-visibility">Visibility</Label>
@@ -236,7 +270,11 @@ export function CreateShortlistDialog({
 
             <div className="min-w-0 space-y-1.5">
               <Label htmlFor="shortlist-brand">Brand (optional)</Label>
-              <Select value={brandId} onValueChange={setBrandId} disabled={isPending}>
+              <Select value={brandId} onOpenChange={expanded => { if (expanded && returningFromBrands.current) router.refresh(); }} onValueChange={value => {
+                setBrandId(value);
+                const brand = brands.find(brand => brand.id === value);
+                if (brand) setClientId(brand.client_id);
+              }} disabled={isPending}>
                 <SelectTrigger
                   id="shortlist-brand"
                   className="w-full min-w-0 overflow-hidden [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate"
@@ -245,13 +283,21 @@ export function CreateShortlistDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NO_BRAND}>No brand</SelectItem>
-                  {brands.map((brand) => (
+                  {visibleBrands.map((brand) => (
                     <SelectItem key={brand.id} value={brand.id} className="truncate">
                       {brand.client_name ? `${brand.name} · ${brand.client_name}` : brand.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {clientId !== NO_BRAND && !visibleBrands.length && <p className="text-xs text-muted-foreground">No brands available for this client.</p>}
+              {clientId !== NO_BRAND ? <a
+                className="inline-flex text-sm font-medium text-primary underline-offset-4 hover:underline"
+                href={`/clients/${encodeURIComponent(clientId)}?tab=brands&newBrand=1`}
+                target="_blank" rel="noopener noreferrer"
+                onClick={() => { returningFromBrands.current = true; }}
+              >+ Add new brand</a> : <p className="text-xs text-muted-foreground">Choose a client to add a new brand.</p>}
+
             </div>
           </div>
 
@@ -259,7 +305,7 @@ export function CreateShortlistDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => { setOpen(false); reset(); }}
               disabled={isPending}
             >
               Cancel
