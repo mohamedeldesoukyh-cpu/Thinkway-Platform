@@ -1,3 +1,4 @@
+import { useQuotationListLayout } from "@/features/quotations/use-quotation-list-layout";
 import { loadQuotationProposalOptions, saveQuotationProposalOptions } from "@/features/quotations/actions";
 import { parseProposalOptions, type ProposalOption } from "@/features/quotations/export/proposal-options";
 
@@ -96,7 +97,7 @@ export function DocumentCreatorSelectionDialog({
   confirmDisabled = false,
   onConfirm,
 }: Props) {
-  const [listView, setListView] = useState(false);
+  const [listView, setListView] = useQuotationListLayout(proposalStorageKey);
   const [proposalOptions, setProposalOptions] = useState<ProposalOption[]>([]);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsSaving, setOptionsSaving] = useState(false);
