@@ -1,4 +1,5 @@
 import { descriptionHtml } from "@/lib/quotations/service-description-format";
+import { withDescriptionFonts } from '@/lib/quotations/description-font-assets';
 import { buildCreatorListCostHtml } from "./quotation-creator-list-cost";
 import { omitReportPages } from "@/features/discovery/document-preview/report-page-selection";
 import { isPricedCreatorListTemplate } from "./quotation-template";
@@ -48,14 +49,14 @@ export function buildQuotationHtml(
 ): string {
   if (doc.template === "creator-list-cost") {
     const report = buildCreatorListCostHtml(doc);
-    return omitReportPages(options?.forPdf ? applyQuotationListPdfStyles(report) : report, options?.excludedPages ?? []);
+    return withDescriptionFonts(omitReportPages(options?.forPdf ? applyQuotationListPdfStyles(report) : report, options?.excludedPages ?? []));
   }
   if (isQuotationListTemplate(doc.template)) {
     const report = withOtherServices(buildQuotationCreatorListHtml(doc), doc);
     const html = omitReportPages(options?.forPdf ? applyQuotationListPdfStyles(report) : report, options?.excludedPages ?? []);
-    return isPricedCreatorListTemplate(doc.template) ? html : applyMobileDocumentLayout(html);
+    return withDescriptionFonts(isPricedCreatorListTemplate(doc.template) ? html : applyMobileDocumentLayout(html));
   }
-  return applyMobileDocumentLayout(withOtherServices(buildQuotationTemplateHtml(doc, options), doc));
+  return withDescriptionFonts(applyMobileDocumentLayout(withOtherServices(buildQuotationTemplateHtml(doc, options), doc)));
 }
 
 /** Supplier scope stays visible in every report, without fabricated social metrics. */
