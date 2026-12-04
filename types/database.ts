@@ -2461,6 +2461,7 @@ export type Database = {
           campaign_header_id: string | null;
           campaign_id: string | null;
           assignment_deliverable_id: string | null;
+          assignment_post_schedule_id: string | null;
           sort_order: number;
           description: string;
           quantity: number;
@@ -2477,6 +2478,7 @@ export type Database = {
           campaign_header_id?: string | null;
           campaign_id?: string | null;
           assignment_deliverable_id?: string | null;
+          assignment_post_schedule_id?: string | null;
           sort_order?: number;
           description: string;
           quantity?: number;
