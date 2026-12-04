@@ -5,12 +5,8 @@ import { ExternalLinkIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { assignmentServiceOptions } from "@/lib/campaigns/assignment-service-options";
 import {
-  DELIVERABLE_TYPE_OPTIONS,
-} from "@/features/campaigns/constants";
-import {
-  deliverableLabel,
-  PLATFORM_DELIVERABLES,
   platformLabel,
 } from "@/features/campaigns/line-assignment";
 import type { InfluencerAssignmentProfile } from "@/features/campaigns/types";
@@ -79,9 +75,7 @@ export function PlatformAccountSelector({
     <div className="assignment-platforms space-y-2">
       <p className="text-sm font-medium">Platform accounts & deliverables</p>
       {selections.map((sel) => {
-        const availableDeliverables =
-          PLATFORM_DELIVERABLES[sel.platform] ??
-          DELIVERABLE_TYPE_OPTIONS.map((o) => o.value);
+        const availableDeliverables = assignmentServiceOptions(sel.platform, sel.deliverables);
 
         return (
           <div
@@ -130,7 +124,7 @@ export function PlatformAccountSelector({
                 </div>
                 {sel.selected ? (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {availableDeliverables.map((d) => (
+                    {availableDeliverables.map(({ value: d, label }) => (
                       <label
                         key={d}
                         className="assignment-service-choice flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1 text-xs"
@@ -144,7 +138,7 @@ export function PlatformAccountSelector({
                           }
                           disabled={disabled}
                         />
-                        {deliverableLabel(d)}
+                        {label}
                       </label>
                     ))}
                   </div>
