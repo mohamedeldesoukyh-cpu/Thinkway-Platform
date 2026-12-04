@@ -68,7 +68,7 @@ test('activity description contains only the transaction memo, without repeated 
  const memo='AAIB USD / Personal funds cash deposit / Mohamed El Desouky';
  const s={...fixture,rows:[row({name:'Banks',account:'121001',auxiliary:'3 · Arab African International Bank / USD / 010101',campaign:'Campaign label',description:memo})]};
  const report=statementDocument(s,options);
- assert.equal(report.sections[0].rows[0][3],memo);
+ assert.equal(report.sections[0].rows[0][3],'Personal funds cash deposit / Mohamed El Desouky');
  assert.equal(report.sections[0].columns[3],'Description');
 });
 
