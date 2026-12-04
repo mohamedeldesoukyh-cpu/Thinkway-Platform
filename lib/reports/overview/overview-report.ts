@@ -1,5 +1,5 @@
 import { aggregateCampaignDisplayFinancials, requireReportingRate } from "@/lib/campaigns/campaign-display-financials";
-import { buildRecognitionEvents } from "@/lib/analytics/queries/reporting-financials";
+import { buildMediaFinancialBuckets, type MediaBucketInput } from "@/lib/analytics/queries/media-financial-buckets";
 import { readRevenueShare, revenueShareAmount } from "@/lib/campaigns/revenue-share";
 import { roundMoney } from "@/lib/analytics/aggregations/round";
 
@@ -8,14 +8,17 @@ export const OVERVIEW_COLUMNS = [
   { key: "client", label: "Client Name", numeric: false, accrued: false, total: false },
   { key: "brand", label: "Brand", numeric: false, accrued: false, total: false },
   { key: "campaign", label: "Campaign Name", numeric: false, accrued: false, total: false },
-  { key: "revenue", label: "Rev.", numeric: true, accrued: false, total: false },
-  { key: "accruedRevenue", label: "Not-live Revenue", numeric: true, accrued: true, total: false },
+  { key: "revenue", label: "Actual Rev.", numeric: true, accrued: false, total: false },
+  { key: "accruedRevenue", label: "ACC Rev.", numeric: true, accrued: true, total: false },
+  { key: "bihRevenue", label: "BIH Rev.", numeric: true, accrued: false, total: false },
   { key: "totalRevenue", label: "Total Rev.", numeric: true, accrued: false, total: true },
-  { key: "cost", label: "Cost", numeric: true, accrued: false, total: false },
-  { key: "accruedCost", label: "Not-live Cost", numeric: true, accrued: true, total: false },
+  { key: "cost", label: "Actual Cost", numeric: true, accrued: false, total: false },
+  { key: "accruedCost", label: "ACC Cost", numeric: true, accrued: true, total: false },
+  { key: "bihCost", label: "BIH Cost", numeric: true, accrued: false, total: false },
   { key: "totalCost", label: "Total Cost", numeric: true, accrued: false, total: true },
-  { key: "gp", label: "GP", numeric: true, accrued: false, total: false },
-  { key: "accruedGp", label: "Not-live GP", numeric: true, accrued: true, total: false },
+  { key: "gp", label: "Actual GP", numeric: true, accrued: false, total: false },
+  { key: "accruedGp", label: "ACC GP", numeric: true, accrued: true, total: false },
+  { key: "bihGp", label: "BIH GP", numeric: true, accrued: false, total: false },
   { key: "totalGp", label: "Total GP", numeric: true, accrued: false, total: true },
   { key: "revenueShare", label: "Rev. Share", numeric: true, accrued: false, total: false },
   { key: "gpAfterShare", label: "GP after RS", numeric: true, accrued: false, total: true },
@@ -25,18 +28,18 @@ export const DEFAULT_OVERVIEW_COLUMNS = OVERVIEW_COLUMNS.filter(c => !c.total ||
 /** Keep totals beside their related amounts, including links saved with the old order. */
 export function orderOverviewColumns(columns: OverviewColumn[]): OverviewColumn[] {
   const result = [...columns];
-  for (const [total, actual, accrued] of [
-    ["totalRevenue", "revenue", "accruedRevenue"],
-    ["totalCost", "cost", "accruedCost"],
-    ["totalGp", "gp", "accruedGp"],
+  for (const [total, actual, accrued, bih] of [
+    ["totalRevenue", "revenue", "accruedRevenue", "bihRevenue"],
+    ["totalCost", "cost", "accruedCost", "bihCost"],
+    ["totalGp", "gp", "accruedGp", "bihGp"],
   ] as const) {
-    if (!result.includes(total) || (!result.includes(actual) && !result.includes(accrued))) continue;
+    if (!result.includes(total) || (!result.includes(actual) && !result.includes(accrued) && !result.includes(bih))) continue;
     result.splice(result.indexOf(total), 1);
-    const index = Math.max(result.indexOf(actual), result.indexOf(accrued));
+    const index = Math.max(result.indexOf(actual), result.indexOf(accrued), result.indexOf(bih));
     result.splice(index + 1, 0, total);
   }
   for (const key of ["revenueShare", "gpAfterShare"] as const) {
-    const anchors = key === "revenueShare" ? ["gp", "accruedGp", "totalGp"] : ["gp", "accruedGp", "totalGp", "revenueShare"];
+    const anchors = key === "revenueShare" ? ["gp", "accruedGp", "bihGp", "totalGp"] : ["gp", "accruedGp", "bihGp", "totalGp", "revenueShare"];
     if (!result.includes(key) || !anchors.some(anchor => result.includes(anchor as OverviewColumn))) continue;
     result.splice(result.indexOf(key), 1);
     const index = Math.max(...anchors.map(anchor => result.indexOf(anchor as OverviewColumn)));
@@ -76,14 +79,14 @@ export function parseOverviewFilters(params: Record<string, string | string[] | 
     status: read("status"), from: from && to && from > to ? to : from, to: from && to && from > to ? from : to,
     asOf: date("asOf") && date("asOf") <= today ? date("asOf") : today,
     currency: /^[A-Z]{3}$/.test(read("currency").toUpperCase()) ? read("currency").toUpperCase() : "EGP",
-    activity: ["actual", "accrued", "both"].includes(read("activity")) ? read("activity") : "",
+    activity: ["actual", "accrued", "bih", "both"].includes(read("activity")) ? read("activity") : "",
     clientType: ["agency", "direct"].includes(read("clientType")) ? read("clientType") : "",
     columns: columns.length ? orderOverviewColumns(columns) : [...DEFAULT_OVERVIEW_COLUMNS] };
 }
 export function emptyOverviewTotals(): OverviewRow {
-  return { id: "total", group: "", client: "", brand: "", campaign: "", revenue: 0, accruedRevenue: 0, cost: 0, accruedCost: 0, gp: 0, accruedGp: 0, totalRevenue: 0, totalCost: 0, totalGp: 0, revenueShare: 0, gpAfterShare: 0 };
+  return { id: "total", group: "", client: "", brand: "", campaign: "", revenue: 0, accruedRevenue: 0, bihRevenue: 0, cost: 0, accruedCost: 0, bihCost: 0, gp: 0, accruedGp: 0, bihGp: 0, totalRevenue: 0, totalCost: 0, totalGp: 0, revenueShare: 0, gpAfterShare: 0 };
 }
-type RecognitionInput = Parameters<typeof buildRecognitionEvents>[0];
+type RecognitionInput = MediaBucketInput;
 export function buildOverviewReport(input: Omit<RecognitionInput, "today" | "campaignCurrencies"> & {
   headers: OverviewHeader[]; filters: OverviewFilters;
 }): OverviewReport {
@@ -102,19 +105,9 @@ export function buildOverviewReport(input: Omit<RecognitionInput, "today" | "cam
     currency: option([...input.rates.keys()].map(c => ({ value: c, label: c }))),
   };
   const campaignCurrencies = new Map(headers.map(h => [h.id, h.currency_code || "EGP"]));
-  const legacyEvents = buildRecognitionEvents({ ...input, campaignCurrencies, today: filters.asOf });
-  // An assignment's recorded live date applies to its full creator line. Child
-  // schedules must not split that amount or override the authoritative date.
-  const events = input.lines.flatMap(line => {
-    const date = typeof line.metadata?.went_live_date === "string" ? line.metadata.went_live_date.slice(0,10) : "";
-    if (!date) return legacyEvents.filter(e => e.campaign_line_id === line.id);
-    if (line.status === "cancelled" || line.metadata?.went_live === false || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date > filters.asOf) return [];
-    const total = aggregateCampaignDisplayFinancials({ lines: [{ ...line, currency_code: line.currency_code || campaignCurrencies.get(line.campaign_header_id) || "EGP" }], displayCurrency: "EGP", rateToEgpByCurrency: input.rates });
-    return [{campaign_line_id:line.id,campaign_header_id:line.campaign_header_id,date,revenue:total.revenue,cost:roundMoney(total.revenue-total.gp),gp:total.gp}];
-  });
+  const events = buildMediaFinancialBuckets({ ...input, campaignCurrencies, today: filters.asOf });
   const dated = Boolean(filters.from || filters.to);
-  const periodEvents = events.filter(e => (!filters.from || e.date >= filters.from) && (!filters.to || e.date <= filters.to));
-  const periodLines = new Set(periodEvents.map(e => e.campaign_line_id));
+  const periodEvents = events.filter(e => !dated || !!e.date && (!filters.from || e.date >= filters.from) && (!filters.to || e.date <= filters.to));
   const rate = requireReportingRate(input.rates, filters.currency);
   const rows: OverviewRow[] = [];
   for (const header of campaigns) {
@@ -123,20 +116,19 @@ export function buildOverviewReport(input: Omit<RecognitionInput, "today" | "cam
     const labels = { group: header.client?.group?.name ?? "—", client: header.client?.name ?? "—", brand: header.brand?.name ?? "—", campaign: header.name };
     if (filters.q && !Object.values(labels).join(" ").toLowerCase().includes(filters.q.toLowerCase())) continue;
     const campaignLines = input.lines.filter(l => l.campaign_header_id === header.id).map(l => ({ ...l, currency_code: l.currency_code || header.currency_code || "EGP" }));
-    const lines = dated ? campaignLines.filter(l => periodLines.has(l.id)) : campaignLines;
-    if (dated && !lines.length) continue;
-    const total = aggregateCampaignDisplayFinancials({ lines, displayCurrency: "EGP", rateToEgpByCurrency: input.rates });
-    const actual = periodEvents.filter(e => e.campaign_header_id === header.id);
-    const revenue = roundMoney(actual.reduce((n,e) => n + e.revenue, 0) / rate);
-    const cost = roundMoney(actual.reduce((n,e) => n + e.cost, 0) / rate);
-    const totalRevenue = roundMoney(total.revenue / rate), totalCost = roundMoney((total.revenue - total.gp) / rate);
-    const accruedRevenue = roundMoney(totalRevenue - revenue), accruedCost = roundMoney(totalCost - cost);
-    const hasActual = actual.length > 0, hasAccrued = accruedRevenue !== 0 || accruedCost !== 0;
-    if (filters.activity === "actual" && !hasActual || filters.activity === "accrued" && !hasAccrued || filters.activity === "both" && !(hasActual && hasAccrued)) continue;
+    const selected = periodEvents.filter(e => e.campaign_header_id === header.id);
+    if (dated && !selected.length) continue;
+    const sum = (key: "revenue" | "cost" | "actualRevenue" | "actualCost" | "bihRevenue" | "bihCost") => roundMoney(selected.reduce((n,e) => n + e[key], 0) / rate);
+    const revenue = sum("actualRevenue"), cost = sum("actualCost");
+    const totalRevenue = sum("revenue"), totalCost = sum("cost");
+    const bihRevenue = sum("bihRevenue"), bihCost = sum("bihCost");
+    const accruedRevenue = roundMoney(totalRevenue - bihRevenue - revenue), accruedCost = roundMoney(totalCost - bihCost - cost);
+    const hasActual = revenue !== 0 || cost !== 0, hasAccrued = accruedRevenue !== 0 || accruedCost !== 0, hasBih = bihRevenue !== 0 || bihCost !== 0;
+    if (filters.activity === "actual" && !hasActual || filters.activity === "accrued" && !hasAccrued || filters.activity === "bih" && !hasBih || filters.activity === "both" && !(hasActual && hasAccrued)) continue;
     const totalGp = roundMoney(totalRevenue - totalCost);
     const campaignRevenue = dated ? roundMoney(aggregateCampaignDisplayFinancials({lines:campaignLines,displayCurrency:"EGP",rateToEgpByCurrency:input.rates}).revenue / rate) : totalRevenue;
     const revenueShare = roundMoney(revenueShareAmount(readRevenueShare(header.metadata), campaignRevenue, filters.currency, input.rates) * (dated ? campaignRevenue ? totalRevenue / campaignRevenue : 0 : 1));
-    rows.push({ id: header.id, ...labels, revenue, cost, accruedRevenue, accruedCost, gp: roundMoney(revenue - cost), accruedGp: roundMoney(accruedRevenue - accruedCost), totalRevenue, totalCost, totalGp, revenueShare, gpAfterShare: roundMoney(totalGp - revenueShare) });
+    rows.push({ id: header.id, ...labels, revenue, cost, accruedRevenue, accruedCost, bihRevenue, bihCost, bihGp: roundMoney(bihRevenue - bihCost), gp: roundMoney(revenue - cost), accruedGp: roundMoney(accruedRevenue - accruedCost), totalRevenue, totalCost, totalGp, revenueShare, gpAfterShare: roundMoney(totalGp - revenueShare) });
   }
   rows.sort((a,b) => a.group.localeCompare(b.group) || a.client.localeCompare(b.client) || a.brand.localeCompare(b.brand) || a.campaign.localeCompare(b.campaign));
   const totals = emptyOverviewTotals();

@@ -14,7 +14,7 @@ export default async function OverviewReportPage({ searchParams }: { searchParam
   const selectedColumns = preferences.order.filter(key => preferences.columns.includes(key));
   const report = await getOverviewReport({ ...params, columns: params.columns ?? selectedColumns.join(",") }, supabase);
   const presentation = await getBuiltinReportPresentation("overview");
-  return <FinanceSuiteShell title={presentation?.name ?? "Overview Report"} description={presentation?.description ?? "Campaign revenue, cost and gross profit — actual and accrued."} backFallbackHref="/reports" backLabel="Reports" hideDefaultActions>
+  return <FinanceSuiteShell title={presentation?.name ?? "Overview Report"} description={presentation?.description ?? "Campaign revenue, cost and gross profit — Actual, ACC and BIH."} backFallbackHref="/reports" backLabel="Reports" hideDefaultActions>
     <OverviewReportView report={report} savedPreferences={preferences} />
   </FinanceSuiteShell>;
 }

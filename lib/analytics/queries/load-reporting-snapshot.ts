@@ -1,4 +1,5 @@
 import { buildPipelineRevenue, type PipelineIo } from "./pipeline-revenue";
+import { buildMediaFinancialBuckets, type MediaInvoiceItem } from "./media-financial-buckets";
 import { limitReportingRead } from "./report-read-limit";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
@@ -31,7 +32,7 @@ export async function readReportingRows<T>(query: { range: (from: number, to: nu
 }
 
 export async function loadReportingSnapshot(supabase: SupabaseClient, filters: AnalyticsQueryFilters): Promise<AnalyticsFactsSnapshot> {
-  const [headerRows, lineRows, invoiceRows, vendors, payments, deliverables, posts, publications, clientIos, ioSelections] = await Promise.all([
+  const [headerRows, lineRows, invoiceRows, vendors, payments, deliverables, posts, publications, clientIos, ioSelections, invoiceItems] = await Promise.all([
     readReportingRows(supabase.from("campaign_headers").select("id, document_number, name, client_id, brand_id, team_id, currency_code, start_date, status, client:clients(name, country), brand:brands(name)").order("id")) as unknown as Promise<Header[]>,
     readReportingRows(supabase.from("campaign_lines").select("id, campaign_header_id, status, metadata, billing_status, revenue, cost, revenue_before_vat, usage_rights_amount, usage_rights_cost, agency_fee_percent, agency_fee_amount, cost_before_vat, currency_code, cost_received, cost_received_currency, cost_fx_override, revenue_fx_override").order("id")) as Promise<(RecognitionLine & { billing_status: string })[]>,
     readReportingRows(supabase.from("invoices").select("id, campaign_header_id, total, amount_paid, currency, status, regeneration_status, issue_date, due_date, revenue_before_vat, subtotal").order("id")) as Promise<Row<"invoices">[]>,
@@ -42,6 +43,7 @@ export async function loadReportingSnapshot(supabase: SupabaseClient, filters: A
     readReportingRows(supabase.from("campaign_publications").select("id, campaign_header_id, campaign_line_id, influencer_id, platform, publication_type, content_url, views, plays, likes, comments, shares, engagement_views, assignment_deliverable_id, assignment_post_schedule_id, publication_date, status").order("id")) as Promise<RecognitionPublication[]>,
     readReportingRows(supabase.from("client_ios").select("id, campaign_header_id, document_number, status, is_superseded, approved_at, assignment_snapshot").order("id")) as Promise<PipelineIo[]>,
     readReportingRows(supabase.from("client_io_assignments").select("client_io_id, campaign_line_id").order("client_io_id").order("campaign_line_id")) as Promise<{client_io_id: string; campaign_line_id: string}[]>,
+    readReportingRows(supabase.from("invoice_line_items").select("id,invoice_id,campaign_line_id,assignment_deliverable_id,assignment_post_schedule_id,revenue_before_vat,line_total").order("id")) as Promise<MediaInvoiceItem[]>,
   ]);
   const headers = headerRows.filter(h => !isCancelledCampaignStatus(h.status));
   const ids = new Set(headers.map(h => h.id));
@@ -65,6 +67,7 @@ export async function loadReportingSnapshot(supabase: SupabaseClient, filters: A
   });
   const recognitionInput = { lines, deliverables, posts, publications: linkedPublications, rates, campaignCurrencies, today };
   const allEvents = buildRecognitionEvents(recognitionInput);
+  const bucketEvents = buildMediaFinancialBuckets({ ...recognitionInput, invoices: invoiceRows, invoiceItems });
   const pipeline = buildPipelineRevenue(recognitionInput, clientIos, ioSelections);
   const inRange = (date: string) => (!filters.dateRange?.from || date >= filters.dateRange.from) && (!filters.dateRange?.to || date <= filters.dateRange.to);
   const events = allEvents.filter(e => inRange(e.date));
@@ -78,8 +81,11 @@ export async function loadReportingSnapshot(supabase: SupabaseClient, filters: A
     const campaignInvoices = invoices.filter(i => i.campaign_header_id === header.id);
     const sumInvoice = (pick: (i: typeof invoices[number]) => number) => roundMoney(campaignInvoices.reduce((n, i) => n + pick(i), 0));
     const revenue = sumEvent("revenue"), gp = sumEvent("gp");
-    const totalRecognized = roundMoney(allEvents.filter(e => e.campaign_header_id === header.id).reduce((n, e) => n + e.revenue, 0));
-    const invoicedAll = sumInvoice(i => i.revenue_before_vat);
+    const buckets = bucketEvents.filter(e => e.campaign_header_id === header.id);
+    const bucketSum = (key: "actualRevenue" | "actualCost" | "accruedRevenue" | "accruedCost" | "bihRevenue" | "bihCost") => roundMoney(buckets.filter(e => !e.date || inRange(e.date)).reduce((sum,e) => sum + e[key], 0));
+    const actualRevenue = bucketSum("actualRevenue"), actualCost = bucketSum("actualCost");
+    const accruedRevenue = bucketSum("accruedRevenue"), accruedCost = bucketSum("accruedCost");
+    const bihRevenue = bucketSum("bihRevenue"), bihCost = bucketSum("bihCost");
     const payable = roundMoney(vendors.filter(v => v.campaign_header_id === header.id).reduce((n, v) => n + convert(homeCreatorOutstanding(Number(v.cost_after_vat ?? 0), v.vendor_payment_status, payments.filter(p => p.assignment_id === v.id)), v.currency), 0));
     const po = poTotals.get(header.id);
     if (!po) throw new Error(`PO totals unavailable for campaign ${header.id}`);
@@ -93,11 +99,14 @@ export async function loadReportingSnapshot(supabase: SupabaseClient, filters: A
       currency_code: "EGP", source_currency_code: code(header.currency_code), campaign_status: header.status,
       line_count: campaignLines.length, period_month: header.start_date?.slice(0, 7) ?? null,
       metrics: { ...emptyFinancialMetrics(), revenue, cost: sumEvent("cost"), gp, margin_percent: computeMarginPercent(revenue, gp),
-        achieved_revenue: revenue, unachieved_revenue: roundMoney(Math.max(0, planned.revenue - totalRecognized)),
+        achieved_revenue: revenue, unachieved_revenue: bihRevenue,
+        actual_revenue: actualRevenue, actual_cost: actualCost, actual_gp: roundMoney(actualRevenue-actualCost),
+        accrued_revenue: accruedRevenue, accrued_cost: accruedCost, accrued_gp: roundMoney(accruedRevenue-accruedCost),
+        bih_revenue: bihRevenue, bih_cost: bihCost, bih_gp: roundMoney(bihRevenue-bihCost),
         planned_revenue: planned.revenue, planned_gp: planned.gp,
         invoiced_revenue: sumInvoice(i => inRange(i.issue_date!) ? i.revenue_before_vat : 0),
         collected_revenue: sumInvoice(i => i.amount_paid), outstanding_revenue: sumInvoice(i => Math.max(0, i.total - i.amount_paid)),
-        vendor_payable: payable, remaining_to_invoice: roundMoney(Math.max(0, totalRecognized - invoicedAll)),
+        vendor_payable: payable, remaining_to_invoice: roundMoney(buckets.reduce((sum, event) => sum + event.accruedRevenue, 0)),
         budget_amount: budget, actual_amount: consumed, budget_variance: roundMoney(budget - consumed) },
     };
   });

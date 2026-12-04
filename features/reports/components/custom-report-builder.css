@@ -236,3 +236,5 @@
 @media(hover:hover) and (pointer:fine){.cr-picker-actions .cr-button.primary:hover{background:#0048dd}}
 
 .cr-panel-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.cr-panel-actions .cr-button.primary{background:var(--cr-blue);border-color:var(--cr-blue);color:white}.cr-panel-title{flex-wrap:wrap}.cr-panel-actions .cr-button svg{width:16px;height:16px}
+
+.cr-tag.bih{background:#f5f3ff;color:#5b21b6}

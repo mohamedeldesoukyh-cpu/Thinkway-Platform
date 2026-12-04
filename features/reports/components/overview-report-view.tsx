@@ -32,9 +32,10 @@ export function OverviewReportView({ report, savedPreferences }: { report: Overv
 }
 
 const LEGEND: { kind: OverviewColumnKind; label: string; detail: string }[] = [
-  { kind: "actual", label: "Actual", detail: "went-live activity" },
-  { kind: "accrued", label: "Not yet live", detail: "Acc. = total minus went-live value" },
-  { kind: "total", label: "Total", detail: "actual + accrued" },
+  { kind: "actual", label: "Actual", detail: "completed and invoiced" },
+  { kind: "accrued", label: "ACC", detail: "completed, not invoiced" },
+  { kind: "bih", label: "BIH", detail: "budget in hand · not yet completed" },
+  { kind: "total", label: "Total", detail: "Actual + ACC + BIH" },
   { kind: "share", label: "Rev. Share", detail: "campaign revenue share" },
 ];
 
@@ -178,10 +179,10 @@ function OverviewReportContent({
 
         <footer className="space-y-1 px-4 py-3 text-xs leading-relaxed text-muted-foreground md:px-5">
           <p>
-            Actual = went-live activity through the as-of date. Acc. (called accrued in this report) = total campaign value minus actual; it has not yet gone live. This is different from earned-but-unbilled revenue. Total = actual + not yet live. GP = revenue − cost. Rev. Share = campaign revenue share.
+            Revenue is recognized only when the service is completed/went live. Actual is the invoiced portion; ACC is the uninvoiced portion. BIH is not yet completed, including advance-invoiced work. Costs follow the same split. Recognized = Actual + ACC. Total = Actual + ACC + BIH. GP = revenue − cost. Rev. Share = campaign revenue share.
             GP after RS = Total GP − Rev. Share. Totals cover all filtered campaigns.
           </p>
-          <p>Dates filter assignment went-live dates. Each recorded live assignment includes its full creator-line revenue and cost. Clear the date range to include not-yet-live assignments. Values are current commercials, not a historical accounting snapshot.</p>
+          <p>Dates filter recorded service completion/went-live dates and include the corresponding revenue and matching cost. Clear the date range to include not-yet-live assignments. Values are current commercials, not a historical accounting snapshot.</p>
         </footer>
       </section>
     </div>
