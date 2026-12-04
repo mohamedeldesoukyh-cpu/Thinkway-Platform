@@ -24,6 +24,7 @@ import type { VendorIoRow } from "@/features/io/types";
 
 import { VendorIoCancelTrigger } from "./vendor-io-cancel-dialog";
 import { isActiveVendorIo } from "@/lib/io/active-vendor-io";
+import { VendorIoUndoManualAcceptance } from './vendor-io-undo-manual-acceptance';
 
 type Props = {
   row: VendorIoRow;
@@ -59,6 +60,7 @@ export function VendorIoRowActions({ row, onViewDetail, compact = false }: Props
     <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
       {row.status === "sent" && <VendorIoShareLink id={row.id} />}
       <VendorIoSendButton row={row} variant="default" size="sm" compact className="h-7 shrink-0 whitespace-nowrap px-2.5 text-[11px] font-semibold" />
+      <VendorIoUndoManualAcceptance row={row} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

@@ -24,6 +24,7 @@ import {
 import { VendorIoDocumentActions } from "@/features/io/components/vendor-io-document-actions";
 import { VendorIoDeliveryBadge } from "@/features/io/components/vendor-io-delivery-badge";
 import { VendorIoManualApproveButton } from "@/features/io/components/vendor-io-manual-approve-button";
+import { VendorIoUndoManualAcceptance } from './vendor-io-undo-manual-acceptance';
 import { VendorIoSendButton } from "@/features/io/components/vendor-io-send-button";
 import { VendorIoSignedAttachmentField } from "@/features/io/components/vendor-io-signed-attachment-field";
 import { IoStatusBadge } from "@/features/io/components/io-status-badge";
@@ -324,6 +325,7 @@ export function VendorIoDetailSheet({
               <div className="flex flex-wrap items-center gap-2">
                 <VendorIoSendButton row={row} />
                 <VendorIoManualApproveButton row={row} />
+                <VendorIoUndoManualAcceptance row={row} />
                 <VendorIoCancelTrigger row={row} />
                 <VendorIoUngenerateTrigger
                   row={row}

@@ -92,6 +92,7 @@ export type ClientIoVersionSummary = {
 };
 
 export type VendorIoRow = {
+    manual_acceptance_undo_eligible?: boolean;
   id: string;
   document_number: string | null;
   assignment_id: string;
