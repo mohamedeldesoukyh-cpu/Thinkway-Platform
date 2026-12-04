@@ -381,9 +381,10 @@ export type UpdateCampaignLineInput = CampaignLineMutationInput & {
 export async function updateCampaignLine(
   supabase: SupabaseClient,
   userId: string,
-  parsed: UpdateCampaignLineInput
+  parsed: UpdateCampaignLineInput,
+  options: { validationOnly?: boolean } = {}
 ): Promise<
-  | { ok: true; message: string; clientId?: string; reviseVendorIo: boolean }
+  | { ok: true; message: string; clientId?: string; reviseVendorIo: boolean; validatedCommercial?: MasterCommercialValues }
   | {
       ok: false;
       message: string;
@@ -449,8 +450,19 @@ export async function updateCampaignLine(
   );
 
   const replacingCreator = Boolean(existingLineMeta.influencer_id && existingLineMeta.influencer_id !== parsed.influencer_id);
+  if (replacingCreator && existingLineMeta.cost_locked && !financeOverrideActive) {
+    return { ok: false, message: "Unpost this creator's cost and resolve allocated vendor payments before replacing the creator." };
+  }
   if (replacingCreator && existingLineMeta.vendor_assignment_locked && !financeOverrideActive) {
     return { ok: false, message: "This creator assignment is locked by its Vendor IO. Use the existing IO revision / finance override process before replacing the creator." };
+  }
+  if (replacingCreator) {
+    const { data: lockedDeliverables, error: lockedDeliverablesError } = await supabase
+      .from("assignment_deliverables").select("id").eq("campaign_line_id", parsed.line_id)
+      .not("locked_at", "is", null).limit(1);
+    if (lockedDeliverablesError || lockedDeliverables?.length) {
+      return { ok: false, message: lockedDeliverablesError?.message ?? "This assignment still has locked deliverables. Resolve the linked invoice/IO revision before replacing its scope." };
+    }
   }
 
   const savedFreePrice = readFreeClientPrice(existingLineMeta.metadata);
@@ -471,7 +483,7 @@ export async function updateCampaignLine(
       || revenueVatChanged || replacingCreator
       || (parsed.currency_code != null && parsed.currency_code !== existingLineMeta.currency_code)
       || (parsed.fx_rate != null && Number(parsed.fx_rate) !== Number(existingLineMeta.fx_rate ?? 1));
-    if (!clientChanged) {
+    if (!clientChanged && !options.validationOnly) {
     const { error } = await supabase.rpc("update_unpaid_vendor_cost" as never, {
       p_line: parsed.line_id, p_cost: costBeforeVat, p_usage_cost: parsed.usage_rights_cost,
       p_vat: parsed.cost_vat_exempt ? 0 : parsed.cost_vat_percent,
@@ -514,7 +526,7 @@ export async function updateCampaignLine(
       (parsed.fx_rate != null &&
         Number(parsed.fx_rate) !== Number(existingLineMeta.fx_rate ?? 0));
 
-    if (mastersChanged) {
+    if (mastersChanged && !options.validationOnly) {
       // Finance lock + Commercial SSOT sync (when Origin linked) — platform gateway.
       const gate = await applyCampaignMasterSyncIfLinked(supabase, {
         actorId: userId,
@@ -541,12 +553,13 @@ export async function updateCampaignLine(
   }
 
   // Let the linked finance gate return revision context before enforcing row locks.
-  if (costVatChanged && existingLineMeta.cost_locked && !financeOverrideActive) {
+  if (costVatChanged && existingLineMeta.cost_locked && !financeOverrideActive && !options.validationOnly) {
     return {ok:false,message:'Cost VAT is locked. Use the existing finance override / IO revision process before changing it.'};
   }
 
   if (
     existingLineMeta.revenue_locked &&
+    !options.validationOnly &&
     !financeOverrideActive &&
     revenueBeforeVat !== Number(existingLineMeta.revenue_before_vat ?? existingLineMeta.revenue)
   ) {
@@ -558,6 +571,7 @@ export async function updateCampaignLine(
 
   if (
     existingLineMeta.cost_locked &&
+    !options.validationOnly &&
     !financeOverrideActive &&
     costBeforeVat !== Number(existingLineMeta.cost_before_vat ?? existingLineMeta.cost)
   ) {
@@ -688,6 +702,26 @@ export async function updateCampaignLine(
       commercial.commercial_rows.length > 0 ? commercial.commercial_rows : undefined,
   };
 
+  // Revision preflight must resolve the same accounts, scope, VAT and amounts as
+  // a real save, without writing masters, assignments, deliverables or documents.
+  if (options.validationOnly) {
+    return { ok: true, message: "Assignment validated", reviseVendorIo: false,
+      validatedCommercial: {
+        creator_cost: vatPayload.cost_before_vat,
+        client_revenue: vatPayload.revenue_before_vat,
+        cost_currency: currency,
+        agency_fee_percent: commercialBilling.agency_fee_percent,
+        usage_rights_amount: commercialBilling.usage_rights_amount,
+        usage_rights_cost: commercialBilling.usage_rights_cost,
+        revenue_vat_percent: vatPayload.revenue_vat_percent,
+        cost_vat_percent: vatPayload.cost_vat_percent,
+        revenue_vat_exempt: vatPayload.revenue_vat_exempt,
+        cost_vat_exempt: vatPayload.cost_vat_exempt,
+        ...(parsed.fx_rate != null ? { exchange_rate: parsed.fx_rate } : {}),
+      },
+    };
+  }
+
   const { error } = await updateCampaignLineRow(supabase, parsed.line_id, parsed.campaign_id, {
     name: lineTitle,
     ...(parsed.description !== undefined ? { description: emptyToNull(parsed.description ?? undefined) } : {}),
@@ -793,6 +827,7 @@ export async function updateCampaignLine(
     await syncAssignmentDeliverablesForLine(supabase, {
       campaignHeaderId: parsed.campaign_id,
       campaignLineId: parsed.line_id,
+      replaceScope: replacingCreator,
       commercial,
       revenueBeforeVat: vatPayload.revenue_before_vat,
       costBeforeVat: vatPayload.cost_before_vat,

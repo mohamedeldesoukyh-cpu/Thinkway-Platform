@@ -24,11 +24,12 @@ export async function syncAssignmentCommercialRows(
     costVatExempt: boolean;
   }
 ) {
-  const { data: lockedRows } = await supabase
+  const { data: lockedRows, error: lockError } = await supabase
     .from("assignment_deliverables")
     .select("id, metadata")
     .eq("campaign_line_id", input.campaignLineId)
     .not("locked_at", "is", null);
+  if (lockError) throw new Error(lockError.message);
 
   const lockedClientIds = new Set(
     (lockedRows ?? [])
@@ -36,11 +37,12 @@ export async function syncAssignmentCommercialRows(
       .filter(Boolean)
   );
 
-  await supabase
+  const { error: deleteError } = await supabase
     .from("assignment_deliverables")
     .delete()
     .eq("campaign_line_id", input.campaignLineId)
     .is("locked_at", null);
+  if (deleteError) throw new Error(deleteError.message);
 
   for (let index = 0; index < input.rows.length; index++) {
     const row = input.rows[index];

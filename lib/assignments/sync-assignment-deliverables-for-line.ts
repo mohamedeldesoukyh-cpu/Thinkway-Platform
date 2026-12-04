@@ -14,6 +14,7 @@ export async function syncAssignmentDeliverablesForLine(
   input: {
     campaignHeaderId: string;
     campaignLineId: string;
+    replaceScope?: boolean;
     commercial: ResolvedLineCommercialInput;
     revenueBeforeVat: number;
     costBeforeVat: number;
@@ -27,7 +28,7 @@ export async function syncAssignmentDeliverablesForLine(
     costVatExempt: boolean;
   }
 ): Promise<void> {
-  if (input.commercial.pricing_mode === "package") {
+  if (input.commercial.pricing_mode === "package" && !input.replaceScope) {
     const { count } = await supabase
       .from("assignment_deliverables")
       .select("id", { count: "exact", head: true })

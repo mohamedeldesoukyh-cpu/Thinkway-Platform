@@ -7,9 +7,12 @@ import type { FinanceLockResult } from "@/lib/finance/campaign-finance-lock";
 import type {
   CommercialRevisionRecord,
   CommercialVersionHistoryEntry,
+  CommercialRevisionLineInput,
 } from "./commercial-revision-types";
 
 export type CommercialRevisionPorts = {
+  validateAssignmentChange?: (line: CommercialRevisionLineInput, campaignHeaderId: string, actorId: string) => Promise<void>;
+  applyAssignmentChange?: (line: CommercialRevisionLineInput, campaignHeaderId: string, actorId: string) => Promise<void>;
   financeLocked: (campaignHeaderId: string) => Promise<FinanceLockResult>;
   lineExists: (commercialLineId: string) => Promise<boolean>;
   canDecide: (actorId: string) => Promise<boolean>;

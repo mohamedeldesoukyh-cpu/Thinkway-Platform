@@ -18,6 +18,7 @@ import type {
 import type { MasterCommercialValues } from "@/lib/services/commercial/types";
 import type { Database } from "@/types/database";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { prepareRevisionAssignmentChange } from "@/lib/services/commercial/revision-assignment-change";
 
 type Supabase = SupabaseClient<Database>;
 
@@ -30,6 +31,7 @@ export type CommercialRevisionProposalLine = {
   assignmentIds?: string[];
   proposed: MasterCommercialValues;
   concurrencyToken?: string | null;
+  assignmentChangeInput?: Record<string, string>;
 };
 
 async function getWriteActor(): Promise<
@@ -109,11 +111,23 @@ export async function createAndSubmitCommercialRevisionAction(input: {
     const registry = await syncPorts.resolveByQuotationItemId(
       line.commercialLineId
     );
+    let assignmentChange;
+    if (line.assignmentChangeInput) {
+      if (registry?.campaignHeaderId !== input.campaignHeaderId || registry?.assignmentIds.length !== 1) {
+        return { ok: false, code: "VALIDATION", message: "Replacement requires one linked assignment in this campaign." };
+      }
+      try {
+        assignmentChange = await prepareRevisionAssignmentChange(actor.supabase, line.assignmentChangeInput, input.campaignHeaderId, line.commercialLineId);
+      } catch (error) {
+        return { ok: false, code: "VALIDATION", message: error instanceof Error ? error.message : "Invalid replacement assignment" };
+      }
+    }
     proposals.push({
       commercialLineId: line.commercialLineId,
-      assignmentIds: line.assignmentIds ?? registry?.assignmentIds ?? [],
+      assignmentIds: assignmentChange ? registry!.assignmentIds : line.assignmentIds ?? registry?.assignmentIds ?? [],
       current,
       proposed: line.proposed,
+      assignmentChange,
     });
     const token =
       line.concurrencyToken ??
