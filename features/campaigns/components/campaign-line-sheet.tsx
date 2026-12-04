@@ -172,6 +172,7 @@ export function CampaignLineSheet({
   );
   const [editorSection, setEditorSection] = useState<"scope" | "commercial">("scope");
   const formRef = useRef<HTMLFormElement>(null);
+  const submittedFormRef = useRef<Record<string, string> | null>(null);
   const submitLockRef = useRef(false);
   const poExceededOnSaveRef = useRef(false);
   const poExceededAmountRef = useRef(0);
@@ -526,6 +527,14 @@ export function CampaignLineSheet({
         setRevisionLines([
           {
             commercialLineId,
+            ...(submittedFormRef.current && submittedFormRef.current.influencer_id !== line.influencer_id ? {
+              assignmentChangeInput: submittedFormRef.current,
+              replacementSummary: {
+                creator: influencerLabel ?? "Selected creator",
+                deliverables: JSON.parse(submittedFormRef.current.assignment_json).platforms.flatMap((p: { platform: string; deliverables: string[] }) =>
+                  p.deliverables.map(d => `${p.platform}: ${d.replaceAll("_", " ")}`)),
+              },
+            } : {}),
             assignmentIds: state.commercialSync?.assignmentIds ?? [line.id],
             concurrencyToken: state.commercialSync?.concurrencyToken ?? null,
             current: state.commercialSync?.revisionCurrent ?? {
@@ -850,6 +859,9 @@ export function CampaignLineSheet({
             poExceededOnSaveRef.current = poSnapshot.is_over_consumed;
             poExceededAmountRef.current = poSnapshot.exceeded_amount;
             submitLockRef.current = true;
+            submittedFormRef.current = Object.fromEntries(
+              Array.from(new FormData(event.currentTarget).entries()).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+            );
             ioRevisionAckRef.current = false;
           }}
       >

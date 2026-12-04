@@ -18,6 +18,7 @@ import type {
 import type { MasterCommercialValues, MasterFieldChange } from "./types";
 import { masterFieldLabel } from "./field-registry";
 import { createSupabaseCommercialSyncPorts } from "./supabase-ports";
+import { validateRevisionAssignmentChange, applyRevisionAssignmentChange } from "./revision-assignment-change";
 
 type Supabase = SupabaseClient<Database>;
 
@@ -48,6 +49,7 @@ type RevisionLineRow = {
   old_values: MasterCommercialValues;
   new_values: MasterCommercialValues;
   changed_fields: string[] | null;
+  assignment_change: CommercialRevisionLineInput["assignmentChange"];
 };
 
 export function createSupabaseRevisionPorts(
@@ -61,7 +63,7 @@ export function createSupabaseRevisionPorts(
     const { data, error } = await supabase
       .from("commercial_revision_lines" as never)
       .select(
-        "commercial_line_id, assignment_ids, old_values, new_values, changed_fields"
+        "commercial_line_id, assignment_ids, old_values, new_values, changed_fields, assignment_change"
       )
       .eq("revision_id", revisionId);
     if (error) throw new Error(error.message);
@@ -71,6 +73,7 @@ export function createSupabaseRevisionPorts(
       oldValues: row.old_values ?? {},
       newValues: row.new_values ?? {},
       changedFields: row.changed_fields ?? [],
+      assignmentChange: row.assignment_change ?? null,
       fieldChanges: toFieldChanges(
         row.old_values,
         row.new_values,
@@ -106,6 +109,8 @@ export function createSupabaseRevisionPorts(
   }
 
   return {
+    validateAssignmentChange: (line, campaignId, actorId) => validateRevisionAssignmentChange(supabase, line, campaignId, actorId),
+    applyAssignmentChange: (line, campaignId, actorId) => applyRevisionAssignmentChange(supabase, line, campaignId, actorId),
     financeLocked: (campaignHeaderId) =>
       Campaign.isFinanceLocked(supabase, campaignHeaderId),
     lineExists: async (commercialLineId) => {
@@ -177,6 +182,7 @@ export function createSupabaseRevisionPorts(
               old_values: line.oldValues,
               new_values: line.newValues,
               changed_fields: line.changedFields,
+              assignment_change: line.assignmentChange ?? null,
             })) as never
           );
         if (linesError) throw new Error(linesError.message);

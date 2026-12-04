@@ -192,6 +192,16 @@ export class CommercialRevisionService {
           message: `Non-master fields rejected: ${masterCheck.rejectedFields.join(", ")}`,
         };
       }
+      if (line.assignmentChange) {
+        if (!this.ports.validateAssignmentChange || !this.ports.applyAssignmentChange) {
+          return { ok: false, code: "VALIDATION", message: "Assignment revision support is unavailable. No changes were submitted." };
+        }
+        try {
+          await this.ports.validateAssignmentChange(line, input.campaignHeaderId, input.actorId);
+        } catch (error) {
+          return { ok: false, code: "VALIDATION", message: error instanceof Error ? error.message : "Invalid replacement assignment" };
+        }
+      }
       const { dirty, fieldChanges } = diffMasterChanges(
         line.oldValues,
         line.newValues
@@ -385,6 +395,18 @@ export class CommercialRevisionService {
       }
     }
 
+    try {
+      for (const line of rev.lines) {
+        if (!line.assignmentChange) continue;
+        if (!this.ports.validateAssignmentChange || !this.ports.applyAssignmentChange) {
+          throw new Error("Assignment revision support is unavailable");
+        }
+        await this.ports.validateAssignmentChange(line, rev.campaignHeaderId, actorId);
+      }
+    } catch (error) {
+      return { ok: false, code: "APPLY_FAILED", message: error instanceof Error ? error.message : "Cannot validate replacement assignment" };
+    }
+
     rev.status = "approved";
     rev.approvedBy = actorId;
     rev.approvedAt = new Date().toISOString();
@@ -433,6 +455,11 @@ export class CommercialRevisionService {
 
     try {
       for (const line of rev.lines) {
+        if (!line.assignmentChange) continue;
+        if (!this.ports.validateAssignmentChange || !this.ports.applyAssignmentChange) throw new Error("Assignment revision support is unavailable");
+        await this.ports.validateAssignmentChange(line, rev.campaignHeaderId, actorId);
+      }
+      for (const line of rev.lines) {
         const result = await sync.applyMasterChange({
           actorId,
           confirmed: true,
@@ -458,6 +485,16 @@ export class CommercialRevisionService {
           };
         }
         allFieldChanges.push(...result.fieldChanges);
+        if (line.assignmentChange) {
+          // Keep the intent and the new financial token if applying operational
+          // scope fails. A retry must not silently discard the replacement or
+          // duplicate the already-idempotent financial sync.
+          const persistedToken = await this.ports.loadConcurrencyToken(line.commercialLineId);
+          if (persistedToken) rev.concurrencyTokens[line.commercialLineId] = persistedToken;
+          await this.ports.saveRevision(rev);
+          if (!this.ports.applyAssignmentChange) throw new Error("Assignment revision support is unavailable");
+          await this.ports.applyAssignmentChange(line, rev.campaignHeaderId, actorId);
+        }
       }
     } catch (error) {
       return {
@@ -528,6 +565,7 @@ export function buildRevisionLinesFromProposals(
     assignmentIds?: string[];
     current: MasterCommercialValues;
     proposed: MasterCommercialValues;
+    assignmentChange?: CommercialRevisionLineInput["assignmentChange"];
   }>
 ): CommercialRevisionLineInput[] {
   return proposals.map((p) => {
@@ -539,6 +577,7 @@ export function buildRevisionLinesFromProposals(
       newValues: dirty,
       changedFields: fieldChanges.map((c) => c.field),
       fieldChanges,
+      assignmentChange: p.assignmentChange,
     };
   });
 }
