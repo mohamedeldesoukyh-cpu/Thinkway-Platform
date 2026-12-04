@@ -5,6 +5,17 @@ import type {Statement,StatementRow} from './statement-model';
 const row=(v:Partial<StatementRow>):StatementRow=>({id:'a',line:1,account:'121001',name:'Receivables',auxiliary:'Client <one>',date:'2026-11-01',number:'JV-2026-000001',reference:'Reference',description:'حملة إعلانية & details',party:'C1',currency:'USD',report_currency:'EGP',debit:'100',credit:'0',foreign_debit:'2',foreign_credit:'0',balance:'100',...v});
 export const fixture:Statement={currency:'EGP',count:3,accounts:[{account:'121001',name:'Receivables',currency:'EGP',opening:'10',debit:'100',credit:'20',closing:'90'},{account:'122001',name:'Other receivables',currency:'EGP',opening:'5',debit:'7',credit:'0',closing:'12'}],rows:[row({transaction_type:'invoice',document_number:'SI-001'}),row({id:'c',account:'122001',name:'Other receivables',date:'2026-11-03',debit:'7',balance:'12'}),row({id:'b',date:'2026-11-02',transaction_type:'receipt',document_number:'RC-001',debit:'0',credit:'20',foreign_debit:'0',foreign_credit:'0.4',balance:'90'})]};
 const options={title:'Statement of Account',company:'Thinkway',from:'2026-01-01',to:'2026-11-24',dateBasis:'Journal date',party:'Client <one>',kind:'client',consolidate:false,details:true};
+test('receipt document references display Rev without changing JV or stored numbers',()=>{
+ const receipt=row({transaction_type:'receipt',document_number:'PAY-000001',number:'JV-2026-000125'});
+ const report=statementDocument({...fixture,rows:[receipt]},options);
+ assert.equal(report.sections[0].rows[0][1],'Rev-1\nJV-26-125');
+ assert.equal(receipt.document_number,'PAY-000001');
+ assert.equal(receipt.number,'JV-2026-000125');
+ const payment=statementDocument({...fixture,rows:[{...receipt,transaction_type:'payment'}]},options);
+ assert.equal(payment.sections[0].rows[0][1],'PAY-1\nJV-26-125');
+ const journal=statementDocument({...fixture,rows:[{...receipt,document_number:undefined}]},options);
+ assert.equal(journal.sections[0].rows[0][1],'JV-26-125');
+});
 test('all statement sections use portrait, retain source and JV references, and escape content',()=>{
  const report=statementDocument(fixture,options);assert.equal(report.sections.length,2);assert.ok(report.sections.every(s=>s.orientation==='portrait'));
  assert.match(report.sections[0].rows[0][1],/SI-1\nJV-26-1/);assert.equal(report.sections[0].rows[1][2],'Rev');
