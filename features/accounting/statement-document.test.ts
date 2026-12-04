@@ -7,7 +7,7 @@ export const fixture:Statement={currency:'EGP',count:3,accounts:[{account:'12100
 const options={title:'Statement of Account',company:'Thinkway',from:'2026-01-01',to:'2026-11-24',dateBasis:'Journal date',party:'Client <one>',kind:'client',consolidate:false,details:true};
 test('all statement sections use portrait, retain source and JV references, and escape content',()=>{
  const report=statementDocument(fixture,options);assert.equal(report.sections.length,2);assert.ok(report.sections.every(s=>s.orientation==='portrait'));
- assert.match(report.sections[0].rows[0][1],/SI-1\nJV-26-1/);assert.equal(report.sections[0].rows[1][2],'RC');
+ assert.match(report.sections[0].rows[0][1],/SI-1\nJV-26-1/);assert.equal(report.sections[0].rows[1][2],'Rev');
  const html=statementDocumentHtml(report);assert.match(html,/size:A4 portrait/);assert.match(html,/Client &lt;one&gt;/);assert.match(html,/حملة إعلانية &amp; details/);assert.doesNotMatch(html,/>TRX<|TRX shows/);assert.match(html,/data-statement-ready/);
 });
 test('consolidated running balance follows chronological entries across accounts exactly',()=>{

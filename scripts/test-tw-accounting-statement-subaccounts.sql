@@ -15,6 +15,7 @@ DO $$ DECLARE actor uuid;c uuid;j uuid;v integer;r jsonb;q jsonb;a uuid;b uuid;n
  PERFORM tw_accounting_post_journal(j,c,(SELECT version FROM tw_accounting_journals WHERE id=j));
  END LOOP;
  q:=tw_accounting_statement_filtered(c,'2026-02-01','2026-12-31','112001');
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(q->'rows') x WHERE x->>'entered_description' IS DISTINCT FROM 'Bank movement') THEN RAISE EXCEPTION 'Manual JV narration was changed';END IF;
  IF (q->>'count')::integer<>2 OR jsonb_array_length(q->'auxiliaries')<>2 THEN RAISE EXCEPTION 'Missing subaccount totals';END IF;
  IF EXISTS(SELECT 1 FROM jsonb_array_elements(q->'rows') x WHERE x->>'subaccount_id' IS NULL) THEN RAISE EXCEPTION 'Rows lost stable identity';END IF;
  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(q->'auxiliaries') x WHERE x->>'id'=a::text AND x->>'code'='1' AND (x->>'opening')::numeric=100 AND (x->>'closing')::numeric=200) THEN RAISE EXCEPTION 'Bank A opening or code incorrect';END IF;
