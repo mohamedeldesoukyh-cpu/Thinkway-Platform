@@ -591,7 +591,7 @@ export async function updateCampaignLine(
     parseAssignmentJson,
   });
 
-  if (!commercialResolved.ok && parsed.pricing_mode === "per_deliverable") {
+  if (!commercialResolved.ok && parsed.pricing_mode === "per_deliverable" && !replacingCreator) {
     const assignment = parseLineAssignment(existingLineMeta.metadata);
     if (assignment?.platforms?.length) {
       const synthesizedRows = packagePlatformsToCommercialRows(assignment.platforms, {

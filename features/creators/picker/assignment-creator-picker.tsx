@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { SearchIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,8 @@ export function AssignmentCreatorPicker({ value, selectedLabel, disabled, onSele
   const [mode, setMode] = useState<"search" | "paste">("search");
   const [raw, setRaw] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
 
   async function choose(creator: UnifiedCreatorResult) {
     const result = await selectAssignmentCreator(creator.unified_id);
@@ -32,15 +33,21 @@ export function AssignmentCreatorPicker({ value, selectedLabel, disabled, onSele
   }
 
   function run(work: () => Promise<void>) {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
     setError(null);
-    startTransition(async () => {
+    void (async () => {
       try { await work(); }
       catch (err) {
         const message = err instanceof Error ? err.message : "Could not select creator. Try again.";
         setError(message);
         toast.error(message);
+      } finally {
+        busy.current = false;
+        setPending(false);
       }
-    });
+    })();
   }
 
   return <div className="space-y-2">
@@ -63,7 +70,7 @@ export function AssignmentCreatorPicker({ value, selectedLabel, disabled, onSele
           {(["search", "paste"] as const).map(tab => <button key={tab} type="button" aria-pressed={mode === tab} disabled={pending} onClick={() => { setMode(tab); setError(null); }} className={cn("h-8 rounded-md text-xs font-semibold transition-colors", mode === tab ? "bg-white text-[#2563eb] shadow-sm" : "text-[#64748b]")}>{tab === "search" ? "Search" : "Paste links"}</button>)}
         </div>
         {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
-        {pending && <p role="status" className="mt-2 text-sm text-muted-foreground">Preparing creator and checking assignment platforms...</p>}
+        {pending && <p role="status" className="mt-2 text-sm text-muted-foreground">Loading creator accounts...</p>}
       </>}
       bodyOverride={mode === "paste" ? <ShortlistPasteLinksPanel value={raw} onChange={setRaw} disabled={pending} /> : undefined}
       footer={mode === "paste" ? <Button type="button" className="cc-add" disabled={pending || !raw.trim()} onClick={() => run(async () => {
