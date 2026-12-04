@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {statementDescription} from './statement-description';
+import {statementDocument,statementType} from './statement-document';
+import {fixture} from './statement-document.test';
+const base=fixture.rows[0];
+const options={title:'Statement',company:'Thinkway',from:'2026-01-01',to:'2026-12-04',dateBasis:'Journal date',party:'',kind:'all',consolidate:false,details:true};
+test('manual JV narration is preserved including bank and payment words written by the user',()=>{
+ const description='Payment for bank photography / client approved\nSecond instalment';
+ assert.equal(statementDescription({...base,transaction_type:'journal',description}),description);
+});
+test('payment uses entered narration, with creator and campaign independently optional',()=>{
+ const r={...base,transaction_type:'payment',description:'Bank / generated text',entered_description:'Second instalment',creator:'Rana',campaign:'Delta'};
+ assert.equal(statementDescription(r),'Second instalment');
+ assert.equal(statementDescription(r,{showCreator:true}),'Second instalment / Rana');
+ assert.equal(statementDescription(r,{showCampaign:true}),'Second instalment / Delta');
+ assert.equal(statementDescription(r,{showCreator:true,showCampaign:true}),'Second instalment / Rana / Delta');
+ const report=statementDocument({...fixture,rows:[r]}, {...options,showCreator:true,showCampaign:true});
+ assert.equal(report.sections[0].rows[0][3],'Second instalment / Rana / Delta');
+ assert.equal(report.sections[0].rows[0][2],'PY');
+ assert.equal(statementType({...r,transaction_type:'receipt'}),'Rev');
+});
+test('legacy Media envelope hides generated fields without inventing narration',()=>{
+ const id='0d83bd8d-b2bb-2280-0234-f9590529e84b';
+ const r={...base,transaction_type:'payment',reference:'payment/'+id,description:'Bank / generated',entered_description:'Payment / Rana khalil | Food blogger / DELTA CAMPAIGN / TW-2026-0004-B / Media '+id,creator:'Rana khalil | Food blogger',campaign:null};
+ assert.equal(statementDescription(r),'');
+ assert.equal(statementDescription(r,{showCreator:true}),'Rana khalil | Food blogger');
+ assert.equal(statementDescription(r,{showCampaign:true}),'DELTA CAMPAIGN / Camp#26-4-B');
+ assert.doesNotMatch(statementDescription(r,{showCampaign:true,showCreator:true}),/Media|Payment|Bank/);
+ assert.equal(statementDescription({...r,reference:'different'}),r.entered_description.replace('TW-2026-0004-B','Camp#26-4-B'));
+});
