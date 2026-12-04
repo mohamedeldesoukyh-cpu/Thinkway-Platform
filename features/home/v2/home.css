@@ -810,6 +810,8 @@
 .thinkway-home-v2 .thw-table { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-2); }
 .thinkway-home-v2 .thw-table th, .thinkway-home-v2 .thw-table td {
   padding: var(--s2);
+  background: var(--surface);
+  color: var(--text);
   border-block-end: 1px solid var(--line-soft);
   text-align: start;
   font-weight: 400;
