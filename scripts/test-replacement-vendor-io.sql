@@ -2,7 +2,7 @@
 BEGIN;
 DO $$
 DECLARE actor uuid; v vendor_ios%ROWTYPE; a campaign_influencers%ROWTYPE; l campaign_lines%ROWTYPE; h campaign_headers%ROWTYPE;
- replacement uuid; original uuid; result uuid; fresh vendor_ios%ROWTYPE; blocked boolean;
+ replacement uuid; original uuid; result uuid; fresh vendor_ios%ROWTYPE; blocked boolean; before_io jsonb;
 BEGIN
  SELECT p.id INTO STRICT actor FROM profiles p JOIN roles r ON r.id=p.role_id WHERE r.slug='super_admin' AND p.is_active LIMIT 1;
  PERFORM set_config('request.jwt.claim.sub',actor::text,true);
@@ -29,9 +29,15 @@ BEGIN
  INSERT INTO vendor_io_lines(vendor_io_id,campaign_line_id) VALUES(v.id,l.id);
  UPDATE campaign_lines SET vendor_io_id=v.id WHERE id=l.id;
  UPDATE campaign_influencers SET influencer_id=replacement WHERE id=a.id;
+ SELECT to_jsonb(x) INTO before_io FROM vendor_ios x WHERE id=v.id;
  result:=sync_replacement_vendor_io(l.id,false);
  SELECT * INTO fresh FROM vendor_ios WHERE id=result;
  IF result<>v.id OR fresh.influencer_id<>replacement OR fresh.status<>'draft' OR fresh.terms_html IS NOT NULL OR fresh.generated_pdf_url IS NOT NULL THEN RAISE EXCEPTION 'Unissued IO replacement failed'; END IF;
+ -- The posted-revenue exception permits only identity/document invalidation.
+ before_io:=before_io||jsonb_build_object('amount',fresh.amount,'currency_code',fresh.currency_code);
+ IF NOT vendor_io_replacement_identity_only(before_io,to_jsonb(fresh)) THEN RAISE EXCEPTION 'Audited identity correction blocked'; END IF;
+ IF vendor_io_replacement_identity_only(before_io,to_jsonb(fresh)||jsonb_build_object('amount',fresh.amount+1)) THEN RAISE EXCEPTION 'Identity correction allowed amount change'; END IF;
+ IF vendor_io_replacement_identity_only(before_io||jsonb_build_object('sent_at',now()),to_jsonb(fresh)) THEN RAISE EXCEPTION 'Identity correction allowed issued document'; END IF;
  -- A sent IO must remain historical; replacement gets a distinct draft revision.
  UPDATE vendor_ios SET status='sent',sent_at=now(),terms_html='Issued replacement snapshot',signing_document_html='Issued replacement snapshot' WHERE id=v.id;
  UPDATE vendor_ios SET signing_document_html='Issued replacement snapshot' WHERE id=v.id;
