@@ -31,7 +31,7 @@ export const METRIC_DEFINITIONS: MetricDefinition[] = [
   {
     key: 'actual_cost', label: 'Recognized cost',
     basis: 'Costs matching went-live activity · before VAT',
-    detail: 'Went-live revenue minus actual gross profit, representing '
+    detail: 'Went-live revenue minus recognized gross profit, representing '
       + 'costs matching published activity.',
   },
   {
@@ -131,9 +131,9 @@ export function FinancialSnapshot(
               <dd className="thw-metric__b">{m.def.basis}</dd>
             </div>))}
         </dl>
-        {s.media_buckets && <div className="thw-media-buckets">
-          <p>Recognized = Actual + ACC. BIH is not recognized until the service is completed/went live.</p>
-          <table aria-label="Actual, ACC and budget in hand">
+        {s.media_buckets && <div className="thw-table-wrap thw-table-scroll">
+          <p className="thw-strip__s">Recognized = Actual + ACC. BIH is not recognized until the service is completed/went live.</p>
+          <table className="thw-table" aria-label="Actual, ACC and budget in hand">
             <thead><tr><th scope="col">Category</th><th scope="col">Revenue</th><th scope="col">Matching cost</th><th scope="col">GP</th></tr></thead>
             <tbody>{([
               ['actual', 'Actual · completed and invoiced'],

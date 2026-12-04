@@ -805,16 +805,16 @@
 }
 .thinkway-home-v2 .thw-vat__hist > summary::-webkit-details-marker { display: none; }
 .thinkway-home-v2 .thw-vat__hist[open] > summary svg { transform: rotate(180deg); }
-.thinkway-home-v2 .thw-vat__histb { padding: 0 var(--s4) var(--s4); }
-.thinkway-home-v2 .thw-vat__scroll { max-block-size: 260px; overflow: auto; }
-.thinkway-home-v2 .thw-vat__t { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-2); }
-.thinkway-home-v2 .thw-vat__t th, .thinkway-home-v2 .thw-vat__t td {
+.thinkway-home-v2 .thw-table-wrap { padding: 0 var(--s4) var(--s4); }
+.thinkway-home-v2 .thw-table-scroll { max-block-size: 260px; overflow: auto; }
+.thinkway-home-v2 .thw-table { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-2); }
+.thinkway-home-v2 .thw-table th, .thinkway-home-v2 .thw-table td {
   padding: var(--s2);
   border-block-end: 1px solid var(--line-soft);
   text-align: start;
   font-weight: 400;
 }
-.thinkway-home-v2 .thw-vat__t thead th {
+.thinkway-home-v2 .thw-table thead th {
   position: sticky;
   inset-block-start: 0;
   background: var(--surface);
@@ -822,7 +822,7 @@
   font-weight: 700;
   color: var(--faint);
 }
-.thinkway-home-v2 .thw-vat__t tbody th a { color: var(--brand); }
+.thinkway-home-v2 .thw-table tbody th a { color: var(--brand); }
 .thinkway-home-v2 .thw-num--b { font-weight: 650; }
 
 /* ---- quick access ---- */
@@ -1109,7 +1109,7 @@
   .thinkway-home-v2 .thw-vat > li { grid-template-columns: minmax(0, 1fr); }
   .thinkway-home-v2 .thw-vat__v { justify-self: start; }
   /* the ledger never forces the page sideways */
-  .thinkway-home-v2 .thw-vat__scroll { overflow-x: auto; }
+  .thinkway-home-v2 .thw-table-scroll { overflow-x: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1147,4 +1147,3 @@
   .thinkway-home-v2 .thw-navtoggle { min-block-size: 44px; }
 }
 
-.thw-media-buckets{overflow-x:auto;padding:16px 20px;border-top:1px solid var(--border)}.thw-media-buckets p{font-size:12px;margin:0 0 12px}.thw-media-buckets table{width:100%;border-collapse:collapse;font-size:13px}.thw-media-buckets th,.thw-media-buckets td{padding:10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}.thw-media-buckets th:first-child{text-align:left}
