@@ -457,6 +457,9 @@ export async function updateCampaignLine(
     return { ok: false, message: "This creator assignment is locked by its Vendor IO. Use the existing IO revision / finance override process before replacing the creator." };
   }
   if (replacingCreator) {
+    const { error: replacementIoError } = await supabase.rpc("sync_replacement_vendor_io" as never,
+      { p_line: parsed.line_id, p_validate_only: true } as never);
+    if (replacementIoError) return { ok: false, message: replacementIoError.message };
     const { data: lockedDeliverables, error: lockedDeliverablesError } = await supabase
       .from("assignment_deliverables").select("id").eq("campaign_line_id", parsed.line_id)
       .not("locked_at", "is", null).limit(1);
@@ -890,6 +893,12 @@ export async function updateCampaignLine(
     );
   });
 
+  if (replacingCreator) {
+    const { error: replacementIoError } = await supabase.rpc("sync_replacement_vendor_io" as never,
+      { p_line: parsed.line_id, p_validate_only: false } as never);
+    if (replacementIoError) return { ok: false, message: `Replacement IO could not be prepared: ${replacementIoError.message}` };
+  }
+
   // Enterprise Document Lifecycle: issued documents become Revision Required
   // with a reason code. Never silently mutate or auto-create a new version.
   // AF% / UR changes are treated the same as client amount (revenue) changes.
@@ -937,7 +946,7 @@ export async function updateCampaignLine(
         ? [existingLineMeta.vendor_io_id]
         : undefined,
       campaignLineIds: [parsed.line_id],
-      documentScope: { client: documentScope.client || replacingCreator, vendor: Boolean(existingLineMeta.vendor_io_id) && vendorIoRevisionAllowed && (documentScope.vendor || amountDrift || replacingCreator) },
+      documentScope: { client: documentScope.client || replacingCreator, vendor: !replacingCreator && Boolean(existingLineMeta.vendor_io_id) && vendorIoRevisionAllowed && (documentScope.vendor || amountDrift) },
       estimatedImpact: {
         amountDelta:
           Number(costBeforeVat) -
@@ -972,7 +981,9 @@ export async function updateCampaignLine(
 
   return {
     ok: true,
-    message: markedRevisionRequired
+    message: replacingCreator
+      ? "Creator and deliverables replaced. The current Vendor IO uses the replacement creator and requires review before sending."
+      : markedRevisionRequired
       ? `Assignment updated. ${changedDocumentLabels} requires revision. Review the affected document before sending an update.`
       : "Influencer assignment updated.",
     clientId: header?.client_id as string | undefined,
