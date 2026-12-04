@@ -7,8 +7,8 @@ export const fixture:Statement={currency:'EGP',count:3,accounts:[{account:'12100
 const options={title:'Statement of Account',company:'Thinkway',from:'2026-01-01',to:'2026-11-24',dateBasis:'Journal date',party:'Client <one>',kind:'client',consolidate:false,details:true};
 test('all statement sections use portrait, retain source and JV references, and escape content',()=>{
  const report=statementDocument(fixture,options);assert.equal(report.sections.length,2);assert.ok(report.sections.every(s=>s.orientation==='portrait'));
- assert.match(report.sections[0].rows[0][1],/SI-001\nJV-2026-000001/);assert.equal(report.sections[0].rows[1][2],'RC');
- const html=statementDocumentHtml(report);assert.match(html,/size:A4 portrait/);assert.match(html,/Client &lt;one&gt;/);assert.match(html,/حملة إعلانية &amp; details/);assert.match(html,/TRX/);assert.match(html,/data-statement-ready/);
+ assert.match(report.sections[0].rows[0][1],/SI-1\nJV-26-1/);assert.equal(report.sections[0].rows[1][2],'RC');
+ const html=statementDocumentHtml(report);assert.match(html,/size:A4 portrait/);assert.match(html,/Client &lt;one&gt;/);assert.match(html,/حملة إعلانية &amp; details/);assert.doesNotMatch(html,/>TRX<|TRX shows/);assert.match(html,/data-statement-ready/);
 });
 test('consolidated running balance follows chronological entries across accounts exactly',()=>{
  const report=statementDocument(fixture,{...options,consolidate:true});assert.deepEqual(report.sections[0].rows.map(r=>r.at(-1)),['115.00','95.00','102.00']);assert.equal(report.sections[0].statement?.closing,'102.00');
@@ -22,4 +22,48 @@ test('transaction labels do not relabel journal numbers; foreign amounts are not
 test('summary statements use the same portrait template and keep currencies separate',()=>{
  const s={...fixture,accounts:[...fixture.accounts,{...fixture.accounts[0],currency:'USD',opening:'0',debit:'2',credit:'0',closing:'2'}]};
  const report=statementDocument(s,{...options,details:false});assert.equal(report.sections.length,3);assert.ok(report.sections.every(s=>s.orientation==='portrait'));assert.equal(report.sections[2].statement?.currency,'USD');
+});
+
+test('main account separates subaccounts by identity, opening balance and currency',()=>{
+ const bank={account:'112001',name:'Banks',currency:'EGP',opening:'300',debit:'70',credit:'10',closing:'360'};
+ const s:Statement={currency:'EGP',count:3,accounts:[bank,{...bank,currency:'USD',opening:'5',debit:'0',credit:'0',closing:'5'}],auxiliaries:[
+  {...bank,id:'bank-a',code:'1',name:'1 · Bank A',opening:'100',debit:'50',credit:'0',closing:'150'},
+  {...bank,id:'bank-b',code:'2',name:'2 · Bank B',opening:'200',debit:'20',credit:'10',closing:'210'},
+  {...bank,id:'bank-a',code:'1',name:'1 · Bank A',currency:'USD',opening:'5',debit:'0',credit:'0',closing:'5'}
+ ],rows:[row({account:'112001',subaccount_id:'bank-b',debit:'20',credit:'0'}),row({account:'112001',subaccount_id:'bank-a',id:'b',debit:'50',credit:'0'}),row({account:'112001',subaccount_id:'bank-b',id:'c',debit:'0',credit:'10'})]};
+ const report=statementDocument(s,{...options,kind:'all',party:'',splitSubaccounts:true});
+ assert.equal(report.sections.length,3);
+ assert.match(report.sections[0].heading,/112001 · Banks \/ 1 · Bank A/);
+ assert.deepEqual(report.sections[0].rows.map(r=>r.at(-1)),['150.00']);
+ assert.deepEqual(report.sections[1].rows.map(r=>r.at(-1)),['220.00','210.00']);
+ assert.equal(report.sections[2].rows.length,0);
+ assert.equal(report.sections[2].statement?.opening,'5.00');
+ assert.equal(report.sections[2].statement?.currency,'USD');
+ const html=statementDocumentHtml(report);
+ assert.equal((html.match(/class="account-ref"/g)||[]).length,3);
+ assert.match(html,/class="account-ref">112001 · Banks \/ 2 · Bank B/);
+ assert.equal(statementDocument(s,{...options,splitSubaccounts:false}).sections.length,2);
+});
+
+test('statement displays compact source and JV numbers without internal payment identifiers',()=>{
+ const s={...fixture,rows:[row({document_number:'PV-2026-000006',number:'JV-2026-000023',reference:'payment/0d83bd8d-b2bb-2280-0234-f9590529e84b'})]};
+ const report=statementDocument(s,options);
+ assert.equal(report.sections[0].rows[0][1],'PV-26-6\nJV-26-23');
+ assert.doesNotMatch(statementDocumentHtml(report),/payment\/|0d83bd8d/);
+ assert.equal(s.rows[0].number,'JV-2026-000023');
+});
+
+test('activity description contains only the transaction memo, without repeated account or subaccount labels',()=>{
+ const memo='AAIB USD / Personal funds cash deposit / Mohamed El Desouky';
+ const s={...fixture,rows:[row({name:'Banks',account:'121001',auxiliary:'3 · Arab African International Bank / USD / 010101',campaign:'Campaign label',description:memo})]};
+ const report=statementDocument(s,options);
+ assert.equal(report.sections[0].rows[0][3],memo);
+ assert.equal(report.sections[0].columns[3],'Description');
+});
+
+test('statement preview and export model omit TRX and retain aligned amount columns',()=>{
+ const report=statementDocument(fixture,options);
+ assert.deepEqual(report.sections[0].columns,['Date','Document / JV','Type','Description','Debit','Credit','Balance']);
+ assert.ok(report.sections.every(s=>s.rows.every(r=>r.length===s.columns.length)));
+ assert.equal(report.sections[0].rows[0][4],'100');
 });
