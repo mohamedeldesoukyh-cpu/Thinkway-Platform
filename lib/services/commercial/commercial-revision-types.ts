@@ -9,6 +9,15 @@ import type {
   MasterFieldChange,
 } from "./types";
 
+export type RevisionAssignmentChange = {
+  /** Validated form fields; kept separately from financial master values. */
+  form: Record<string, string>;
+  expectedScope: string;
+  previousCreator: string;
+  replacementCreator: string;
+  deliverables: string[];
+};
+
 export type CommercialRevisionStatus =
   | "draft"
   | "pending_approval"
@@ -24,6 +33,7 @@ export type CommercialRevisionLineInput = {
   newValues: MasterCommercialValues;
   changedFields: string[];
   fieldChanges?: MasterFieldChange[];
+  assignmentChange?: RevisionAssignmentChange | null;
 };
 
 export type CommercialRevisionRecord = {

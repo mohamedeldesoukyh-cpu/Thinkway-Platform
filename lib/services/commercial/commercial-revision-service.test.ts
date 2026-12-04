@@ -41,6 +41,100 @@ function seedLinkedCommercial(
   store.concurrencyTokens.set("CML-001", "token-v1");
 }
 
+describe("replacement assignment revisions", () => {
+  function fixture() {
+    const commercial = createInMemoryCommercialStore();
+    seedLinkedCommercial(commercial);
+    const sync = createInMemoryCommercialSyncPorts(commercial);
+    let creator = "old-creator";
+    let scope = "tiktok_video";
+    let blocked = false;
+    let failApply = false;
+    const ports = createInMemoryRevisionPorts({
+      loadConcurrencyToken: id => sync.loadConcurrencyToken(id),
+      validateAssignmentChange: async () => {
+        if (blocked) throw new Error("Assignment changed or cost is posted");
+      },
+      applyAssignmentChange: async (line) => {
+        if (failApply) throw new Error("Scope write failed");
+        creator = line.assignmentChange!.replacementCreator;
+        scope = line.assignmentChange!.deliverables.join(",");
+      },
+    });
+    const change = {
+      form: { line_id: "asg-A", influencer_id: "new-creator" },
+      expectedScope: "original", previousCreator: creator,
+      replacementCreator: "new-creator", deliverables: ["instagram_reel"],
+    };
+    const lines = buildRevisionLinesFromProposals([{
+      commercialLineId: "CML-001", assignmentIds: ["asg-A"],
+      current: { creator_cost: 2000 }, proposed: { creator_cost: 4000 },
+      assignmentChange: change,
+    }]);
+    return {
+      commercial, sync, ports, lines, change,
+      state: () => ({ creator, scope }),
+      block: () => { blocked = true; }, fail: () => { failApply = true; },
+      recover: () => { failApply = false; },
+    };
+  }
+
+  async function submit(f: ReturnType<typeof fixture>) {
+    const svc = createCommercialRevisionService(f.ports, f.sync);
+    const created = await svc.createRevision({ actorId: "requester", campaignHeaderId: "ch1", quotationId: "q1", reason: "Replace creator", lines: f.lines });
+    assert.ok(created.ok);
+    const submitted = await svc.submitRevision(created.data.id, "requester");
+    assert.ok(submitted.ok);
+    return created.data.id;
+  }
+
+  it("retains replacement across reload and applies creator, scope and price only after approval", async () => {
+    const f = fixture();
+    const id = await submit(f);
+    assert.deepEqual(f.state(), { creator: "old-creator", scope: "tiktok_video" });
+    assert.deepEqual((await f.ports.getRevision(id))!.lines[0].assignmentChange, f.change);
+    const reopened = createCommercialRevisionService(f.ports, f.sync);
+    const applied = await reopened.approveAndApplyRevision(id, "approver");
+    assert.ok(applied.ok);
+    assert.equal(applied.data.revision.status, "applied");
+    assert.deepEqual(f.state(), { creator: "new-creator", scope: "instagram_reel" });
+    assert.equal((await f.sync.loadAssignmentMaster("asg-A"))!.creator_cost, 4000);
+    assert.equal((await f.sync.loadAssignmentMaster("asg-A"))!.client_revenue, 3000);
+  });
+
+  it("rejecting the revision preserves old creator, scope and cost", async () => {
+    const f = fixture();
+    const id = await submit(f);
+    assert.ok((await createCommercialRevisionService(f.ports, f.sync).rejectRevision(id, "approver")).ok);
+    assert.deepEqual(f.state(), { creator: "old-creator", scope: "tiktok_video" });
+    assert.equal((await f.sync.loadAssignmentMaster("asg-A"))!.creator_cost, 2000);
+  });
+
+  it("preflights stale scope and new accounting locks before financial writes", async () => {
+    const f = fixture();
+    const id = await submit(f);
+    f.block();
+    const result = await createCommercialRevisionService(f.ports, f.sync).approveAndApplyRevision(id, "approver");
+    assert.equal(result.ok, false);
+    assert.equal((await f.sync.loadAssignmentMaster("asg-A"))!.creator_cost, 2000);
+    assert.equal((await f.ports.getRevision(id))!.status, "pending_approval");
+  });
+
+  it("does not report completion or discard the replacement when scope application fails", async () => {
+    const f = fixture();
+    const id = await submit(f);
+    f.fail();
+    const svc = createCommercialRevisionService(f.ports, f.sync);
+    assert.equal((await svc.approveAndApplyRevision(id, "approver")).ok, false);
+    const pending = (await f.ports.getRevision(id))!;
+    assert.equal(pending.status, "pending_approval");
+    assert.deepEqual(pending.lines[0].assignmentChange, f.change);
+    f.recover();
+    assert.ok((await svc.approveAndApplyRevision(id, "approver")).ok);
+    assert.equal(f.state().creator, "new-creator");
+  });
+});
+
 describe("Commercial Revision Phase 4", () => {
   it("creates a draft revision with dirty Master fields only", async () => {
     const commercial = createInMemoryCommercialStore();
