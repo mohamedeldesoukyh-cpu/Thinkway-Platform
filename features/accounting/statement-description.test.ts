@@ -29,3 +29,14 @@ test('legacy Media envelope hides generated fields without inventing narration',
  assert.doesNotMatch(statementDescription(r,{showCampaign:true,showCreator:true}),/Media|Payment|Bank/);
  assert.equal(statementDescription({...r,reference:'different'}),r.entered_description.replace('TW-2026-0004-B','Camp#26-4-B'));
 });
+
+test('embedded bank labels are hidden while JV narration and reference remain unchanged',()=>{
+ const description='AAIB Savings ending 030201 / Transfer to Basma on behalf of Moustafa / FT26327M1R16';
+ const r={...base,transaction_type:'journal',description,entered_description:description,auxiliary:'5 · Arab African International Bank - Savings / EGP'};
+ assert.equal(statementDescription(r),'Transfer to Basma on behalf of Moustafa / FT26327M1R16');
+ assert.equal(r.entered_description,description);
+ assert.equal(statementDescription({...r,entered_description:'Arab African International Bank / USD / Personal funds cash deposit / Mohamed El Desouky'}),'Personal funds cash deposit / Mohamed El Desouky');
+ assert.equal(statementDescription({...r,entered_description:'Transfer from AAIB Savings to cover expenses'}),'Transfer from AAIB Savings to cover expenses');
+ const report=statementDocument({...fixture,rows:[r]},options);
+ assert.equal(report.sections[0].rows[0][3],'Transfer to Basma on behalf of Moustafa / FT26327M1R16');
+});
