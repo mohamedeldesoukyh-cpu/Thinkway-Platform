@@ -169,6 +169,12 @@ export function CommercialVersionHistoryDialog({
                       </p>
                     ) : null}
                     <ul className="space-y-1">
+                      {revision.lines.filter(line => line.assignmentChange).map(line => (
+                        <li key={`${line.commercialLineId}-replacement`} className="rounded border p-2">
+                          <p className="font-medium">Creator: {line.assignmentChange!.previousCreator} → {line.assignmentChange!.replacementCreator}</p>
+                          <p className="mt-1">New deliverables: {line.assignmentChange!.deliverables.join(" · ")}</p>
+                        </li>
+                      ))}
                       {revision.lines.flatMap((line) =>
                         (line.fieldChanges ?? []).map((change, index) => (
                           <li

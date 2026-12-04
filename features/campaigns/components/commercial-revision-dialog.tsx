@@ -30,6 +30,8 @@ export type CommercialRevisionDialogLine = {
   current: MasterCommercialValues;
   proposed: MasterCommercialValues;
   concurrencyToken?: string | null;
+  assignmentChangeInput?: Record<string, string>;
+  replacementSummary?: { creator: string; deliverables: string[] };
 };
 
 type CommercialRevisionDialogProps = {
@@ -100,6 +102,7 @@ export function CommercialRevisionDialog({
           assignmentIds: line.assignmentIds,
           proposed: diffMasterChanges(line.current, line.proposed).dirty,
           concurrencyToken: line.concurrencyToken,
+          assignmentChangeInput: line.assignmentChangeInput,
         })).filter((line) => Object.keys(line.proposed).length > 0),
       });
 
@@ -131,6 +134,15 @@ export function CommercialRevisionDialog({
         </DialogHeader>
 
         <div className="space-y-4">
+          {lines.filter(line => line.replacementSummary).map(line => (
+            <div key={line.commercialLineId} className="rounded-md border p-3 text-sm">
+              <p className="font-medium">Replace creator with {line.replacementSummary!.creator}</p>
+              <p className="mt-1 text-muted-foreground">The new creator and these deliverables will be applied after approval, together with the prices below.</p>
+              <ul className="mt-2 list-inside list-disc">
+                {line.replacementSummary!.deliverables.map((item, index) => <li key={index}>{item}</li>)}
+              </ul>
+            </div>
+          ))}
           <div className="rounded-md border bg-muted/30 p-3 text-sm">
             <p className="mb-2 font-medium">Proposed Master changes</p>
             {fieldChanges.length === 0 ? (
