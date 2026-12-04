@@ -74,7 +74,7 @@ export function SettlementDesk({setup,kind,onBusyChange,autoOpen=false,preparati
 {id:'last',label:'Last',hint:'Open last saved voucher',disabled:busy||loading||!count||voucherPosition===count-1,run:()=>void navigateVoucher(count-1)},
 ...(!advanceOnly?[{id:'new' as const,primary:true,label:client?'New receipt':'New payment',hint:'Create a new voucher',disabled:busy||!setup.access.manage,run:()=>{if(!entry||window.confirm('Discard unsaved voucher changes?'))start();}}]:[]),
 {id:'save',label:'Save',hint:'Preview allocations, then save and post after confirmation · Ctrl+S',disabled:busy||missingAuxiliary||!entry||loadingItems||!setup.access.manage||!!quote&&!confirmed,run:()=>void submit(quote?'post':'quote')},
-{id:'preview',label:'Preview',hint:'Preview receipt/payment and JV pages · Ctrl+Alt+P',disabled:busy||!shown,run:preview},
+{id:'preview',label:'Preview',hint:'Preview receipt/payment and JV pages · Ctrl+W',disabled:busy||!shown,run:preview},
 {id:'undo',label:'Discard',hint:'Discard the unsaved voucher',disabled:busy||!entry,run:closeEntry},
 {id:'search',label:'Search',hint:'Search saved vouchers by party or number',disabled:busy,run:()=>recordSearch.setOpen(true)},
 {id:'refresh',label:'Refresh',hint:'Refresh the saved voucher register',disabled:busy,run:()=>{if(!entry||window.confirm('Discard unsaved voucher changes?')){closeEntry();setLoading(true);setEpoch(n=>n+1);}}}
