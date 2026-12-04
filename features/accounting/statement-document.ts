@@ -13,6 +13,10 @@ export type StatementPageInfo = {
 };
 const types:Record<string,string>={journal:'JV',payment:'PY',receipt:'Rev',invoice:'SI',cost:'PI',expense:'EX',transfer:'TR',opening:'OB',closing:'CL',client_credit_note:'CCN',vendor_credit_note:'SCN',client_debit_note:'CDN',vendor_debit_note:'SDN'};
 export const statementType=(r:StatementRow)=>(types[r.transaction_type??'journal']??'JV')+(r.reversed?' · Reversal':'');
+export function statementDocumentReference(r:StatementRow){
+ const reference=formatDocumentNumberForDisplay(r.document_number??r.number);
+ return r.transaction_type==='receipt'?reference.replace(/^(PAY|RV|RC)-(?=\d)/i,'Rev-'):reference;
+}
 export function statementTrx(r:StatementRow){
  const debit='trx_debit' in r?r.trx_debit??null:r.foreign_debit??(r.currency===r.report_currency?r.debit:null);
  const credit='trx_credit' in r?r.trx_credit??null:r.foreign_credit??(r.currency===r.report_currency?r.credit:null);
@@ -27,7 +31,7 @@ export function statementDocument(s:Statement,options:{title:string;company:stri
   return {orientation:'portrait',heading:g.heading,statement:{currency:g.currency,from:options.from,to:options.to,dateBasis:options.dateBasis,party:options.party,kind:options.kind,address:s.party?.address,taxId:s.party?.taxId,code:s.party?.code,...g.totals,
    ...(aging?.length&&normals.size===1?{aging:{normal:aging[0].normal_balance,buckets:[0,1,2,3,4].map(i=>decimal(aging.reduce((v,a)=>v+cents(a.buckets[i]??'0'),BigInt(0)))),unapplied:decimal(aging.reduce((v,a)=>v+cents(a.unapplied),BigInt(0)))}}:{})},
    columns:options.details?['Date','Document / JV','Type','Description','Debit','Credit','Balance']:['Account','Name','Opening','Debit','Credit','Closing'],
-   rows:options.details?rows.map(r=>{running+=cents(r.debit)-cents(r.credit);return [r.date,[...new Set([r.document_number??r.number,r.number].filter(Boolean).map(formatDocumentNumberForDisplay))].join('\n'),statementType(r),statementDescription(r,options),r.debit,r.credit,decimal(running)];}):g.accounts.map(a=>[a.account,a.name,a.opening,a.debit,a.credit,a.closing])};
+   rows:options.details?rows.map(r=>{running+=cents(r.debit)-cents(r.credit);return [r.date,[...new Set([statementDocumentReference(r),formatDocumentNumberForDisplay(r.number)].filter(Boolean))].join('\n'),statementType(r),statementDescription(r,options),r.debit,r.credit,decimal(running)];}):g.accounts.map(a=>[a.account,a.name,a.opening,a.debit,a.credit,a.closing])};
  })};
 }
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
