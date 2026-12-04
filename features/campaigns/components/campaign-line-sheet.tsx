@@ -300,7 +300,7 @@ export function CampaignLineSheet({
     const platforms =
       activeSelections.length > 0
         ? activeSelections.map(({ selected: _s, ...rest }) => rest)
-        : (line?.assignment?.platforms ?? []);
+        : (influencerId === line?.influencer_id ? line?.assignment?.platforms ?? [] : []);
     if (platforms.length === 0) return [];
     return applyAssignmentCommercialToCommercialRows(
       packagePlatformsToCommercialRows(platforms, {
@@ -319,6 +319,8 @@ export function CampaignLineSheet({
     commercialRows,
     activeSelections,
     line?.assignment?.platforms,
+    line?.influencer_id,
+    influencerId,
     revenue,
     cost,
     usageRightsAmount,
@@ -622,10 +624,11 @@ export function CampaignLineSheet({
         return false;
       }
       const nextSelections = otherService ? otherServicePlatforms(data.profile.display_name, (existing ?? []).reduce((n,p) => n + p.deliverables.length, 0)).map(p => ({ ...p, selected: true })) : replacement
-        ? replacementPlatformSelections(data.profile, existing ?? [], pricingMode === "per_deliverable" ? commercialRows.map(row => row.platform) : [])
+        ? replacementPlatformSelections(data.profile)
         : buildInitialSelections(data.profile, existing);
       setProfile(data.profile);
       setSelections(nextSelections);
+      if (replacement && !otherService) setCommercialRows([]);
       if (!isEdit && !replacement) {
         setCurrency(data.profile.suggested_currency || currencyCode);
         setCostVatPercent(data.profile.vat_registered ? data.profile.suggested_cost_vat_percent : 0);
@@ -784,7 +787,7 @@ export function CampaignLineSheet({
     const deliverableUnits =
       activeSelections.length > 0
         ? countLineDeliverables(activeSelections)
-        : storedDeliverableUnits;
+        : influencerId === line?.influencer_id ? storedDeliverableUnits : 0;
 
     if (pricingMode === "per_deliverable" && effectiveCommercialRows.length > 0) {
       return effectiveCommercialSummary;
@@ -807,6 +810,8 @@ export function CampaignLineSheet({
     gpPreview.marginPercent,
     activeSelections,
     storedDeliverableUnits,
+    influencerId,
+    line?.influencer_id,
   ]);
 
   const sheetTitle = otherService ? "Edit service assignment" : isEdit ? "Edit influencer assignment" : "Assign influencer";
