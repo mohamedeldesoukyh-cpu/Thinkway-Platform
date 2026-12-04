@@ -8,8 +8,8 @@ import { accountingContext } from '@/features/accounting/setup-server';
 import { assertCsrfRequest } from '@/lib/security/csrf';
 import { requireFinancePermission } from '@/lib/auth/permissions-server';
 import { isoDate } from '@/features/accounting/journal-validation';
+import { mediaDocumentType as type, parseMediaPostingRequest } from '@/features/finance/posting-center/request-validation';
 
-const type = z.enum(['client_invoice','supplier_invoice','internal_cost','client_credit_note','vendor_credit_note','client_debit_note','vendor_debit_note']);
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
 const error = (e: unknown) => reply({ error: e instanceof Error ? e.message : 'Posting request failed' }, 400);
 export async function GET(request: Request) {
@@ -47,10 +47,8 @@ export async function POST(request: Request) {
     const { db, access } = await accountingContext();
     const permission = await requireFinancePermission(db, 'finance.write');
     if (!access.media || !access.manage || 'error' in permission) return reply({ error: 'Media Finance and Accounting management access required' }, 403);
-    const v = z.object({ company: z.string().uuid(), type, id: z.string().uuid(), operation: z.enum(['post','unpost','allocate']), lines: z.array(z.object({ id: z.string().uuid(), amount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/) })).max(200).optional(), token: z.string().max(64).optional(), version: z.number().int().positive().optional(), reason: z.string().trim().min(3).max(500).optional() }).parse(await request.json());
-    if (v.operation === 'post' && !v.token || v.operation === 'unpost' && (!v.version || !v.reason)) throw Error('Browse again and supply the required confirmation');
+    const v = parseMediaPostingRequest(await request.json());
     if (v.operation === 'allocate') {
-      if (!v.version || !v.lines) throw Error('Reload the note allocation');
       const r = await db.rpc('tw_accounting_note_allocate', { p_company: v.company, p_type: v.type, p_id: v.id, p_version: v.version, p_lines: v.lines });
       if (r.error) return reply({ error: r.error.message }, r.error.code === '42501' ? 403 : r.error.code === '40001' ? 409 : 400);
       return reply({ saved: true });
