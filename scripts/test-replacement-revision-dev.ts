@@ -76,6 +76,14 @@ async function main() {
       { cwd: runnerRoot, stdio: "pipe" });
     console.log("Linked dev quotation and finance fixture");
 
+    const vendorAssignment = await required(admin.from("campaign_influencers").select("id").eq("campaign_line_id", lineId).single());
+    const io = await required(db.from("vendor_ios").insert({ assignment_id: vendorAssignment.id, campaign_header_id: campaign,
+      influencer_id: oldCreator, amount: 25000, currency_code: "EGP", status: "generated", document_number: `${tag}-VIO`,
+      terms_html: "Old creator document", terms_text: "Old creator-specific terms", generated_pdf_url: "old-document.pdf",
+      created_by: actor, updated_by: actor }).select("id").single());
+    await required(db.from("vendor_io_lines").insert({ vendor_io_id: io.id, campaign_line_id: lineId }));
+    await required(db.from("campaign_lines").update({ vendor_io_id: io.id }).eq("id", lineId));
+
     const form = { ...base, line_id: lineId, influencer_id: newCreator, name: `${tag} new`,
       assignment_json: selection(newCreator, "instagram_reel"), cost: "40000", cost_before_vat: "40000" };
     const saved = await updateCampaignLine(db, actor!, updateCampaignLineSchema.parse(form));
@@ -112,6 +120,15 @@ async function main() {
     assert.deepEqual(linked.map((r: any) => r.influencer_id), [newCreator]);
     const ads = await required(admin.from("assignment_deliverables").select("platform,deliverable_type").eq("campaign_line_id", lineId));
     assert.deepEqual(ads, [{ platform: "instagram", deliverable_type: "instagram_reel" }]);
+    const currentIo = await required(db.from("vendor_ios").select("influencer_id,amount,terms_html,terms_text,generated_pdf_url,approved_at,status")
+      .eq("id", io.id).single());
+    assert.equal(currentIo.influencer_id, newCreator);
+    assert.equal(Number(currentIo.amount), 40000);
+    assert.equal(currentIo.terms_html, null);
+    assert.equal(currentIo.terms_text, null);
+    assert.equal(currentIo.generated_pdf_url, null);
+    assert.equal(currentIo.approved_at, null);
+    assert.equal(currentIo.status, "draft");
     console.log("PASS: dev revision persisted, reopened, approved; creator, scope and cost applied; client revenue unchanged");
   } catch (error) {
     console.error("Regression failure:", error instanceof Error ? error.message : error);
@@ -123,7 +140,7 @@ async function main() {
     // These tables deliberately do not grant service-role deletion. The dev-only
     // SQL runner verifies the project ref and cleans up just this test campaign.
     execFileSync(process.execPath, [runner, "-v", "ON_ERROR_STOP=1", "-c",
-      `BEGIN; DELETE FROM commercial_revision_lines WHERE revision_id IN (SELECT id FROM commercial_revisions WHERE campaign_header_id='${campaign}'); DELETE FROM commercial_revisions WHERE campaign_header_id='${campaign}'; DELETE FROM campaign_purchase_orders WHERE campaign_header_id='${campaign}'; COMMIT;`],
+      `BEGIN; DELETE FROM commercial_revision_lines WHERE revision_id IN (SELECT id FROM commercial_revisions WHERE campaign_header_id='${campaign}'); DELETE FROM commercial_revisions WHERE campaign_header_id='${campaign}'; DELETE FROM campaign_purchase_orders WHERE campaign_header_id='${campaign}'; DELETE FROM vendor_io_lines WHERE vendor_io_id IN (SELECT id FROM vendor_ios WHERE campaign_header_id='${campaign}'); UPDATE campaign_lines SET vendor_io_id=NULL WHERE campaign_header_id='${campaign}'; DELETE FROM vendor_ios WHERE campaign_header_id='${campaign}'; COMMIT;`],
       { cwd: runnerRoot, stdio: "pipe" });
     for (const table of ["campaign_commercial_snapshots", "assignment_deliverables", "campaign_influencers", "campaign_lines"]) {
       await remove(admin.from(table).delete().eq("campaign_header_id", campaign));
