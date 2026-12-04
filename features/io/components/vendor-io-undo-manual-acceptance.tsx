@@ -1,5 +1,4 @@
-"use client";
-
+// Rendered only inside the existing client-side IO row actions and detail sheet.
 import { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
