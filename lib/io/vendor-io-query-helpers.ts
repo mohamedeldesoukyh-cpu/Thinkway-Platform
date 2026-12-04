@@ -11,8 +11,13 @@ export async function loadVendorIoReopenEligibility(supabase: SupabaseClient, id
 
 export async function attachVendorIoUngenerateEligibility(supabase: SupabaseClient, rows: VendorIoRow[]): Promise<VendorIoRow[]> {
   if (!rows.length) return rows;
-  const checks = await loadVendorIoReopenEligibility(supabase,rows.map(row=>row.id));
+  const [checks, undo] = await Promise.all([
+    loadVendorIoReopenEligibility(supabase,rows.map(row=>row.id)),
+    supabase.rpc('vendor_io_manual_acceptance_eligibility' as never, { p_ios: rows.filter(row => row.status === 'approved').map(row => row.id) } as never),
+  ]);
+  const undoIds = new Set(undo.error ? [] : ((undo.data ?? []) as { io_id: string; eligible: boolean }[]).filter(check => check.eligible).map(check => check.io_id));
   return rows.map(row=>({ ...row,
+    manual_acceptance_undo_eligible: undoIds.has(row.id),
     ungenerate_eligible: checks.get(row.id)?.eligible === true,
     ungenerate_ineligible_reason: checks.get(row.id)?.reason ?? null,
   }));
