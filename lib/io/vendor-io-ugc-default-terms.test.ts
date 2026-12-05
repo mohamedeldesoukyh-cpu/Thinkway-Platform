@@ -65,7 +65,9 @@ test("document loader and HTML use the same UGC scope and contracted quantity", 
     });
     const doc = await loadVendorIoDocumentData(client, "io");
     assert.equal(doc.deliverables[0].quantity, 3);
-    assert.equal(doc.deliverables[0].scheduledDates, types.length === 1 ? "05 Dec 2026" : "—");
+    assert.equal(doc.deliverables[0].scheduledDates, types.length === 1 ? "05 Dec 2026" : "01 Nov 2026");
+    assert.match(renderVendorIoHtml(doc), /Publishing date/);
+    assert.doesNotMatch(renderVendorIoHtml(doc), /already posted|went live/i);
     assert.match(renderVendorIoHtml(doc), /Mohamed Mostafa El Desouky/);
     const hero = renderVendorIoHtml(doc).match(/<div class="hpills">([\s\S]*?)<\/div>/)?.[1] ?? "";
     assert.doesNotMatch(hero, /<span class="hp">[—–\s-]*<\/span>/);

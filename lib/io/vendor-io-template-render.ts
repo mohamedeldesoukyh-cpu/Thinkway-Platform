@@ -200,7 +200,7 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
   const deliverables = sec(
     "4",
     "Deliverables",
-    `<table class="qtable deliv-table"><thead><tr><th>Platform</th><th>Deliverable</th><th class="r">Qty</th><th>Handle</th><th class="r">Scheduled</th></tr></thead><tbody>${renderDeliverableRows(data)}</tbody></table>`
+    `<table class="qtable deliv-table"><thead><tr><th>Platform</th><th>Deliverable</th><th class="r">Qty</th><th>Handle</th><th class="r">Publishing date</th></tr></thead><tbody>${renderDeliverableRows(data)}</tbody></table>`
   );
 
   const pricing = sec(
