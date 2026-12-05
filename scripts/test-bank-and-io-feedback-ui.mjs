@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { build } from 'esbuild';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || '../services/discovery-worker/node_modules/playwright');
+const root = process.cwd(), out = root + '/.tmp/bank-io-ui';
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(out + '/entry.tsx', `import React from 'react';import{createRoot}from'react-dom/client';import{AaibBankEditor}from'${root.replaceAll('\\','/')}/features/creator-payments/bank-editor';import{bankDetails}from'${root.replaceAll('\\','/')}/features/creator-payments/model';import{VendorIoSendButton}from'${root.replaceAll('\\','/')}/features/io/components/vendor-io-send-button';window.emptyBank=bankDetails();const row={id:'io-test',campaign_header_id:'campaign-test',influencer_email:'test@example.invalid',status:'generated',document_generated_at:'2026-01-01',influencer_name:'Test',influencer_id:'creator-test'};createRoot(document.getElementById('root')).render(location.pathname==='/email'?<VendorIoSendButton row={row}/>:<AaibBankEditor creatorId="creator-test" initial={bankDetails()}/>);`);
+await build({ entryPoints:[out+'/entry.tsx'], bundle:true, outfile:out+'/app.js', platform:'browser', jsx:'automatic', define:{'process.env.NODE_ENV':'"production"','process.env':'{}'}, plugins:[{name:'isolated-fixtures',setup(b){
+  b.onLoad({filter:/features[\\/]creator-payments[\\/]actions\.ts$/},()=>({loader:'js',contents:`export const saveAaibBank=async()=>({ok:true});export const exportAaibBeneficiaries=async()=>({ok:false});export const loadCreatorBankAccounts=async()=>{throw Error('Initial lookup must not use the action queue')};export const setCreatorDefaultBank=async()=>({ok:true});export const checkCreatorBankDuplicates=async()=>({ok:true,matches:[]});export const deleteCreatorBankAccount=async()=>({ok:true});`}));
+  b.onLoad({filter:/features[\\/]io[\\/]actions\.ts$/},()=>({loader:'js',contents:`export async function sendVendorIoAction(previous,form){window.calls=(window.calls||0)+1;window.method=form.get('delivery_method');await new Promise(r=>setTimeout(r,300));if(window.mode==='throw')throw Error('Connection lost');return window.mode==='success'?{ok:true,message:'Email Sent'}:{ok:false,message:'Could not prepare the Creator IO PDF. Nothing was sent. Please retry.'};}`}));
+  b.onLoad({filter:/vendor-io-influencer-cell\.tsx$/},()=>({loader:'js',contents:'export const VendorIoInfluencerCell=()=>null;'}));
+  b.onLoad({filter:/vendor-edit-session\.tsx$/},()=>({loader:'js',contents:'export const useVendorEditSession=()=>null;'}));
+  b.onLoad({filter:/vendor-undo-state\.ts$/},()=>({loader:'js',contents:"export {useState as useVendorUndoState} from 'react';"}));
+  b.onLoad({filter:/campaign-operational-refresh\.tsx$/},()=>({loader:'js',contents:'const refresh=()=>{window.refreshes=(window.refreshes||0)+1};export const useRefreshCampaignAfterOperationalMutation=()=>refresh;'}));
+  b.onResolve({filter:/^next\/navigation$/},()=>({path:'navigation',namespace:'fixture'}));
+  b.onLoad({filter:/.*/,namespace:'fixture'},()=>({loader:'js',contents:'export const useRouter=()=>({refresh(){}});'}));
+}}] });
+const server=http.createServer((req,res)=>{if(req.url==='/app.js'){res.setHeader('Content-Type','application/javascript');return res.end(fs.readFileSync(out+'/app.js'));}res.setHeader('Content-Type','text/html');res.end('<div id="root"></div><script src="/app.js"></script>');});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+try {
+  let attempts=0;
+  await page.route('**/api/creator-bank-accounts?*',async route=>{attempts++;await new Promise(r=>setTimeout(r,350));if(attempts===1)return route.fulfill({status:503,body:'{}'});const bank=await page.evaluate(()=>({...window.emptyBank,beneficiary_name:'Saved beneficiary',bank_name:'Saved bank'}));return route.fulfill({json:{ok:true,draftScope:'test-user',defaultBank:bank,accounts:[{id:'account-test',isDefault:true,bank}]}});});
+  const base='http://127.0.0.1:'+server.address().port;
+  await page.goto(base);await page.getByRole('status').filter({hasText:'Loading saved bank accounts'}).waitFor();
+  assert.equal(await page.getByLabel('Beneficiary name',{exact:true}).isDisabled(),true);
+  await page.getByRole('button',{name:'Retry loading bank accounts'}).click();
+  await page.waitForFunction(()=>document.querySelector('input')&&!document.querySelector('fieldset').disabled);
+  assert.equal(await page.getByLabel('Beneficiary name',{exact:true}).inputValue(),'Saved beneficiary');assert.equal(attempts,2);
+  await page.goto(base+'/email');await page.getByRole('button',{name:'Send by Email'}).click();
+  await page.getByRole('status').filter({hasText:'Processing delivery'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Sending…',exact:true}).isDisabled(),true);
+  await page.getByRole('alert').filter({hasText:'Nothing was sent'}).waitFor();
+  await page.evaluate(()=>window.mode='throw');await page.getByRole('button',{name:'Send by Email'}).click();await page.getByRole('alert').filter({hasText:'could not be confirmed'}).waitFor();
+  await page.evaluate(()=>window.mode='success');await page.getByRole('button',{name:'Send by Email'}).click();await page.getByRole('status').filter({hasText:'Email Sent'}).waitFor();
+  assert.equal(await page.evaluate(()=>window.calls),3);assert.equal(await page.evaluate(()=>window.refreshes),1);
+  await page.getByRole('button',{name:'Mark delivered manually'}).click();
+  await page.waitForFunction(()=>window.calls===4&&window.refreshes===2);
+  assert.equal(await page.evaluate(()=>window.method),'manual');
+  assert.deepEqual(errors,[]);console.log('PASS: independent bank lookup, disabled loading, error retry, restored saved bank, email pending/error/unknown/success feedback and register refresh. No real emails or bank writes.');
+} finally {await browser.close();await new Promise(r=>server.close(r));}

@@ -51,6 +51,7 @@ export const PAGE_PREFIX_CLASSIFICATIONS: Array<{
 
 /** Exact API path templates (Next dynamic segments kept as [id] style). */
 export const API_ROUTE_CLASSIFICATIONS: Record<string, WorkspaceClass> = {
+  "/api/creator-bank-accounts": "internal_workspace",
   "/api/accounting/assistant": "internal_workspace",
   "/api/accounting/assistant/mail": "internal_workspace",
   "/api/accounting/assistant/report": "internal_workspace",
