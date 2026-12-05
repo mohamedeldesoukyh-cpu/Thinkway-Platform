@@ -11,9 +11,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
  AND auth.uid() IS NOT NULL AND has_permission('vendor_ios.write')
  AND can_access_campaign_header((b->>'campaign_header_id')::uuid)
  AND NOT EXISTS(SELECT 1 FROM vendor_io_signatures WHERE vendor_io_id=(b->>'id')::uuid)
- AND (b-ARRAY['usage_rights','boosting_terms','exclusivity','special_payment_terms','compliance_country_code','terms_text','terms_html','generated_html_url','generated_pdf_url','updated_by','updated_at'])=
-     (a-ARRAY['usage_rights','boosting_terms','exclusivity','special_payment_terms','compliance_country_code','terms_text','terms_html','generated_html_url','generated_pdf_url','updated_by','updated_at'])
- AND NOT EXISTS(SELECT 1 FROM unnest(ARRAY['terms_html','generated_html_url','generated_pdf_url']) k
+ AND (b-ARRAY['usage_rights','boosting_terms','exclusivity','special_payment_terms','compliance_country_code','terms_text','terms_html','signing_document_html','generated_html_url','generated_pdf_url','updated_by','updated_at'])=
+     (a-ARRAY['usage_rights','boosting_terms','exclusivity','special_payment_terms','compliance_country_code','terms_text','terms_html','signing_document_html','generated_html_url','generated_pdf_url','updated_by','updated_at'])
+ AND NOT EXISTS(SELECT 1 FROM unnest(ARRAY['terms_html','signing_document_html','generated_html_url','generated_pdf_url']) k
    WHERE a->>k IS NOT NULL AND a->>k IS DISTINCT FROM b->>k),false);
 $$;
 REVOKE ALL ON FUNCTION public.vendor_io_unissued_terms_only(jsonb,jsonb) FROM PUBLIC,anon,authenticated,service_role;
@@ -53,6 +53,11 @@ BEGIN
   d:=replace(d,needle,needle||E'\n IF TG_OP=''UPDATE'' AND TG_TABLE_NAME=''vendor_ios'' AND public.vendor_io_unissued_terms_only(before_row,after_row) THEN RETURN NEW; END IF;');
  END IF;
  EXECUTE d;
+ SELECT pg_get_functiondef('public.guard_vendor_io_paid_commercials()'::regprocedure) INTO d;
+ IF position('public.vendor_io_unissued_terms_only' IN d)=0 THEN
+   IF position(E'BEGIN\n' IN d)=0 THEN RAISE EXCEPTION 'Unexpected paid IO guard'; END IF;
+   EXECUTE replace(d,E'BEGIN\n',E'BEGIN\n IF TG_OP=''UPDATE'' AND public.vendor_io_unissued_terms_only(to_jsonb(OLD),to_jsonb(NEW)) THEN RETURN NEW; END IF;\n');
+ END IF;
  SELECT pg_get_functiondef('public.vendor_io_replacement_identity_only(jsonb,jsonb)'::regprocedure) INTO d;
  IF position('boosting_terms' IN d)=0 THEN
    IF position('''usage_rights''' IN d)=0 THEN RAISE EXCEPTION 'Unexpected identity guard'; END IF;
