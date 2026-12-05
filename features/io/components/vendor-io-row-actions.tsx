@@ -6,7 +6,7 @@ import { MoreHorizontalIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { VendorIoUngenerateTrigger } from "./vendor-io-ungenerate-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,34 +33,19 @@ type Props = {
 };
 
 /** Primary delivery action and the existing overflow options. */
-export function VendorIoRowActions({ row, onViewDetail, compact = false }: Props) {
+export function VendorIoRowActions({ row, onViewDetail }: Props) {
   const openingDetails = useRef(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const signedUrl = row.attachment_url?.trim() || "";
   const canApprove = canRecordVendorIoManualApproval(row);
 
-  if (compact) {
-    return (
-      <div className="wr-vio-reference-actions">
-        <Button size="sm" variant="outline" onClick={() => onViewDetail(row.id)}>Open</Button>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button size="icon" variant="ghost" aria-label="Vendor IO delivery and more actions"><MoreHorizontalIcon className="size-3.5" /></Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-72 p-3" align="end">
-            <p className="mb-2 text-xs font-semibold">Delivery and document actions</p>
-            <VendorIoRowActions row={row} onViewDetail={onViewDetail} />
-          </PopoverContent>
-        </Popover>
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+      <Button type="button" size="sm" variant="outline" className="h-8 whitespace-nowrap text-xs" onClick={() => onViewDetail(row.id)}>Review &amp; complete IO</Button>
       {row.status === "sent" && <VendorIoShareLink id={row.id} />}
-      <VendorIoSendButton row={row} variant="default" size="sm" compact className="h-7 shrink-0 whitespace-nowrap px-2.5 text-[11px] font-semibold" />
-      <VendorIoUndoManualAcceptance row={row} />
+      <VendorIoSendButton row={row} variant="default" size="sm" mode="email" compact className="h-8 shrink-0 whitespace-nowrap px-3 text-xs font-semibold" />
+
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -75,7 +60,7 @@ export function VendorIoRowActions({ row, onViewDetail, compact = false }: Props
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="w-48"
+          className="w-72"
           onCloseAutoFocus={(event) => {
             // Keep focus in the newly opened drawer instead of dismissing it
             // by returning focus to the menu trigger outside the drawer.
@@ -89,7 +74,7 @@ export function VendorIoRowActions({ row, onViewDetail, compact = false }: Props
             openingDetails.current = true;
             onViewDetail(row.id);
           }}>
-            Details
+            Review &amp; complete IO
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <DocumentWindowLink
@@ -115,6 +100,10 @@ export function VendorIoRowActions({ row, onViewDetail, compact = false }: Props
               </a>
             </DropdownMenuItem>
           ) : null}
+          <div className="px-2 py-1.5"><VendorIoSendButton row={row} mode="manual" compact /></div>
+          <div className="px-2 py-1.5"><VendorIoUndoManualAcceptance row={row} /></div>
+          <VendorIoUngenerateTrigger row={row} variant="menu" disabled={!row.ungenerate_eligible} title={row.ungenerate_ineligible_reason ?? undefined} onBeforeOpen={() => { openingDetails.current = true; }} />
+          {!row.ungenerate_eligible && <p className="px-2 pb-2 text-xs text-muted-foreground">{row.ungenerate_ineligible_reason || "This IO cannot be withdrawn in its current state."}</p>}
           {canApprove ? (
             <>
               <DropdownMenuSeparator />
