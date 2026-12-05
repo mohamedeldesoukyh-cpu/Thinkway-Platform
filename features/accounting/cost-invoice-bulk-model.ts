@@ -1,3 +1,4 @@
+import {costDisplayStatus} from './cost-invoice-documentation';
 import {formatDocumentNumberForDisplay} from '@/lib/documents/format-document-number';
 import {partyCode} from './party-code';
 import {csvEscapeRow} from '@/lib/security/csv-formula';
@@ -9,7 +10,7 @@ export type ReviewedCost={row:BulkCost;fx:CostFx};
 export function costInvoiceCsv(rows:GroupedCost[]){
  return '\uFEFF'+[
   csvEscapeRow(['Client','Client code','Campaign number','Campaign','Cost document','Supplier invoice','Vendor','Date','Currency','Net','VAT','Total cost','Status']),
-  ...rows.map(r=>csvEscapeRow([normalizeCostName(r.client_name??''),r.client_code?partyCode(r.client_code):'',formatDocumentNumberForDisplay(r.campaign_number??''),r.campaign_name,formatDocumentNumberForDisplay(r.number??'Draft'),r.supplier_number,normalizeCostName(r.vendor_name),r.document_date,r.currency,Number(r.net),Number(r.tax),Math.round((Number(r.net)+Number(r.tax))*100)/100,costStatusLabel(r.status)]))
+  ...rows.map(r=>csvEscapeRow([normalizeCostName(r.client_name??''),r.client_code?partyCode(r.client_code):'',formatDocumentNumberForDisplay(r.campaign_number??''),r.campaign_name,formatDocumentNumberForDisplay(r.number??'Draft'),r.supplier_number,normalizeCostName(r.vendor_name),r.document_date,r.currency,Number(r.net),Number(r.tax),Math.round((Number(r.net)+Number(r.tax))*100)/100,costStatusLabel(costDisplayStatus(r))]))
  ].join('\r\n');
 }
 export async function postReviewedCosts(company:string,items:ReviewedCost[],write:(operation:string,value:unknown)=>Promise<unknown>){
