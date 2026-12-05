@@ -121,7 +121,7 @@ export async function loadVendorIoDocumentData(
     ? await supabase
         .from("assignment_deliverables")
         .select(
-          "platform, deliverable_type, quantity, unit_cost, total_cost, cost_before_vat, cost_vat_amount, cost_vat_percent, metadata, campaign_line_id"
+          "platform, deliverable_type, quantity, unit_cost, total_cost, cost_before_vat, cost_vat_amount, cost_vat_percent, metadata, campaign_line_id, live_date"
         )
         .in("campaign_line_id", lineIds)
         .order("sort_order", { ascending: true })
@@ -158,6 +158,7 @@ export async function loadVendorIoDocumentData(
       unit_cost: number;
       total_cost: number;
       metadata: Record<string, unknown> | null;
+      live_date?: string | null;
     };
     return {
       platform: typed.platform,
@@ -166,7 +167,7 @@ export async function loadVendorIoDocumentData(
       unitCost: Number(typed.unit_cost ?? 0),
       totalCost: Number(typed.total_cost ?? 0),
       handle: handleByPlatform.get(typed.platform.toLowerCase()) ?? primaryAccount?.handle ?? "—",
-      scheduledDates: formatPlannedPostingDates([plannedPostingDate(typed.metadata)]),
+      scheduledDates: formatPlannedPostingDates([plannedPostingDate(typed.metadata) ?? typed.live_date]),
     };
   });
 
