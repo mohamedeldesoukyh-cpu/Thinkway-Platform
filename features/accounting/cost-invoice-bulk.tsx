@@ -1,3 +1,5 @@
+'use client';
+
 import {useRef,useState} from 'react';
 import {formatDocumentNumberForDisplay} from '@/lib/documents/format-document-number';
 import {accountingRead,accountingWrite} from './allocation-controls';
