@@ -1,11 +1,13 @@
 \set ON_ERROR_STOP on
 BEGIN;
 DO $$
-DECLARE io uuid; assignment uuid; line uuid; legacy text; token text:='signature-regression-token-not-for-delivery'; h text; result jsonb; snapshot text:='<html><body>Test IO 3 UGC</body></html>';
+DECLARE actor uuid; io uuid; assignment uuid; line uuid; legacy text; token text:='signature-regression-token-not-for-delivery'; h text; result jsonb; snapshot text:='<html><body>Test IO 3 UGC</body></html>';
 BEGIN
+ SELECT p.id INTO STRICT actor FROM profiles p JOIN roles r ON r.id=p.role_id WHERE r.slug='super_admin' AND p.is_active LIMIT 1;
+ PERFORM set_config('request.jwt.claim.sub',actor::text,true);
  SELECT v.id,a.id,a.campaign_line_id,v.terms_html INTO io,assignment,line,legacy
  FROM public.vendor_ios v JOIN public.campaign_influencers a ON a.id=v.assignment_id
- WHERE NOT v.is_superseded AND a.campaign_line_id IS NOT NULL
+ WHERE NOT v.is_superseded AND v.status='generated' AND v.sent_at IS NULL AND v.delivered_at IS NULL AND v.approved_at IS NULL AND NOT campaign_accounting_is_posted(v.campaign_header_id) AND a.campaign_line_id IS NOT NULL
  AND NOT EXISTS(SELECT FROM public.vendor_io_signatures s WHERE s.vendor_io_id=v.id)
  AND NOT EXISTS(SELECT FROM public.creator_payment_entries e WHERE e.assignment_id=a.id) LIMIT 1;
  IF io IS NULL THEN RAISE EXCEPTION 'No development IO fixture'; END IF;
@@ -18,6 +20,9 @@ BEGIN
  UPDATE public.vendor_ios SET terms_html=legacy WHERE id=io;
  UPDATE public.campaign_influencers SET vendor_payment_status='paid' WHERE id=assignment;
  IF NOT public.assignment_vendor_payment_locked(line) THEN RAISE EXCEPTION 'Payment lock fixture failed'; END IF;
+ UPDATE public.vendor_ios SET usage_rights='No usage rights',boosting_terms='No boosting',special_payment_terms='Net 30' WHERE id=io;
+ IF NOT EXISTS(SELECT 1 FROM vendor_ios WHERE id=io AND usage_rights='No usage rights' AND boosting_terms='No boosting' AND terms_html IS NULL) THEN RAISE EXCEPTION 'Unissued paid IO completion blocked'; END IF;
+ legacy:=NULL;
  BEGIN UPDATE public.vendor_ios SET terms_html=snapshot WHERE id=io; RAISE EXCEPTION 'Paid terms changed';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%Vendor payment is recorded%' THEN RAISE; END IF; END;
  BEGIN UPDATE public.vendor_ios SET amount=amount+1 WHERE id=io; RAISE EXCEPTION 'Paid amount changed';
