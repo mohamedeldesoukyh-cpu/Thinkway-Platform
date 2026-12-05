@@ -66,7 +66,7 @@ export function HomeOverview(props: HomeOverviewProps) {
   ];
 
   return (
-    <div className="thinkway-home-v2">
+    <div className="thw-home">
       <HomeHeader
         currency={snapshot?.currency_code ?? '—'}
         now={now}
