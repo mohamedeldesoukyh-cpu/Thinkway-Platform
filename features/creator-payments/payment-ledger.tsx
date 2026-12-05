@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { ReceiptText } from 'lucide-react';
 import { VendorIoInfluencerCell } from '@/features/io/components/vendor-io-influencer-cell';
 import { VendorIoLink } from './vendor-io-link';
-import { PaymentRecordEditor } from './payment-record-editor';
+import { mediaSettlementUrl } from '@/features/accounting/media-handoff';
 import type { PaymentBatch, PaymentEntry, PaymentRow } from './model';
 
 const amount = (entry: PaymentEntry) => `${entry.payment_currency} ${Number(entry.payment_amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -24,7 +24,6 @@ export function PaymentLedger({ rows, batches, canWrite, onSaved, onExport }: {
     const [creator, setCreator] = useState('');
     const [search,setSearch]=useState('');
     const [detail, setDetail] = useState<{ row: PaymentRow; entry: PaymentEntry } | null>(null);
-    const [editor, setEditor] = useState<{ row: PaymentRow; payment?: PaymentEntry; clear?: boolean } | null>(null);
     const entries = new Map<string, { row: PaymentRow; entry: PaymentEntry }>();
     for (const row of rows) for (const entry of row.history ?? []) entries.set(entry.id, { row, entry });
     for (const batch of batches) for (const entry of batch.entries) {
@@ -36,7 +35,7 @@ export function PaymentLedger({ rows, batches, canWrite, onSaved, onExport }: {
         <div className="cp-panel-head"><h2>Payment records</h2><span>{entries.size} records</span>
             <div className="cp-head-actions"><input className="in" aria-label="Search payment records" placeholder="Search creator or IO…" value={search} onChange={e=>setSearch(e.target.value)}/>
                 {canWrite && <><select aria-label="Creator to record payment" value={creator} onChange={e => setCreator(e.target.value)}><option value="">Select creator…</option>{rows.filter(row => row.payable !== false).map(row => <option key={row.assignmentId} value={row.assignmentId}>{row.creator} · {row.ioNumber}</option>)}</select>
-                <button className="cp-button primary" disabled={!recordRow || recordRow.payable === false} onClick={() => { if (recordRow) setEditor({ row: recordRow }); }}>Record payment</button></>}
+                {recordRow&&<a className="cp-button primary" target="_blank" rel="noopener" href={mediaSettlementUrl({kind:'payment',assignment:recordRow.assignmentId})}>Prepare payment in Accounting ↗</a>}</>}
             </div>
         </div>
         <div className="cp-table-scroll" tabIndex={0} role="region" aria-label="Creator payment records table"><table className="cp-table cp-ledger-table">
@@ -49,9 +48,9 @@ export function PaymentLedger({ rows, batches, canWrite, onSaved, onExport }: {
                 <td data-label="Amount" className="numeric">{amount(entry)}</td>
                 <td data-label="PY Acc.">{entry.paying_account?.name??"Not recorded"}</td><td data-label="Status"><span className={`cp-pill ${!entry.cleared_at && entry.status === 'paid' ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-600'}`}>{status(entry)}</span></td>
                 <td data-label="Paid date">{paidDate(entry)}</td>
-            </tr>)}{!entries.size && <tr><td colSpan={7} className="cp-empty">No payment records yet. Use Record payment for payments already made, or Payment planning to prepare a bank export.</td></tr>}{entries.size>0&&![...entries.values()].some(({row})=>`${row.creator} ${row.username??''} ${row.ioNumber}`.toLowerCase().includes(search.toLowerCase()))&&<tr><td colSpan={7} className="cp-empty">No records match your search.</td></tr>}</tbody>
+            </tr>)}{!entries.size && <tr><td colSpan={7} className="cp-empty">No payment records yet. Choose a creator and prepare the payment in Accounting.</td></tr>}{entries.size>0&&![...entries.values()].some(({row})=>`${row.creator} ${row.username??''} ${row.ioNumber}`.toLowerCase().includes(search.toLowerCase()))&&<tr><td colSpan={7} className="cp-empty">No records match your search.</td></tr>}</tbody>
         </table></div>
-        <p className="cp-note">Recorded payments and bank export results. Pending exports remain pending until you confirm the bank result. Clearing a record does not reverse a bank transfer.</p>
+        <p className="cp-note">Media is a payment viewer. Record, allocate, refund or reverse payments in Accounting. Pending bank exports are not paid.</p>
         <Dialog open={!!detail} onOpenChange={open => { if (!open) setDetail(null); }}><DialogContent className="cp-payment-detail-drawer cp-payment-record-drawer cp-redesign-drawer left-auto right-0 top-0 translate-x-0 translate-y-0">
             <header className="cp-record-heading"><span className="cp-record-icon"><ReceiptText size={22} aria-hidden="true"/></span><div><DialogDescription>Creator payment</DialogDescription><DialogTitle>{detail ? paymentNumber(detail.entry) : 'Payment details'}</DialogTitle></div></header>
             {detail && <><div className="cp-record-amount"><span>Payment amount</span><strong>{amount(detail.entry)}</strong><span className={`cp-record-status ${!detail.entry.cleared_at && detail.entry.status === 'paid' ? 'is-paid' : ''}`}>{status(detail.entry)}</span></div>
@@ -60,10 +59,9 @@ export function PaymentLedger({ rows, batches, canWrite, onSaved, onExport }: {
                 ['PY Acc.',detail.entry.paying_account?.name || 'Not recorded'],['Paid date',paidDate(detail.entry)],['Reference',detail.entry.bank_reference || 'Not provided'],['Original amount',`${detail.entry.original_currency} ${Number(detail.entry.original_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`]
             ].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
             <div className="cp-drawer-actions"><button className="cp-button" onClick={() => setDetail(null)}>Close</button>
-                {canWrite && !detail.entry.cleared_at && detail.entry.status === 'paid' && <><button className="cp-button cp-clear-payment" onClick={() => { setEditor({ row: detail.row, payment: detail.entry, clear: true }); setDetail(null); }}>Clear payment</button><button className="cp-button primary" onClick={() => { setEditor({ row: detail.row, payment: detail.entry }); setDetail(null); }}>Edit payment</button></>}
+                <a className="cp-button" target="_blank" rel="noopener" href={'/accounting?creatorPayment='+detail.entry.id+'#payments'}>Open Accounting ↗</a>
                 {detail.entry.status === 'exported' && !detail.entry.cleared_at && <button className="cp-button" onClick={() => { setDetail(null); onExport(); }}>Open bank export results</button>}
             </div></>}
         </DialogContent></Dialog>
-        {editor && <PaymentRecordEditor {...editor} onClose={() => setEditor(null)} onSaved={onSaved}/>}
     </section>;
 }
