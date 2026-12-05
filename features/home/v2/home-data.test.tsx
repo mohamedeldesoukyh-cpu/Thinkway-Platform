@@ -99,3 +99,14 @@ test("VAT uses authoritative carry-forward per country and currency, and isolate
   assert.doesNotMatch(failure, /No confirmed VAT records/);
   assert.match(failure, /could not be loaded/i);
 });
+
+test('BIH has a dedicated card and after-RS profit does not inflate displayed creator cost',()=>{
+ const s=snapshot();
+ s.recognized_cost=600;s.revenue_share=100;s.gross_profit=300;s.margin_percent=30;
+ s.media_buckets={actual:{revenue:400,cost:200,gp:160},accrued:{revenue:600,cost:400,gp:140},bih:{revenue:1000,cost:700,gp:200}};
+ const cards=renderToStaticMarkup(<FinancialSnapshot snapshot={s} part="balances"/>);
+ assert.match(cards,/aria-labelledby="thw-bal-bih"/);assert.match(cards,/BIH · Budget in hand/);
+ assert.match(cards,/EGP 1,000\.00/);assert.match(cards,/EGP 700\.00/);assert.match(cards,/GP after RS/);assert.match(cards,/EGP 200\.00/);
+ const strip=renderToStaticMarkup(<FinancialSnapshot snapshot={s} part="strip"/>);
+ assert.equal(actualCost(s),600);assert.match(strip,/Recognized GP · after RS/);assert.match(strip,/30\.0%/);assert.doesNotMatch(strip,/before revenue share/);
+});
