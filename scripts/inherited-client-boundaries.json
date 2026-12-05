@@ -1306,7 +1306,8 @@
       "features/accounting/auxiliaries.tsx",
       "features/accounting/account-moves.tsx",
       "features/accounting/mapping-desk.tsx",
-      "features/accounting/party-accounts-desk.tsx"
+      "features/accounting/party-accounts-desk.tsx",
+      "features/accounting/cost-invoice-bulk.tsx"
     ]
   },
   {
@@ -1507,6 +1508,12 @@
     "file": "features/reports/v2/ReportsIndex.tsx",
     "parents": [
       "features/reports/components/reports-hub-view.tsx"
+    ]
+  },
+  {
+    "file": "features/accounting/cost-invoice-bulk.tsx",
+    "parents": [
+      "features/accounting/cost-invoice-desk.tsx"
     ]
   }
 ]

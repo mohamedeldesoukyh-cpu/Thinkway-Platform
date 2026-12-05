@@ -1,4 +1,4 @@
-'use client';
+// Inherits AccountingConsole's client boundary.
 
 import {useRef,useState} from 'react';
 import {formatDocumentNumberForDisplay} from '@/lib/documents/format-document-number';
