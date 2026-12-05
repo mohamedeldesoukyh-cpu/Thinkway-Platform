@@ -4,13 +4,13 @@ import { formatDocumentNumberForDisplay as documentLabel } from "@/lib/documents
 import { useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { SearchableSelect } from "@/components/forms/searchable-select";
-import { ReceivingAccountSelect } from "./receiving-account-select";
+import { mediaSettlementUrl } from "@/features/accounting/media-handoff";
 import { AdvanceReceiptForm } from "./advance-receipt-form";
 import { CollectionPaymentHistory } from "./payment-history";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { CollectionInvoiceRow } from "@/lib/collections/queries/load-collection-invoices";
-import { recordCollectionPaymentFromWorkspaceAction } from "@/features/collections/actions";
+
 import { saveCollectionFollowUp } from "@/features/collections/redesign-actions";
 import { BUCKETS, COLLECTION_TABS, bucketIndex, statementClientList, collectionTab, dateLabel, daysOverdue, groupCurrency, money, summarizeInvoices, type CollectionsPageData, type CollectionsTab } from "@/features/collections/redesign-data";
 
@@ -69,59 +69,13 @@ export function AgingTree({ invoices, clients, asOf, code }: { invoices: Collect
   </Scroll>;
 }
 
-function ReceiptForm({ invoices: allInvoices, preferred, asOf }: { invoices: CollectionInvoiceRow[]; preferred: string; asOf: string }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const saving = useRef(false);
-  const [invoiceScope, setInvoiceScope] = useState("unsettled");
-  const invoices = invoiceScope === "all" ? allInvoices : allInvoices.filter(r => r.outstanding > 0);
-  const [id, setId] = useState(preferred || (invoices.length === 1 ? invoices[0].id : ""));
-  const [amount, setAmount] = useState("");
-  const [receivingAuxiliaryId, setReceivingAuxiliaryId] = useState("");
-  const [method, setMethod] = useState("bank_transfer");
-  const [date, setDate] = useState(asOf.slice(0, 10));
-  const [reference, setReference] = useState("");
-  const [notes, setNotes] = useState("");
-  useEffect(() => { setId(current => invoices.some(r => r.id === preferred) ? preferred : invoices.some(r => r.id === current) ? current : invoices.length === 1 ? invoices[0].id : ""); }, [preferred, invoices]);
-  const row = invoices.find(r => r.id === id);
-  const value = Number(amount);
-  function restore() {
-    try {
-      const raw = sessionStorage.getItem("collections-receipt-draft");
-      if (!raw) { toast.info("No saved draft in this browser session."); return; }
-      const draft = JSON.parse(raw); setId(draft.id ?? ""); setAmount(draft.amount ?? ""); setMethod(draft.method ?? "bank_transfer"); setDate(draft.date ?? asOf.slice(0, 10)); setReference(draft.reference ?? ""); setNotes(draft.notes ?? ""); setReceivingAuxiliaryId(draft.receivingAuxiliaryId ?? "");
-    } catch { toast.error("The saved draft could not be restored."); }
-  }
-  function submit() {
-    if (saving.current || pending || !receivingAuxiliaryId || !row || !date || date > asOf.slice(0, 10) || !Number.isFinite(value) || value <= 0 || value > row.outstanding) return;
-    saving.current = true;
-    const fd = new FormData();
-    for (const [key, v] of Object.entries({ invoice_id: id, amount, receiving_auxiliary_id: receivingAuxiliaryId, payment_method: method, reference_number: reference, notes, paid_at: date })) fd.set(key, v);
-    start(async () => {
-      try {
-      const result = await recordCollectionPaymentFromWorkspaceAction(fd);
-      if (!result.ok) toast.error(result.error);
-      else { toast.success(result.message); setAmount(""); setReference(""); setNotes(""); sessionStorage.removeItem("collections-receipt-draft"); router.refresh(); }
-      } catch { toast.error("Could not save payment. Please retry."); } finally { saving.current = false; }
-    });
-  }
-  return <form data-payment-create aria-busy={pending} className="tw-c" onSubmit={e => { e.preventDefault(); submit(); }}><Head title="Record client payment" subtitle="Record money received · partial receipts update the invoice balance"><label className="tw-f" style={{margin:0}}>Invoices<select className="tw-in" aria-label="Show invoices" value={invoiceScope} onChange={e => setInvoiceScope(e.target.value)}><option value="unsettled">Unsettled</option><option value="all">Show all invoices</option></select></label></Head>
-    {!invoices.length && <div className="tw-note">No invoice matches this selection. Choose Show all invoices to include settled invoices, or change the client filter.</div>}
-    <div className="tw-form">
-      <ReceivingAccountSelect value={receivingAuxiliaryId} onChange={setReceivingAuxiliaryId} currency={row?.currency} disabled={pending} />
-      <div className="tw-f"><label className="tw-lbl" htmlFor="cr-invoice">Invoice</label><select className="tw-in" id="cr-invoice" required value={id} onChange={e => setId(e.target.value)}><option value="">Select invoice</option>{invoices.map(r => <option key={r.id} value={r.id}>{documentLabel(r.document_number)} · {r.client_name} · {r.currency} {money(r.outstanding)} {r.outstanding > 0 ? "open" : "· Settled"}</option>)}</select></div>
-      <div className="tw-f"><label className="tw-lbl" htmlFor="cr-amount">Amount received</label><input className="tw-cwin" id="cr-amount" required max={row?.outstanding} type="number" min="0.01" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" /></div>
-      <div className="tw-f"><label className="tw-lbl" htmlFor="cr-currency">Invoice currency</label><input className="tw-in" id="cr-currency" value={row?.currency ?? "Select invoice"} readOnly /></div>
-      <div className="tw-f"><label className="tw-lbl" htmlFor="cr-method">Payment method</label><select className="tw-in" id="cr-method" value={method} onChange={e => setMethod(e.target.value)}>{[["bank_transfer", "Bank transfer"], ["wire", "Wire transfer"], ["check", "Cheque"], ["credit_card", "Credit card"], ["debit_card", "Debit card"], ["paypal", "PayPal"], ["other", "Other"]].map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></div>
-      <div className="tw-f"><label className="tw-lbl" htmlFor="cr-date">Value date</label><input className="tw-in" id="cr-date" required type="date" value={date} max={asOf.slice(0, 10)} onChange={e => setDate(e.target.value)} /></div>
-      <div className="tw-f"><label className="tw-lbl" htmlFor="cr-ref">Bank reference</label><input className="tw-in" id="cr-ref" maxLength={120} value={reference} onChange={e => setReference(e.target.value)} /></div>
-      <div className="tw-f"><label className="tw-lbl" htmlFor="cr-notes">Notes or proof link</label><input className="tw-in" id="cr-notes" maxLength={500} value={notes} onChange={e => setNotes(e.target.value)} /></div>
-    </div>
-    <div className="tw-po">{[["Invoice total", row?.total], ["Already received", row?.amount_paid], ["This receipt", amount ? value : undefined], ["Remaining after", row ? row.outstanding - (Number.isFinite(value) ? value : 0) : undefined]].map(([label, v]) => <div key={String(label)}><i>{label}</i><b className={!v ? "z" : ""}>{typeof v === "number" ? money(v) : "—"}</b></div>)}</div>
-    {row && row.outstanding <= 0 && <div className="tw-note">This invoice is settled. View or correct its receipts in Payment history below; no additional payment can be saved.</div>}
-    {row && value > row.outstanding && <div className="tw-note wrn">This receipt exceeds the open balance. Adjust the amount before recording it.</div>}
-    <div className="tw-ch"><span className="tw-hint">Ctrl+S saves the payment. Save draft keeps details in this browser session; Load saved draft fills them back in without recording a payment.</span><span className="tw-sp" /><button type="button" className="tw-b" onClick={restore} title="Loads details saved in this browser session; does not restore a deleted payment.">Load saved draft</button><button type="button" className="tw-b" onClick={() => { sessionStorage.setItem("collections-receipt-draft", JSON.stringify({ id, amount, method, date, reference, notes, receivingAuxiliaryId })); toast.success("Draft saved in this browser session."); }}>Save draft</button><button className="tw-b pri" disabled={pending || !row || !date || !Number.isFinite(value) || value <= 0 || value > row.outstanding} type="submit" aria-keyshortcuts="Control+s Meta+s" title="Save payment (Ctrl+S)">{pending ? "Saving…" : "Save payment"}</button></div>
-  </form>;
+function ReceiptForm({ invoices, preferred }: { invoices: CollectionInvoiceRow[]; preferred: string; asOf: string }) {
+ const [id,setId]=useState(preferred||'');
+ const row=invoices.find(i=>i.id===id);
+ return <section className="tw-c"><Head title="Prepare receipt in Accounting" subtitle="Media shows the result after Accounting posts the receipt"/>
+ <div className="tw-form"><label className="tw-f">Client invoice<select className="tw-in" value={id} onChange={e=>setId(e.target.value)}><option value="">Select invoice…</option>{invoices.filter(i=>i.outstanding>0).map(i=><option key={i.id} value={i.id}>{documentLabel(i.document_number)} · {i.client_name} · {i.currency} {money(i.outstanding)} open</option>)}</select></label></div>
+ <div className="tw-ch">{row?<a className="tw-b pri" target="_blank" rel="noopener" href={mediaSettlementUrl({kind:'receipt',invoice:row.id})}>Prepare receipt ↗</a>:<span>Select an open invoice first.</span>}</div>
+ <p className="tw-note">1. Open Accounting. 2. Enter the amount, bank, date and reference. 3. Review allocations and Save &amp; post. The receipt and invoice balance then appear here. For several invoices, select the allocations in Accounting.</p></section>;
 }
 
 export function CollectionsRedesign({ data }: { data: CollectionsPageData }) {
@@ -208,7 +162,7 @@ export function CollectionsRedesign({ data }: { data: CollectionsPageData }) {
       const max = Math.max(1, ...weeks.map(w => w.amount));
       return <><div className="tw-fc">{weeks.map((w, i) => <div key={i} className="tw-fc__b"><s style={{ height: `${w.amount / max * 100}%` }} /><b>Wk {i + 1} · {dateLabel(w.start)}</b><em>{w.count ? money(w.amount) : "—"}</em></div>)}</div><div className="tw-note wrn">{overdue.length ? `${currency} ${money(summary.overdue)} is already past due. It is excluded from future receipt dates until a recovery date is agreed.` : "Future receipts use invoice due dates; they are not a prediction of when a client will pay."} No instalments or recovery dates are invented.</div></>;
     })()}</div></section>
-    <section data-p="record" id="panel-record" role="tabpanel" aria-labelledby="tab-record" hidden={tab !== "record"}><div className="tw-note">Select a client by name or code, then select their invoice. Save payment records the receipt; Edit and Delete below correct existing receipts.</div><div className="tw-ch"><label className="tw-f">Payment type<select className="tw-in" value={receiptType} onChange={e=>setReceiptType(e.target.value)}><option value="actual">Actual · against invoice</option><option value="advance">Advance · with or without campaign</option></select></label></div>{receiptType==="actual"?<ReceiptForm invoices={allInvoices} preferred={preferredInvoice} asOf={data.asOf} />:<AdvanceReceiptForm data={data} selectedClient={client}/>}<CollectionPaymentHistory payments={(data.paymentHistory ?? []).filter(p=>!client || p.client_id===client)} invoices={data.invoices} clients={data.clients} campaigns={data.campaigns??[]} /></section>
+    <section data-p="record" id="panel-record" role="tabpanel" aria-labelledby="tab-record" hidden={tab !== "record"}><div className="tw-note">Prepare receipts in Accounting. Media shows posted receipts and their invoice allocations. Correct or reverse a receipt from its Accounting voucher.</div><div className="tw-ch"><label className="tw-f">Payment type<select className="tw-in" value={receiptType} onChange={e=>setReceiptType(e.target.value)}><option value="actual">Actual · against invoice</option><option value="advance">Advance · with or without campaign</option></select></label></div>{receiptType==="actual"?<ReceiptForm invoices={allInvoices} preferred={preferredInvoice} asOf={data.asOf} />:<AdvanceReceiptForm data={data} selectedClient={client}/>}<CollectionPaymentHistory payments={(data.paymentHistory ?? []).filter(p=>!client || p.client_id===client)} invoices={data.invoices} clients={data.clients} campaigns={data.campaigns??[]} /></section>
     {followUp && <div ref={followPanel} tabIndex={-1} onKeyDown={e => { if (e.key === "Escape") setFollowUp(null); }} className="tw-c" role="dialog" aria-modal="false" aria-label={followUp.kind === "contact" ? "Log reminder contact" : "Schedule payable"}><Head title={followUp.kind === "contact" ? "Log a reminder already sent" : "Schedule payable due date"} subtitle={followUp.label}><button className="tw-b sm" onClick={() => setFollowUp(null)}>Cancel</button></Head><div className="tw-form"><div className="tw-f"><label className="tw-lbl" htmlFor="follow-date">{followUp.kind === "contact" ? "Contact date" : "Due date"}</label><input className="tw-in" id="follow-date" type="date" value={followDate} max={followUp.kind === "contact" ? data.asOf.slice(0, 10) : undefined} onChange={e => setFollowDate(e.target.value)} /></div><div className="tw-f"><label className="tw-lbl" htmlFor="follow-notes">Notes</label><input className="tw-in" id="follow-notes" value={followNotes} maxLength={1000} onChange={e => setFollowNotes(e.target.value)} /></div></div><div className="tw-ch">{followUp.kind === "contact" && <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I confirm this contact occurred. This action only records history.</label>}<span className="tw-sp" /><button className="tw-b pri" disabled={pending || !followDate || (followUp.kind === "contact" && !confirmed)} onClick={() => start(async () => { const result = await saveCollectionFollowUp({ kind: followUp.kind, id: followUp.id, date: followDate, notes: followNotes }); if (!result.ok) toast.error(result.error); else { toast.success("Follow-up saved."); setFollowUp(null); router.refresh(); } })}>{pending ? "Saving…" : "Save"}</button></div></div>}
   </div>;
 }

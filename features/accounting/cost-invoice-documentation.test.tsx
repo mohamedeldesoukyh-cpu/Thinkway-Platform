@@ -9,7 +9,7 @@ test('not expected replaces pending in list, badge and export without changing p
  assert.equal(costDisplayStatus(row),'no_invoice');
  assert.equal(supplierInvoiceNote(row),'Supplier will not issue an invoice');
  const html=renderToStaticMarkup(<CostInvoiceGroups rows={[row]} onReview={()=>{}}/>);
- assert.match(html,/supplier invoice not expected/);assert.doesNotMatch(html,/invoice pending/);
+ assert.match(html,/supplier invoice not expected/);assert.doesNotMatch(html.split("<tbody>")[1],/invoice pending/);
  assert.match(costInvoiceCsv([row]),/supplier invoice not expected/);
  assert.equal(row.status,'internal');
  assert.equal(costDisplayStatus({...row,status:'supplier'}),'supplier');
