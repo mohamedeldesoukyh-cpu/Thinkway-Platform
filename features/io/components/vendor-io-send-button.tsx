@@ -1,6 +1,6 @@
 "use client";
 
-import { VendorIoInfluencerCell } from "./vendor-io-influencer-cell";
+
 import { startTransition, useActionState, useEffect, useId } from "react";
 import { toast } from "sonner";
 
@@ -12,7 +12,7 @@ import {
   vendorIoRowToLifecycleSnapshot,
 } from "@/lib/document-lifecycle";
 import { vendorIoEmailReadiness } from "@/lib/io/vendor-io-email-readiness";
-import { hasValidVendorEmail } from "@/lib/io/vendor-io-delivery";
+
 import { cn } from "@/lib/utils";
 import { useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 
@@ -25,6 +25,8 @@ type VendorIoSendButtonProps = {
   className?: string;
   /** Compact table label — avoids clipping “Mark as Delivered Manually”. */
   compact?: boolean;
+  showReadiness?: boolean;
+  onFeedback?: (feedback: { pending: boolean; ok: boolean; message: string | undefined }) => void;
   mode?: "email" | "manual" | "both";
 };
 
@@ -35,6 +37,8 @@ export function VendorIoSendButton({
   className,
   compact = false,
   mode = "both",
+  showReadiness = true,
+  onFeedback,
 }: VendorIoSendButtonProps) {
   const [state, action, pending] = useActionState(async (previous: { ok: boolean; message?: string }, form: FormData) => {
     try { return await sendVendorIoAction(previous, form); }
@@ -43,7 +47,7 @@ export function VendorIoSendButton({
   const refreshCampaign = useRefreshCampaignAfterOperationalMutation();
   const readinessId = useId();
   const readiness = vendorIoEmailReadiness(row);
-  const canEmail = hasValidVendorEmail(row.influencer_email);
+
   const snapshot = vendorIoRowToLifecycleSnapshot(row);
   const canSend = vendorIoAllowsAction(snapshot, "send");
   const canManual = vendorIoAllowsAction(snapshot, "mark_delivered_manually");
@@ -54,6 +58,8 @@ export function VendorIoSendButton({
     if (state.ok) { toast.success(state.message); refreshCampaign(); }
     else toast.error(state.message);
   }, [state, refreshCampaign]);
+
+  useEffect(() => { onFeedback?.({ pending, ok: state.ok, message: pending ? "Preparing the document and sending…" : state.message }); }, [pending, state, onFeedback]);
 
   // Document Lifecycle Engine owns visibility — completed actions disappear.
   if (mode === "manual" && !canManual) {
@@ -74,16 +80,15 @@ export function VendorIoSendButton({
       form.set('delivery_method', submitter instanceof HTMLButtonElement && submitter.value === 'manual' ? 'manual' : 'email');
       if (form.get('delivery_method') === 'email' && !readiness.ready) return;
       startTransition(() => action(form));
-    }} className="inline-flex flex-wrap items-center gap-2">
+    }} className="vio-send-form" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: 0 }}>
       <input type="hidden" name="id" value={row.id} />
       <input type="hidden" name="campaign_header_id" value={row.campaign_header_id} />
-      {mode !== "manual" && !canEmail && <VendorIoInfluencerCell creatorId={row.influencer_id} name={row.influencer_name} triggerLabel="Email missing — add email" />}
       {mode !== "manual" && <Button
         type="submit"
         size={size}
         variant={variant}
         disabled={pending || !readiness.ready}
-        aria-describedby={!readiness.ready ? readinessId : undefined}
+        aria-describedby={showReadiness && !readiness.ready ? readinessId : undefined}
         className={cn(variant === "link" && "thinkway-campaign-link-btn", className)}
       >
         {pending ? pendingLabel : idleLabel}
@@ -91,9 +96,9 @@ export function VendorIoSendButton({
       {mode !== "email" && canManual && <Button type="submit" name="delivery_method" value="manual" variant="outline" size={size} disabled={pending}>
         {pending ? "Saving…" : compact ? "Mark Delivered" : "Mark delivered manually"}
       </Button>}
-      {mode !== "manual" && !readiness.ready && <p id={readinessId} className="basis-full max-w-sm text-left text-xs text-muted-foreground">{readiness.reason}</p>}
-      {pending && <p role="status" className="basis-full text-xs text-muted-foreground">Processing delivery. Preparing the PDF and sending can take a moment. Please wait before trying again.</p>}
-      {!pending && state.message && <p role={state.ok ? 'status' : 'alert'} className={cn('basis-full text-xs', state.ok ? 'text-emerald-700' : 'text-destructive')}>{state.message}</p>}
+      {showReadiness && mode !== "manual" && !readiness.ready && <p id={readinessId} className="basis-full max-w-sm text-left text-xs text-muted-foreground">{readiness.reason}</p>}
+      {!onFeedback && pending && <p role="status" className="basis-full text-xs text-muted-foreground">Processing delivery. Preparing the PDF and sending can take a moment. Please wait before trying again.</p>}
+      {!onFeedback && !pending && state.message && <p role={state.ok ? 'status' : 'alert'} className={cn('basis-full text-xs', state.ok ? 'text-emerald-700' : 'text-destructive')}>{state.message}</p>}
     </form>
   );
 }

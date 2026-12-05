@@ -35,6 +35,7 @@ function fixtureData(terms: ClientIoTerm[]): VendorIoDocumentData {
     status: "draft",
     amount: 1000,
     usageRights: "30 days from first publication",
+    boostingTerms: "1 × Boosting · TikTok",
     terms,
     influencer: {
       id: "00000000-0000-4000-8000-000000000002",
@@ -164,6 +165,7 @@ async function assertHtmlPdfParity(name: string, terms: ClientIoTerm[]) {
   }
   const normalizedPdfText = pdfText.replace(/\s+/g, " ");
   assert.ok(normalizedPdfText.includes("30 days from first publication"), "Usage period missing from PDF");
+  assert.ok(normalizedPdfText.includes("Boosting") && normalizedPdfText.includes("TikTok"), "Boosting missing from PDF");
   assert.ok(normalizedPdfText.includes("50% advance, 50% on completion"), "Payment schedule missing from PDF");
   assert.ok(
     pdfContainsTermsInOrder(pdfText, terms),

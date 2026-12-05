@@ -1,4 +1,5 @@
 "use client";
+import { VendorIoReadinessChecklist } from "./vendor-io-readiness-checklist";
 
 import Link from "next/link";
 import { BriefcaseIcon, MoreHorizontalIcon } from "lucide-react";
@@ -159,6 +160,9 @@ function VendorIoTermsTab({ row }: { row: VendorIoRow }) {
         <DetailField label="Usage rights" valueClassName="max-w-[70%]">
           <VendorIoCampaignTermsEditor row={row} field="usage" />
         </DetailField>
+        <DetailField label="Boosting" valueClassName="max-w-[70%]">
+          <VendorIoCampaignTermsEditor row={row} field="boosting" />
+        </DetailField>
         <DetailField label="Exclusivity" valueClassName="max-w-[70%]">
           <VendorIoCampaignTermsEditor row={row} field="exclusivity" />
         </DetailField>
@@ -308,6 +312,7 @@ export function VendorIoDetailSheet({
 
             <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 px-4 py-3">
               <TabsContent value="general" className="mt-0 outline-none">
+                <VendorIoReadinessChecklist row={row} />
                 <VendorIoGeneralTab row={row} />
               </TabsContent>
               <TabsContent value="terms" className="mt-0 outline-none">

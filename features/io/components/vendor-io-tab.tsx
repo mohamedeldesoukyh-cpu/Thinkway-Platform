@@ -188,6 +188,13 @@ function buildCampaignVendorIoColumns(
       renderCell: (row) => <VendorIoCampaignTermsEditor row={row} field="usage" />,
     },
     {
+      id: "boosting",
+      label: "Boosting",
+      colWidth: "12%",
+      cellClassName: "whitespace-normal break-words align-top",
+      renderCell: (row) => <VendorIoCampaignTermsEditor row={row} field="boosting" />,
+    },
+    {
       id: "compliance_country",
       label: "Compliance country",
       colWidth: "10%",
@@ -237,10 +244,13 @@ function buildCampaignVendorIoColumns(
       ),
     },
   ];
-  if (!referenceView) return columns;
+  if (!referenceView) {
+    const fullWidths: Record<string, string> = { io_number: "140px", influencer: "260px", actions: "390px", current_payment_terms: "220px", usage_rights: "220px", boosting: "220px", special_payment_terms: "220px" };
+    return columns.map(column => ({ ...column, colWidth: fullWidths[column.id] ?? "180px" }));
+  }
   const widths: Record<string, string> = {
     io_number: "134px", influencer: "220px", amount: "128px", status: "112px",
-    sent: "112px", actions: "360px",
+    sent: "112px", actions: "390px",
   };
   const primaryIds = Object.keys(widths);
   return [
