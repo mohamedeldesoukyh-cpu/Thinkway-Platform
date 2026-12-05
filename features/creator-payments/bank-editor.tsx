@@ -14,6 +14,7 @@ import { downloadFile } from './download-file';
 import { bankDetails, ioBadge, money, paymentStatus, type PaymentRow, type BankDetails } from './model';
 import { isEmptyBank, duplicateFieldLabels, draftKey, readBankDrafts, type BankDuplicate } from './bank-form-state';
 import { notifyCreatorBankSaved } from './bank-sync';
+import { fetchCreatorBankAccounts } from './bank-account-fetch';
 import { changeIban, fillFromIban, inspectIban } from './iban';
 export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }: {
     creatorId: string; initial: BankDetails; onSaved?: () => void; row?: PaymentRow; creatorName?: string;
@@ -28,6 +29,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     const [accountId, setAccountId] = useState<string | null>(null);
     const [accountsLoading, setAccountsLoading] = useState(true);
     const [accountsError, setAccountsError] = useState('');
+    const [accountsAttempt, setAccountsAttempt] = useState(0);
     const [duplicate, setDuplicate] = useState<{ id: string; name: string } | null>(null);
     const [makeDefault, setMakeDefault] = useState(false);
     const [bank, setBank] = useVendorUndoState(initial);
@@ -94,7 +96,12 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     }
     useEffect(() => {
         let cancelled = false;
-        void loadCreatorBankAccounts(creatorId).then(result => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
+        // Reset loading when retrying or switching creators.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setAccountsLoading(true); setAccountsError('');
+        void fetchCreatorBankAccounts(creatorId, controller.signal).then(result => {
             if (cancelled) return;
             if (!result.ok) { setAccountsError(result.message); return; }
             setAccounts(result.accounts);
@@ -112,10 +119,10 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
             setRouteMode(restored?.routeMode ?? (!next.swift && next.identifier ? 'clearing' : 'swift'));
             setMakeDefault(restored?.makeDefault ?? false);
             if (restored) setDraftNotice('Restored your unsaved draft. Review it before saving.');
-        }).catch(() => { if (!cancelled) setAccountsError('Could not load saved bank accounts. Close and reopen this form to retry.'); })
-          .finally(() => { if (!cancelled) setAccountsLoading(false); });
-        return () => { cancelled = true; };
-    }, [creatorId]);
+        }).catch(() => { if (!cancelled) setAccountsError(controller.signal.aborted ? 'Loading took too long. Retry to load your saved bank accounts.' : 'Could not load saved bank accounts. Please retry.'); })
+          .finally(() => { clearTimeout(timeout); if (!cancelled) setAccountsLoading(false); });
+        return () => { cancelled = true; clearTimeout(timeout); controller.abort(); };
+    }, [creatorId, accountsAttempt]);
     const duplicateInput = JSON.stringify({ nickname: bank.nickname, iban: accountMode === 'iban' ? bank.iban : '', account_number: accountMode === 'account' ? bank.account_number : '', beneficiary_name: bank.beneficiary_name, email: bank.email, mobile: bank.mobile, country: bank.country, swift: bank.swift, bank_name: bank.bank_name });
     useEffect(() => {
         if (accountsLoading || accountsError) return;
@@ -228,10 +235,11 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
       </aside>
       <div className="cbd-main">
         <header className="cbd-header"><h3>Creator bank details</h3><span className="cbd-bank-tag">AAIB</span><p>Shared with CRM and campaign payments</p>{row && <p className="cbd-mobile-identity">{row.creator}{row.username ? ` · @${row.username.replace(/^@/, "")}` : ""}</p>}</header>
+        {accountsError && <div className="cbd-note"><Button type="button" className="cbd-button" variant="outline" onClick={() => { setAccountsLoading(true); setAccountsError(''); setAccountsAttempt(value => value + 1); }}>Retry loading bank accounts</Button></div>}
         <fieldset className="cbd-body" disabled={pending || accountsLoading || !!accountsError}>
           <section className="cbd-section">
-            <div className="cbd-section-title">Saved bank accounts <span>{accounts.length} saved</span></div>
-            {accountsLoading ? <p role="status">Loading saved accounts…</p> : accountsError ? <p role="alert" className="cbd-error">{accountsError}</p> : <>
+            <div className="cbd-section-title">Saved bank accounts <span>{accountsLoading ? 'Loading…' : accountsError ? 'Unavailable' : `${accounts.length} saved`}</span></div>
+            {accountsLoading ? <p role="status">Loading saved bank accounts. You can edit as soon as they are ready.</p> : accountsError ? <p role="alert" className="cbd-error">{accountsError}</p> : <>
               <div className="cbd-account-actions"><label className="cbd-field">Bank account<select className="cbd-input" value={accountId ?? ''} onChange={e => chooseAccount(e.target.value)}><option value="">New bank account</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.bank.bank_name || a.bank.nickname || (isEmptyBank(a.bank) ? 'Empty account' : 'Bank account')} · {a.bank.currency || 'Currency not set'} · …{(a.bank.iban || a.bank.account_number).slice(-4)}{a.isDefault ? ' · Default' : ''}</option>)}</select></label><Button className="cbd-button" variant="outline" disabled={!accountId} onClick={() => chooseAccount('')}>+ Add account</Button><Button className="cbd-button" variant="outline" onClick={clearDetails}>Clear details</Button>{accountId && !accounts.find(a => a.id === accountId)?.isDefault && <Button className="cbd-button" variant="outline" disabled={dirty} onClick={() => void changeDefault()}>Make default</Button>}</div>
               {accountId && (confirmDelete ? <div className="cbd-note" role="alert">Delete this account and its unsaved draft? Payment history stays unchanged. If this is the default account, another saved account becomes the default when available.<div className="cbd-account-actions"><Button type="button" className="cbd-button" variant="destructive" onClick={() => void removeAccount()}>Confirm delete</Button><Button type="button" className="cbd-button" variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button></div></div> : <Button type="button" className="cbd-button" variant="outline" onClick={() => setConfirmDelete(true)}>Delete account</Button>)}
               {!accountId && accounts.length > 0 && <label className="cbd-confirm"><input type="checkbox" checked={makeDefault} onChange={e => setMakeDefault(e.target.checked)}/>Use as default after saving</label>}
