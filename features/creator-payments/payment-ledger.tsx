@@ -1,4 +1,4 @@
-"use client";
+// Inherits its client boundary from the enclosing Media workspace.
 
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';

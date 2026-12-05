@@ -1,4 +1,4 @@
-"use client";
+// Inherits its client boundary from the enclosing Media workspace.
 import {useState} from 'react';
 import {formatDocumentNumberForDisplay as documentLabel} from '@/lib/documents/format-document-number';
 import {dateLabel,money,type CollectionPayment,type CollectionsPageData} from '../redesign-data';

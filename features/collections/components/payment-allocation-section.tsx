@@ -1,4 +1,4 @@
-"use client";
+// Inherits its client boundary from the enclosing Media workspace.
 import {useState} from 'react';
 import {mediaSettlementUrl} from '@/features/accounting/media-handoff';
 import {formatDocumentNumberForDisplay} from '@/lib/documents/format-document-number';
