@@ -76,7 +76,7 @@ export function VendorIoInfluencerCell({
       <CreatorNameStack
         name={identity.name}
         handle={identity.handle}
-        nameClassName="thinkway-campaign-cr-name text-[11px] font-medium"
+        nameClassName={cn("thinkway-campaign-cr-name text-[11px] font-medium", creatorId && "underline underline-offset-2 decoration-blue-400 text-blue-700")}
         handleClassName="text-[10px] text-muted-foreground"
       />
     </div>
