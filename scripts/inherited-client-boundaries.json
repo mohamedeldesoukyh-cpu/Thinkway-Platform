@@ -1515,5 +1515,23 @@
     "parents": [
       "features/accounting/cost-invoice-desk.tsx"
     ]
+  },
+  {
+    "file": "features/collections/components/advance-receipt-form.tsx"
+  },
+  {
+    "file": "features/collections/components/payment-history.tsx"
+  },
+  {
+    "file": "features/collections/components/payment-allocation-section.tsx"
+  },
+  {
+    "file": "features/creator-payments/planning-row.tsx"
+  },
+  {
+    "file": "features/creator-payments/payment-ledger.tsx"
+  },
+  {
+    "file": "features/creator-payments/export-selection.tsx"
   }
 ]
