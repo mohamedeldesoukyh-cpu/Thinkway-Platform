@@ -26,3 +26,15 @@ test('group selection renders row and campaign controls with clear posted status
  assert.match(html,/Posted - supplier invoice pending/);
  assert.equal(costStatusLabel('draft'),'Draft - not posted');
 });
+import {expectationTargets,updateCostExpectations} from './cost-invoice-bulk-model';
+test('bulk invoice follow-up updates only eligible internal costs, preserving versions and isolating failures',async()=>{
+ const pending={...row,status:'internal'};
+ const rows=[pending,{...pending,id:'failed'},{...pending,id:'done',supplier_invoice_not_expected:true},{...row,id:'draft'},{...pending,id:'supplier',supplier_number:'123'},{...pending,id:'reversed',status:'reversed'}];
+ const calls:unknown[]=[];
+ const result=await updateCostExpectations('company',rows,true,'  Supplier confirmed  ',async(operation,value)=>{calls.push({operation,value});if((value as {id:string}).id==='failed')throw new Error('Reload changed cost');});
+ assert.deepEqual(result,{updated:['draft1'],failures:[{id:'failed',message:'Reload changed cost'}],skipped:4});
+ assert.deepEqual(calls[0],{operation:'cost-invoice-expectation',value:{company:'company',id:'draft1',version:7,notExpected:true,reason:'Supplier confirmed'}});
+ assert.deepEqual(expectationTargets(rows,false).map(r=>r.id),['done']);
+ const undo=await updateCostExpectations('company',rows,false,'Invoice now expected',async()=>{});assert.deepEqual(undo.updated,['done']);
+ await assert.rejects(updateCostExpectations('company',rows,true,' ',async()=>assert.fail('must not write')),/reason/);
+});

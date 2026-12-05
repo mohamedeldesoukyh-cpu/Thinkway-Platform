@@ -7,6 +7,18 @@ import {normalizeCostName,costStatusLabel,type GroupedCost} from './cost-invoice
 export type BulkCost=GroupedCost & {version:number;description:string;supporting_reference:string};
 export type CostFx={rate:string;base:string;net:string;tax:string;total:string};
 export type ReviewedCost={row:BulkCost;fx:CostFx};
+export function expectationTargets(rows:BulkCost[],notExpected:boolean){
+ return rows.filter(row=>row.status==='internal'&&!row.supplier_number&&!!row.supplier_invoice_not_expected!==notExpected);
+}
+export async function updateCostExpectations(company:string,rows:BulkCost[],notExpected:boolean,reason:string,write:(operation:string,value:unknown)=>Promise<unknown>){
+ if(reason.trim().length<3||reason.trim().length>500)throw new Error('Enter a reason between 3 and 500 characters');
+ const targets=expectationTargets(rows,notExpected),updated:string[]=[],failures:{id:string;message:string}[]=[];
+ for(const row of targets){
+  try{await write('cost-invoice-expectation',{company,id:row.id,version:row.version,notExpected,reason:reason.trim()});updated.push(row.id);}
+  catch(e){failures.push({id:row.id,message:e instanceof Error?e.message:'Could not update invoice follow-up'});}
+ }
+ return {updated,failures,skipped:rows.length-targets.length};
+}
 export function costInvoiceCsv(rows:GroupedCost[]){
  return '\uFEFF'+[
   csvEscapeRow(['Client','Client code','Campaign number','Campaign','Cost document','Supplier invoice','Vendor','Date','Currency','Net','VAT','Total cost','Status']),
