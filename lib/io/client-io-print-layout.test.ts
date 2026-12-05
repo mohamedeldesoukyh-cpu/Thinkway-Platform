@@ -8,7 +8,8 @@ const saved = '<html><head><title>Client Insertion Order</title><style>@page{siz
 test("classic snapshot print correction is idempotent and preserves saved body", () => {
   const fixed = applyClientIoPrintLayout(saved);
   assert.equal(applyClientIoPrintLayout(fixed), fixed);
-  assert.equal(fixed.split("<body>")[1], saved.split("<body>")[1]);
+  assert.ok(fixed.includes('<div class="paper"><div class="doc">Saved total EGP 160,825.50</div></div>'));
+  assert.equal((fixed.match(/data-client-io-endorsement="1"/g) || []).length, 1);
   assert.match(fixed, /@page\{size:A4;margin:14mm 0\}/);
   assert.equal(applyClientIoPrintLayout('<html><head></head><body>Legacy IO</body></html>'), '<html><head></head><body>Legacy IO</body></html>');
 });
