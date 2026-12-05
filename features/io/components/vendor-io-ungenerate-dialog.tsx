@@ -63,7 +63,7 @@ export function VendorIoUngenerateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Un-generate Vendor IO</DialogTitle>
+          <DialogTitle>Withdraw generated IO</DialogTitle>
           <DialogDescription>
             Reopen {label} for {row.influencer_name} and all its linked assignments. Edit and save the amount and currency, then generate a new revision. Previous documents are preserved. Recorded payments must be edited and cleared first; issued client invoices remain protected.
           </DialogDescription>
@@ -92,7 +92,7 @@ export function VendorIoUngenerateDialog({
               variant="destructive"
               disabled={pending || reason.trim().length < 3}
             >
-              {pending ? "Un-generating…" : "Confirm un-generate"}
+              {pending ? "Withdrawing…" : "Confirm withdrawal"}
             </Button>
           </DialogFooter>
         </form>
@@ -134,7 +134,7 @@ export function VendorIoUngenerateTrigger({
           onClick={handleOpen}
         >
           <Undo2Icon className="size-3.5" />
-          Un-generate IO
+          Withdraw generated IO
         </button>
       ) : (
         <Button
@@ -147,7 +147,7 @@ export function VendorIoUngenerateTrigger({
           onClick={handleOpen}
         >
           <Undo2Icon className="size-3" />
-          Ungenerate IO
+          Withdraw generated IO
         </Button>
       )}
       <VendorIoUngenerateDialog row={row} open={open} onOpenChange={setOpen} />

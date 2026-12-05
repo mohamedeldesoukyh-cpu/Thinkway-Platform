@@ -226,13 +226,6 @@ function buildCampaignVendorIoColumns(
       ),
     },
     {
-      id: "ungeneration_eligibility",
-      label: "Ungeneration eligibility",
-      defaultVisible: false,
-      colWidth: "22%",
-      renderCell: (row) => <span className={row.ungenerate_eligible ? "wr-eligibility" : "wr-eligibility wr-eligibility--blocked"}>{row.ungenerate_eligible ? "Eligible" : row.ungenerate_ineligible_reason || "Not eligible"}</span>,
-    },
-    {
       id: "actions",
       label: "Actions",
       locked: true,
@@ -247,7 +240,7 @@ function buildCampaignVendorIoColumns(
   if (!referenceView) return columns;
   const widths: Record<string, string> = {
     io_number: "134px", influencer: "220px", amount: "128px", status: "112px",
-    sent: "112px", ungeneration_eligibility: "270px", actions: "112px",
+    sent: "112px", actions: "360px",
   };
   const primaryIds = Object.keys(widths);
   return [
@@ -531,7 +524,7 @@ export function VendorIoTab({ campaignId, rows, initialSelectedId = null }: Prop
         stats={[
           { key: "total", label: "Orders", value: String(sorted.length) },
           { key: "generated", label: "Generated", value: String(sorted.filter(row => Boolean(row.document_number)).length), tone: "blue" },
-          { key: "blocked", label: "Blocked from ungeneration", value: String(sorted.filter(row => !row.ungenerate_eligible).length), tone: "amber" },
+          { key: "blocked", label: "Withdrawal restricted", value: String(sorted.filter(row => !row.ungenerate_eligible).length), tone: "amber" },
           {
             key: "email",
             label: "Email Sent",
