@@ -25,7 +25,7 @@ describe("vendor io delivery", () => {
   it("builds enterprise subject with document number", () => {
     assert.equal(
       buildVendorIoEmailSubject({ document_number: "VIO-2026-001" }),
-      "Vendor IO VIO-2026-001 – Approval Required – Thinkway Media"
+      "Creator Insertion Order — VIO-2026-001 — Brand campaign"
     );
   });
 });
