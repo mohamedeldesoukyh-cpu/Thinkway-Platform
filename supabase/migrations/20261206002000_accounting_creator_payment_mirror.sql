@@ -43,7 +43,7 @@ BEGIN
    status=excluded.status,cleared_at=excluded.cleared_at,
    original_amount=CASE WHEN s.status='posted' THEN excluded.original_amount ELSE creator_payment_entries.original_amount END,
    payment_amount=CASE WHEN s.status='posted' AND creator_payment_entries.payment_currency=excluded.payment_currency THEN excluded.payment_amount ELSE creator_payment_entries.payment_amount END,
-   bank_reference=coalesce(creator_payment_entries.bank_reference,excluded.bank_reference),paying_auxiliary_id=excluded.paying_auxiliary_id,paying_account=excluded.paying_account;
+   bank_reference=coalesce(creator_payment_entries.bank_reference,excluded.bank_reference),paying_auxiliary_id=coalesce(excluded.paying_auxiliary_id,creator_payment_entries.paying_auxiliary_id),paying_account=coalesce(excluded.paying_account,creator_payment_entries.paying_account);
   SELECT coalesce(sum(original_amount),0) INTO paid FROM creator_payment_entries WHERE assignment_id=r.id AND status='paid' AND cleared_at IS NULL;
   UPDATE campaign_influencers SET vendor_payment_status=(CASE WHEN paid>=total AND total>0 THEN 'paid' WHEN paid>0 THEN 'pending' ELSE 'unpaid' END)::vendor_payment_status,
    vendor_paid_at=CASE WHEN paid>=total AND total>0 THEN s.date::timestamptz ELSE NULL END WHERE id=r.id;
