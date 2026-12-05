@@ -46,7 +46,7 @@ export function HomeHeader({
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = headerRef.current;
-    const root = header?.closest<HTMLElement>('.thinkway-home-v2');
+    const root = header?.closest<HTMLElement>('.thw-home');
     if (!header || !root) return;
     const update = () => root.style.setProperty('--thw-header-height', `${header.offsetHeight}px`);
     update();
