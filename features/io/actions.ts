@@ -1,4 +1,5 @@
 "use server";
+import { loadVendorIoRequiredDetails } from "@/lib/io/load-vendor-io-required-details";
 import { creatorIoContact } from "@/lib/vendors/creator-registration";
 
 import { revalidatePath } from "next/cache";
@@ -985,6 +986,12 @@ export async function sendVendorIoAction(
   const manualDelivery = formData.get("delivery_method") === "manual";
   const sendByEmail = !manualDelivery && hasValidVendorEmail(recipientEmail);
   if (!manualDelivery && !sendByEmail) return { ok: false, message: "Recipient email missing or invalid. Add the company email for a managed creator, or the creator email for a self-managed creator, before sending. IO generation is still available." };
+
+  if (!manualDelivery) {
+    const required = await loadVendorIoRequiredDetails(supabase, [id]);
+    const missing = required.get(id) ?? ["Required IO details could not be verified"];
+    if (missing.length) return { ok: false, message: `Nothing was sent. Complete: ${missing.join(", ")}.` };
+  }
 
   // Render before advancing delivery so campaign edits reach the attached IO.
   // Do not call generateVendorIoDocument here: it would reset workflow status.

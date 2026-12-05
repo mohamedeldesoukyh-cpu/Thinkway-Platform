@@ -171,7 +171,8 @@ export function renderVendorIoHtml(data: VendorIoDocumentData): string {
    ${card(
      "Engagement",
      fld("Channel", display(data.campaign.channels)) +
-       fld("Usage Period", display(data.campaign.usagePeriod)) +
+       fld("Usage rights / usage period", display(data.usageRights?.trim() || data.campaign.usagePeriod?.trim(), "No usage rights")) +
+       fld("Boosting", display(data.boostingTerms, "No boosting")) +
        fld("Exclusivity", display(data.exclusivity, "Non-exclusive")) +
        fld("Currency", escapeHtml(currency))
    )}

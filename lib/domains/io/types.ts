@@ -92,6 +92,8 @@ export type ClientIoVersionSummary = {
 };
 
 export type VendorIoRow = {
+  optional_details_missing?: string[];
+  required_details_missing?: string[];
     manual_acceptance_undo_eligible?: boolean;
   id: string;
   document_number: string | null;
@@ -125,6 +127,8 @@ export type VendorIoRow = {
   terms_html: string | null;
   terms_text: string | null;
   usage_rights: string | null;
+  boosting_terms?: string | null;
+  automatic_boosting_terms?: string;
   /** IO-only override; null inherits the CRM country. */
   compliance_country_code?: "AE" | "EG" | null;
   creator_country_code?: string | null;
