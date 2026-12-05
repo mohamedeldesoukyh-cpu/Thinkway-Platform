@@ -29,6 +29,7 @@ function database(failPayments = false) {
       { id: "replaced", campaign_header_id: "a", currency: "AED", status: "sent", regeneration_status: "regenerated", issue_date: "2026-09-02", total: 99999 },
       { id: "draft", campaign_header_id: "a", currency: "AED", status: "draft", issue_date: null, total: 99999 },
     ],
+    invoice_line_items: [{id:"ii", invoice_id:"i", campaign_line_id:"line", assignment_post_schedule_id:"p1", revenue_before_vat:500}],
     campaign_fx_po_totals: [{ campaign_header_id: "a", po_amount: 15000, po_consumed: 14000 }],
   };
   return {
@@ -55,6 +56,11 @@ test("full snapshot reconciles currency, recognized GP, active invoices, payment
   assert.equal(m.outstanding_revenue, 5180);
   assert.equal(m.vendor_payable, 3700);
   assert.equal(m.remaining_to_invoice, 7000);
+  assert.equal(m.actual_revenue, 7000);
+  assert.equal(m.accrued_revenue, 7000);
+  assert.equal(m.bih_revenue, 0);
+  assert.equal(m.actual_cost, 2500);
+  assert.equal(m.accrued_cost, 2500);
   assert.equal(m.budget_amount, 15000);
   assert.equal(m.actual_amount, 14000);
 });
@@ -65,6 +71,8 @@ test("date range uses live date for profit and issue date for invoices; current 
   assert.equal(m.cost, 2500);
   assert.equal(m.invoiced_revenue, 0);
   assert.equal(m.outstanding_revenue, 5180);
+  assert.equal(m.actual_revenue, 0);
+  assert.equal(m.accrued_revenue, 7000);
   assert.equal(snapshot.recognition_events?.length, 1);
 });
 test("brand filter scopes KPIs, invoices, charts and balances together", async () => {

@@ -52,7 +52,7 @@ export const REPORT_HUB_LINKS: readonly ReportHubLink[] = [
     id: "overview",
     href: "/reports/overview",
     title: "Overview Report",
-    description: "Campaign actuals and accruals for revenue, cost and GP, with filters, selectable columns and totals.",
+    description: "Campaign Actual, ACC and BIH for revenue, cost and GP, with filters, selectable columns and totals.",
     icon: TablePropertiesIcon,
     tint: "text-brand-blue",
   },

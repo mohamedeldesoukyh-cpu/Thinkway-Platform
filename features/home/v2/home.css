@@ -805,16 +805,18 @@
 }
 .thinkway-home-v2 .thw-vat__hist > summary::-webkit-details-marker { display: none; }
 .thinkway-home-v2 .thw-vat__hist[open] > summary svg { transform: rotate(180deg); }
-.thinkway-home-v2 .thw-vat__histb { padding: 0 var(--s4) var(--s4); }
-.thinkway-home-v2 .thw-vat__scroll { max-block-size: 260px; overflow: auto; }
-.thinkway-home-v2 .thw-vat__t { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-2); }
-.thinkway-home-v2 .thw-vat__t th, .thinkway-home-v2 .thw-vat__t td {
+.thinkway-home-v2 .thw-table-wrap { padding: 0 var(--s4) var(--s4); }
+.thinkway-home-v2 .thw-table-scroll { max-block-size: 260px; overflow: auto; }
+.thinkway-home-v2 .thw-table { inline-size: 100%; border-collapse: collapse; font-size: var(--fs-2); }
+.thinkway-home-v2 .thw-table th, .thinkway-home-v2 .thw-table td {
   padding: var(--s2);
+  background: var(--surface);
+  color: var(--text);
   border-block-end: 1px solid var(--line-soft);
   text-align: start;
   font-weight: 400;
 }
-.thinkway-home-v2 .thw-vat__t thead th {
+.thinkway-home-v2 .thw-table thead th {
   position: sticky;
   inset-block-start: 0;
   background: var(--surface);
@@ -822,7 +824,7 @@
   font-weight: 700;
   color: var(--faint);
 }
-.thinkway-home-v2 .thw-vat__t tbody th a { color: var(--brand); }
+.thinkway-home-v2 .thw-table tbody th a { color: var(--brand); }
 .thinkway-home-v2 .thw-num--b { font-weight: 650; }
 
 /* ---- quick access ---- */
@@ -1109,7 +1111,7 @@
   .thinkway-home-v2 .thw-vat > li { grid-template-columns: minmax(0, 1fr); }
   .thinkway-home-v2 .thw-vat__v { justify-self: start; }
   /* the ledger never forces the page sideways */
-  .thinkway-home-v2 .thw-vat__scroll { overflow-x: auto; }
+  .thinkway-home-v2 .thw-table-scroll { overflow-x: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1146,3 +1148,47 @@
   .thinkway-home-v2 .thw-nav { inset-block-start: 100%; }
   .thinkway-home-v2 .thw-navtoggle { min-block-size: 44px; }
 }
+
+
+.thinkway-home-v2 .thw-bih-values { display:grid; gap:8px; margin:12px 0 0; }
+.thinkway-home-v2 .thw-bih-values > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
+.thinkway-home-v2 .thw-bih-values dt { color:var(--muted); }
+.thinkway-home-v2 .thw-bih-values dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
+.thinkway-home-v2 .thw-balances { display: grid; gap: var(--s2); align-content: start; }
+.thinkway-home-v2 .thw-balances .thw-bal { position: relative; }
+.thinkway-home-v2 .thw-balances .thw-bal::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-start-start-radius: var(--r-card);
+  border-end-start-radius: var(--r-card);
+  background: var(--brand);
+}
+.thinkway-home-v2 .thw-balances .thw-bal:nth-child(1)::before { opacity: .3; }
+.thinkway-home-v2 .thw-balances .thw-bal:nth-child(2)::before { opacity: .6; }
+.thinkway-home-v2 .thw-bal__stage {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  margin: 0;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--faint);
+}
+.thinkway-home-v2 .thw-bal__stage span {
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.thinkway-home-v2 .thw-balances__f {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  font-size: var(--fs-1);
+  line-height: 1.45;
+  color: var(--faint);
+}
+
+.thinkway-home-v2 .thw-balances__f { grid-column:1 / -1; }

@@ -126,10 +126,10 @@ export function mergeFinancialMetrics(
     base.vendor_payable + (add.vendor_payable ?? 0)
   );
   const unachieved_revenue = roundMoney(
-    Math.max(0, revenue - achieved_revenue)
+    base.unachieved_revenue + (add.unachieved_revenue ?? Math.max(0, (add.revenue ?? 0) - (add.achieved_revenue ?? 0)))
   );
   const remaining_to_invoice = roundMoney(
-    Math.max(0, achieved_revenue - invoiced_revenue)
+    base.remaining_to_invoice + (add.remaining_to_invoice ?? Math.max(0, (add.achieved_revenue ?? 0) - (add.invoiced_revenue ?? 0)))
   );
   const budget_amount = roundMoney(base.budget_amount + (add.budget_amount ?? 0));
   const actual_amount = roundMoney(base.actual_amount + (add.actual_amount ?? 0));
@@ -149,6 +149,7 @@ export function mergeFinancialMetrics(
     budget_amount,
     actual_amount,
     budget_variance: roundMoney(budget_amount - actual_amount),
+    ...Object.fromEntries((["actual_revenue", "actual_cost", "actual_gp", "accrued_revenue", "accrued_cost", "accrued_gp", "bih_revenue", "bih_cost", "bih_gp"] as const).map(key => [key, roundMoney((base[key] ?? 0) + (add[key] ?? 0))])),
   };
 }
 

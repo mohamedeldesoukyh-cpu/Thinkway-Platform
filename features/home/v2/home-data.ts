@@ -15,7 +15,7 @@ import { EXPOSURE_GROUPS, GROUP_LABEL, GROUP_ORDER } from './types';
 
 /** Actual cost, exactly as the present renderer derives it. */
 export const actualCost = (s: HomeDashboardSnapshot): number =>
-  s.total_revenue - s.gross_profit;
+  s.recognized_cost ?? (s.total_revenue - s.gross_profit - (s.revenue_share ?? 0));
 
 /** Existing displayed headroom. Capped at zero on purpose — the over-limit
  *  case is carried by text, not by a negative figure. */
