@@ -2,6 +2,10 @@ import type { AnalyticsRollupLevel } from "@/lib/analytics/types/filters";
 
 /** Standard financial metrics (amounts in native currency unless noted). */
 export type FinancialMetrics = {
+  /** Service-completed recognition is Actual + ACC. BIH is not recognized, even if advance-invoiced. */
+  actual_revenue?: number; actual_cost?: number; actual_gp?: number;
+  accrued_revenue?: number; accrued_cost?: number; accrued_gp?: number;
+  bih_revenue?: number; bih_cost?: number; bih_gp?: number;
   planned_revenue?: number;
   planned_gp?: number;
   revenue: number;

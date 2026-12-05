@@ -59,6 +59,7 @@ export type StyledSheetConfig = {
   columnFormats: ColumnFormat[];
   /** Zero-based columns shaded to distinguish accrual amounts. */
   accruedColumns?: number[];
+  bihColumns?: number[];
   /** Zero-based combined-total columns, distinct from accruals. */
   totalColumns?: number[];
 };
@@ -277,6 +278,10 @@ function populateSheet(worksheet: Worksheet, sheet: StyledSheetConfig): void {
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDE68A" } };
         cell.font = { ...cell.font, color: { argb: "FF451A03" } };
       }
+      if (sheet.bihColumns?.includes(colIndex)) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEDE9FE" } };
+        cell.font = { ...cell.font, color: { argb: "FF4C1D95" } };
+      }
     }
 
     excelRow.height = sheet.reportLayout ? 26 : 22;
@@ -328,6 +333,9 @@ function populateSheet(worksheet: Worksheet, sheet: StyledSheetConfig): void {
       }
       if (sheet.accruedColumns?.includes(colIndex)) {
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFFBEB" } };
+      }
+      if (sheet.bihColumns?.includes(colIndex)) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF5F3FF" } };
       }
     }
 

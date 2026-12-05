@@ -343,7 +343,7 @@ export function OverviewAsOfControl({ value, appliedValue, today, onChange }: { 
           <div>
             <p className="text-xs font-semibold text-foreground">Went live as of</p>
             <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-              Splits current campaign values into actual (published by this date) and accrued (not yet live). It is not a historical accounting snapshot.
+              Splits current values into Actual (completed and invoiced), ACC (completed, not invoiced), and BIH (not yet completed). Recognition requires completed/went-live service. Uses invoice issue dates through the as-of date; not a historical accounting snapshot.
             </p>
           </div>
           <Input type="date" aria-label="Went live as of date" value={value} max={today} onChange={event => onChange(event.target.value)} className="h-9 text-sm" />

@@ -1,8 +1,9 @@
+import {homeProfitAfterShare} from './profit-after-share';
+import {readRevenueShare,revenueShareAmount} from '@/lib/campaigns/revenue-share';
 import { homeInvoicesDueSoon } from "./finance-summary";
 import { loadAnalyticsFacts } from "@/lib/analytics/queries/load-facts";
 import {getCampaignPoFxTotals} from '@/lib/finance/po/fx-totals';
 import {homeInvoiceBalances,homePoSummary,homeCreatorOutstanding} from './finance-summary';
-import {isActiveInvoiceForFinancialTotals} from '@/lib/finance/status/invoice-status';
 import type {FinanceAlertsPayload,FinanceAlert} from '@/lib/analytics/queries/dashboard-alerts';
 import {
   isActiveCampaignStatus,
@@ -46,6 +47,9 @@ export type HomeTopVendor = {
 };
 
 export type HomeDashboardSnapshot = {
+  media_buckets?: Record<"actual"|"accrued"|"bih", { revenue: number; cost: number; gp?: number; revenue_share?: number }>;
+  recognized_cost?: number;
+  revenue_share?: number;
   alerts: FinanceAlertsPayload;
   unbilled: number;
   overdue: {amount:number;count:number};
@@ -152,7 +156,7 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
   ] = await Promise.all([
     readAll(supabase
       .from("campaign_headers")
-      .select("id, name, status, currency_code, po_amount_campaign_currency, po_consumed_amount")
+      .select("id, name, status, metadata, currency_code, po_amount_campaign_currency, po_consumed_amount")
       .order("id")),
     readAll(supabase
       .from("campaign_lines")
@@ -276,6 +280,8 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
       DEFAULT_PLATFORM_CURRENCY;
     currenciesNeeded.add(displayCcy);
   }
+  for(const h of headers){const share=readRevenueShare(h.metadata as Record<string,unknown>|null);if(share?.mode==='amount')currenciesNeeded.add(share.currency);}
+  currenciesNeeded.add('EGP');
   for(const i of invoicesResult.data??[]) currenciesNeeded.add(i.currency);
   for(const a of vendorsResult.data??[]) currenciesNeeded.add(a.currency);
   const rateToEgpByCurrency = new Map<string, number>();
@@ -286,8 +292,9 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
   );
 
   const reportingRate = rateToEgpByCurrency.get(currency_code) ?? 1;
+  const profits = new Map(recognition.facts.map(f=>[f.campaign_header_id,homeProfitAfterShare(f.metrics,headers.find(h=>h.id===f.campaign_header_id)?.metadata as Record<string,unknown>|null,rateToEgpByCurrency)]));
   const totalRevenue = recognition.facts.reduce((sum, f) => sum + f.metrics.revenue, 0) / reportingRate;
-  const grossProfit = recognition.facts.reduce((sum, f) => sum + f.metrics.gp, 0) / reportingRate;
+  const grossProfit = recognition.facts.reduce((sum, f) => sum + (profits.get(f.campaign_header_id)?.gp??0), 0) / reportingRate;
   const displayByHeader = new Map<
     string,
     { revenue: number; gp: number; currency_code: string; margin_percent: number }
@@ -303,9 +310,9 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
     });
     displayByHeader.set(header.id, {
       revenue: (recognizedByHeader.get(header.id)?.revenue ?? 0) / (rateToEgpByCurrency.get(displayCurrency) ?? 1),
-      gp: (recognizedByHeader.get(header.id)?.gp ?? 0) / (rateToEgpByCurrency.get(displayCurrency) ?? 1),
+      gp: (profits.get(header.id)?.gp ?? 0) / (rateToEgpByCurrency.get(displayCurrency) ?? 1),
       currency_code: headerDisplay.currency_code,
-      margin_percent: recognizedByHeader.get(header.id)?.margin_percent ?? 0,
+      margin_percent: profits.get(header.id)?.margin ?? 0,
     });
 
 
@@ -337,10 +344,8 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
   const financeAlerts:FinanceAlert[]=[];
   let unbilled=0;
   for(const h of operationalHeaders){
-    const earned=(recognizedByHeader.get(h.id)?.revenue ?? 0) / reportingRate;
-    const billed=(invoicesResult.data??[]).filter(i=>i.campaign_header_id===h.id&&!!i.issue_date&&isActiveInvoiceForFinancialTotals(i)).reduce((sum,i)=>sum+convert(Number(i.revenue_before_vat??i.subtotal??0),i.currency),0);
-    const remaining=Math.max(0,earned-billed);unbilled+=remaining;
-    if(remaining>0)financeAlerts.push({id:`billing-${h.id}`,group:'billing',severity:'warning',title:'Unbilled recognized revenue',description:`${h.name}: live-ad revenue less active invoices, excluding VAT.`,href:'/billing',amount:remaining});
+    const remaining=(recognizedByHeader.get(h.id)?.accrued_revenue ?? 0) / reportingRate;unbilled+=remaining;
+    if(remaining>0)financeAlerts.push({id:`billing-${h.id}`,group:'billing',severity:'warning',title:'Unbilled recognized revenue',description:`${h.name}: completed service not yet invoiced (ACC), excluding VAT.`,href:'/billing',amount:remaining});
     const payable=(vendorsResult.data??[]).filter(a=>a.campaign_header_id===h.id).reduce((sum,a)=>sum+convert(homeCreatorOutstanding(Number(a.cost_after_vat??0),a.vendor_payment_status,((paymentEntriesResult.data??[]) as Array<{assignment_id:string;status:string;cleared_at:string|null;original_amount:number}>).filter(e=>e.assignment_id===a.id)),a.currency),0);
     if(payable>0)financeAlerts.push({id:`vendor-${h.id}`,group:'vendor',severity:'warning',title:'Creator balance remaining',description:`${h.name}: total fees including VAT less recorded payments.`,href:`/campaigns/${h.id}?tab=finance`,amount:payable});
     const metrics=displayByHeader.get(h.id)!;
@@ -372,11 +377,13 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
           displayCurrency,
           rateToEgpByCurrency,
         });
+        const share=revenueShareAmount(readRevenueShare(headers.find(h=>h.id===row.id)?.metadata as Record<string,unknown>|null),headerDisplay.revenue,displayCurrency,rateToEgpByCurrency);
+        const gp=headerDisplay.gp-share;
         metrics = {
           revenue: headerDisplay.revenue,
-          gp: headerDisplay.gp,
+          gp,
           currency_code: headerDisplay.currency_code,
-          margin_percent: headerDisplay.margin_percent,
+          margin_percent: headerDisplay.revenue>0?gp/headerDisplay.revenue*100:0,
         };
       }
 
@@ -424,6 +431,12 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
       : null;
 
   return {
+    media_buckets: Object.fromEntries((["actual", "accrued", "bih"] as const).map(bucket => [bucket, {
+      revenue: recognition.facts.reduce((sum,f) => sum + (f.metrics[`${bucket}_revenue`] ?? 0), 0) / reportingRate,
+      cost: recognition.facts.reduce((sum,f) => sum + (f.metrics[`${bucket}_cost`] ?? 0), 0) / reportingRate,
+      gp: [...profits.values()].reduce((sum,p)=>sum+p.buckets[bucket].gp,0)/reportingRate,
+      revenue_share: [...profits.values()].reduce((sum,p)=>sum+p.buckets[bucket].revenue_share,0)/reportingRate,
+    }])) as NonNullable<HomeDashboardSnapshot["media_buckets"]>,
     alerts, unbilled, overdue:{amount:balances.overdue,count:balances.count},missing_po:operationalHeaders.filter(h=>!Number(h.po_amount_campaign_currency)).length,
     greetingName,
     displayName,
@@ -432,6 +445,8 @@ export async function getHomeDashboardSnapshot(): Promise<HomeDashboardSnapshot>
     active_campaigns: activeCampaigns,
     total_revenue: totalRevenue,
     gross_profit: grossProfit,
+    recognized_cost: recognition.facts.reduce((sum,f)=>sum+f.metrics.cost,0)/reportingRate,
+    revenue_share: [...profits.values()].reduce((sum,p)=>sum+p.revenueShare,0)/reportingRate,
     active_vendors: vendorIds.size,
     currency_code,
     margin_percent: marginPercent,

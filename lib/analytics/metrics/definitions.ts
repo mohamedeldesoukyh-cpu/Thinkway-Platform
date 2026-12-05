@@ -10,7 +10,7 @@ export const METRIC_DEFINITIONS = {
     "Recognized live-ad revenue (Rev + UR Rev + AF), excluding VAT, converted to EGP.",
   achieved_revenue:
     "Revenue recognized on confirmed ad live dates; approval or billing alone does not qualify.",
-  unachieved_revenue: "Planned billable revenue not yet achieved operationally.",
+  unachieved_revenue: "BIH: workspace service not yet completed/went live, including advance-invoiced work.",
   invoiced_revenue:
     "Revenue linked to invoice line items (invoice_line_items.revenue_before_vat).",
   collected_revenue: "Cash collected against client invoices (amount_paid).",
@@ -18,7 +18,7 @@ export const METRIC_DEFINITIONS = {
   gp: "Recognized gross profit = live-ad revenue − matching vendor cost − matching UR cost.",
   margin_percent: "GP ÷ billable revenue × 100 when revenue > 0.",
   vendor_payable: "Unpaid vendor / influencer obligations.",
-  remaining_to_invoice: "Achieved revenue not yet invoiced.",
+  remaining_to_invoice: "ACC: completed/went-live service not yet invoiced within its assignment/post scope.",
   budget_amount: "Approved PO / budget envelope (future-ready).",
   actual_amount: "Consumed PO / actual spend (future-ready).",
   budget_variance: "Operational PO budget − consumed (distinct from planning budgets).",

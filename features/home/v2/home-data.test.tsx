@@ -56,7 +56,7 @@ test("keeps invoice balances, overdue subsets and negative margins distinct", ()
   assert.doesNotMatch(html, /700\.00/);
   assert.match(html, /-10\.0%/);
   assert.match(html, /including VAT/);
-  assert.match(html, /Not yet live/);
+  assert.match(html, /Recognized revenue = Actual \+ ACC/);
   assert.deepEqual(s, before);
 });
 
@@ -73,6 +73,18 @@ test("campaign rows preserve native currencies and PO over-limit stays explicit"
   assert.match(operations, /inline-size:100%/);
 });
 
+test("home separates recognized Actual and ACC from unfinished BIH with matching costs", () => {
+  const s = snapshot();
+  s.media_buckets = {actual:{revenue:400,cost:200},accrued:{revenue:600,cost:900},bih:{revenue:800,cost:500}};
+  const html = renderToStaticMarkup(<FinancialSnapshot snapshot={s} />);
+  assert.match(html, /Actual · completed and invoiced/);
+  assert.match(html, /ACC · completed, not invoiced/);
+  assert.match(html, /BIH · not yet completed\/went live/);
+  assert.match(html, /EGP 800.00/);
+  assert.match(html, /EGP -300.00/);
+  assert.doesNotMatch(html, /Not yet live \(Acc.\)/);
+});
+
 test("VAT uses authoritative carry-forward per country and currency, and isolates failure", () => {
   const data: VatLedger = { entries: [], payments: [], provisional: [] };
   for (const [id, country, currency, vatIn] of [["1", "EG", "EGP", 100], ["2", "AE", "AED", 250]] as const) {
@@ -86,4 +98,15 @@ test("VAT uses authoritative carry-forward per country and currency, and isolate
   const failure = renderToStaticMarkup(<VatSummary data={null} status="error" />);
   assert.doesNotMatch(failure, /No confirmed VAT records/);
   assert.match(failure, /could not be loaded/i);
+});
+
+test('BIH has a dedicated card and after-RS profit does not inflate displayed creator cost',()=>{
+ const s=snapshot();
+ s.recognized_cost=600;s.revenue_share=100;s.gross_profit=300;s.margin_percent=30;
+ s.media_buckets={actual:{revenue:400,cost:200,gp:160},accrued:{revenue:600,cost:400,gp:140},bih:{revenue:1000,cost:700,gp:200}};
+ const cards=renderToStaticMarkup(<FinancialSnapshot snapshot={s} part="balances"/>);
+ assert.match(cards,/aria-labelledby="thw-bal-bih"/);assert.match(cards,/BIH · Budget in hand/);
+ assert.match(cards,/EGP 1,000\.00/);assert.match(cards,/EGP 700\.00/);assert.match(cards,/GP after RS/);assert.match(cards,/EGP 200\.00/);
+ const strip=renderToStaticMarkup(<FinancialSnapshot snapshot={s} part="strip"/>);
+ assert.equal(actualCost(s),600);assert.match(strip,/Recognized GP · after RS/);assert.match(strip,/30\.0%/);assert.doesNotMatch(strip,/before revenue share/);
 });

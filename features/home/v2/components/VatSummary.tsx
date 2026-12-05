@@ -117,12 +117,12 @@ export function VatSummary({ data, status, onRetry }: {
             Monthly breakdown · {rows.length} period{rows.length === 1 ? '' : 's'}
             <Chevron />
           </summary>
-          <div className="thw-vat__histb">
+          <div className="thw-table-wrap">
             <p className="thw-card__f">
               Accumulated balance = previous balance + monthly VAT − tax paid.
             </p>
-            <div className="thw-vat__scroll">
-              <table className="thw-vat__t">
+            <div className="thw-table-scroll">
+              <table className="thw-table">
                 <thead>
                   <tr>
                     <th scope="col">Period</th>
