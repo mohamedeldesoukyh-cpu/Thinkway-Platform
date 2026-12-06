@@ -24,7 +24,7 @@ export const BILLING_INVOICES_TABLE_COLUMNS: OperationalConfigurableColumnDef<Bi
     id: "invoice",
     label: "Invoice",
     renderCell: (inv) => (
-      <Link href={`/billing/invoices/${inv.id}`} className="hover:underline">
+      <Link target="_blank" rel="noopener noreferrer" href={`/billing/invoices/${inv.id}`} className="hover:underline">
         <DocumentNumber value={inv.document_number} showCanonicalTitle={false} />
       </Link>
     ),

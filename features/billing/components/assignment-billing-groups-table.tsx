@@ -224,7 +224,7 @@ function AssignmentBillingGroupRow({
         {showInvoice ? (
           <CampaignOperationalTableCell>
             {group.invoice_id ? (
-              <Link
+              <Link target="_blank" rel="noopener noreferrer"
                 href={`/billing/invoices/${group.invoice_id}`}
                 className="text-[11px] tabular-nums hover:underline"
               >

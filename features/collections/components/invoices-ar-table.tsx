@@ -39,7 +39,7 @@ function buildInvoicesArColumns(
       id: "invoice",
       label: "Invoice",
       renderCell: (inv) => (
-        <Link
+        <Link target="_blank" rel="noopener noreferrer"
           href={`/billing/invoices/${inv.id}`}
           className="text-[11px] text-primary tabular-nums hover:underline"
         >
