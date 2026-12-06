@@ -4,7 +4,7 @@ import {readStatementSession,writeStatementSession} from './statement-session';
 const defaults={account:'',auxiliary:'',from:'2026-01-01',to:'2026-12-04',showCreator:'true',showCampaign:'true'};
 test('refresh restores selected account, dates, options and open preview',()=>{
  const filters={...defaults,account:'112001',auxiliary:'bank-1',showCampaign:'false'};
- const state={filters,applied:filters,submitted:true,previewOpen:true,page:2};
+ const state={filters,applied:filters,submitted:true,screenVisible:false,previewOpen:true,page:2};
  assert.deepEqual(readStatementSession(writeStatementSession(state),defaults),state);
  assert.equal(readStatementSession(writeStatementSession({...state,previewOpen:false}),defaults)?.previewOpen,false);
 });
@@ -23,4 +23,12 @@ test('invalid or obsolete session falls back safely; unknown stored data is not 
  assert.equal(readStatementSession(JSON.stringify({version:1,filters:{account:1},applied:{}}),defaults),null);
  const state=readStatementSession(JSON.stringify({version:1,filters:{account:'112001',ledgerRows:['private']},applied:{account:'112001'},submitted:true,page:-1}),defaults)!;
  assert.equal(state.page,0);assert.equal('ledgerRows' in state.filters,false);assert.equal(state.filters.showCreator,'true');
+});
+
+test('preview does not enable on-screen results, including after close and refresh',()=>{
+ for(const previewOpen of [true,false]){
+ const state={filters:defaults,applied:defaults,submitted:true,screenVisible:false,previewOpen,page:0};
+ assert.equal(readStatementSession(writeStatementSession(state),defaults)?.screenVisible,false);
+ assert.equal(readStatementSession(writeStatementSession({...state,screenVisible:true}),defaults)?.screenVisible,true);
+ }
 });
