@@ -1,3 +1,4 @@
+import { journalPrecedingFilter } from '@/features/accounting/journal-register-position';
 import { consolidateAssignmentLines } from '@/features/accounting/assignment-line-totals';
 import { journalPartyLabels } from '@/features/accounting/journal-party-label';
 import {numberSearch} from '@/features/accounting/fiscal-context';
@@ -43,11 +44,28 @@ export async function GET(request:Request){
   if(mode==='trial') {const r=await db.rpc('tw_accounting_trial_balance',{p_company:company,p_from:from,p_to:to});if(r.error)throw new Error(r.error.message);return reply({rows:r.data});}
   if(mode==='ledger') {const account=z.string().regex(/^\d{6}$/).parse(q.get('account'));const r=await db.rpc('tw_accounting_ledger',{p_company:company,p_account:account,p_from:from,p_to:to,p_offset:page*100});if(r.error)throw new Error(r.error.message);return reply(r.data);}
   if(mode!=='journals')return reply({error:'Unknown view'},400);
-  let query=db.from('tw_accounting_journals').select(header,{count:'exact'}).eq('company_id',company).gte('entry_date',from).lte('entry_date',to).order('created_at',{ascending:false}).order('voucher_number',{ascending:false,nullsFirst:false}).order('id').range(page*50,page*50+49);
-  if(q.get('workflow'))query=query.eq('workflow',z.enum(['transfer','opening']).parse(q.get('workflow')));
-  if(q.get('kind')==='expense')query=query.eq('entry_kind','expense');const status=q.get('status');if(status&&status!=='all')query=query.eq('status',z.enum(['draft','posted','cancelled','pending']).parse(status));
-  const search=z.string().trim().max(120).parse(q.get('search')??'');if(search)query=query.ilike('voucher_number',numberSearch(search)??'%'+search.replaceAll('%','\\%').replaceAll('_','\\_')+'%');
-  const r=await query;if(r.error)throw new Error(r.error.message);return reply({journals:r.data,count:r.count});
+  const workflow=q.get('workflow')?z.enum(['transfer','opening']).parse(q.get('workflow')):null;
+  const status=q.get('status')&&q.get('status')!=='all'?z.enum(['draft','posted','cancelled','pending']).parse(q.get('status')):null;
+  const search=z.string().trim().max(120).parse(q.get('search')??'');
+  function filtered(head=false){
+   let query=db.from('tw_accounting_journals').select(header,{count:'exact',head}).eq('company_id',company).gte('entry_date',from).lte('entry_date',to);
+   if(workflow)query=query.eq('workflow',workflow);
+   if(q.get('kind')==='expense')query=query.eq('entry_kind','expense');
+   if(status)query=query.eq('status',status);
+   if(search)query=query.ilike('voucher_number',numberSearch(search)??'%'+search.replaceAll('%','\\%').replaceAll('_','\\_')+'%');
+   return query;
+  }
+  let targetPage=page,position:number|null=null;
+  if(q.get('anchor')){
+   const anchor=z.string().uuid().parse(q.get('anchor'));
+   const selected=await filtered().eq('id',anchor).maybeSingle();if(selected.error)throw Error(selected.error.message);
+   if(selected.data){
+    const preceding=await filtered(true).or(journalPrecedingFilter(selected.data));if(preceding.error)throw Error(preceding.error.message);
+    position=preceding.count??0;targetPage=Math.floor(position/50);
+   }
+  }
+  const r=await filtered().order('created_at',{ascending:false}).order('voucher_number',{ascending:false,nullsFirst:false}).order('id').range(targetPage*50,targetPage*50+49);
+  if(r.error)throw new Error(r.error.message);return reply({journals:r.data,count:r.count,page:targetPage,position});
  }catch(e){return reply({error:message(e)},400);}
 }
 export async function POST(request:Request){
