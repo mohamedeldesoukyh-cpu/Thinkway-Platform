@@ -264,7 +264,7 @@ body:has(.twwr) :is([data-slot="dialog-content"], [data-slot="sheet-content"]:no
   overflow-wrap: anywhere;
 }
 body:has(.twwr) [data-slot="dialog-content"] {
-  border-radius: 17px; max-height: calc(100dvh - 32px); overflow-y: auto;
+  border-radius: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; gap: 12px;
 }
 body:has(.twwr) :is([data-slot="dialog-title"], [data-slot="sheet-title"]) { font-size: 15px; font-weight: 700; }
 body:has(.twwr) :is([data-slot="dialog-header"], [data-slot="sheet-header"]) { padding-inline-end: 52px; }
@@ -273,14 +273,14 @@ body:has(.twwr) :is([data-slot="dialog-description"], [data-slot="sheet-descript
   -webkit-line-clamp: unset; line-height: 1.5; max-width: 100%;
 }
 body:has(.twwr) :is([data-slot="dialog-content"], [data-slot="sheet-content"]:not(.tw-sb)) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
-  border-radius: 7px; border-color: #d8e0ee; min-height: 34px;
+  border-radius: 7px; border-color: #d8e0ee; min-height: 30px; font-size: 12px;
 }
 body:has(.twwr) :is([data-slot="dialog-content"], [data-slot="sheet-content"]:not(.tw-sb)) :is(.truncate, label, p, [data-slot="button"], [data-slot="badge"]) {
   white-space: normal; overflow-wrap: anywhere; text-overflow: clip;
   min-width: 0; max-width: 100%;
 }
-body:has(.twwr) :is([data-slot="dialog-content"], [data-slot="sheet-content"]:not(.tw-sb)) [data-slot="button"] { border-radius: 7px; height: auto; min-height: 34px; }
-body:has(.twwr) :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+body:has(.twwr) :is([data-slot="dialog-content"], [data-slot="sheet-content"]:not(.tw-sb)) [data-slot="button"] { border-radius: 7px; height: auto; min-height: 30px; font-size: 12px; }
+body:has(.twwr) :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 
 @media (max-width: 860px) {
   .twwr :is(.twcd, .client-detail-suite) .tw-frozen { max-height: 48dvh; overflow-y: auto; overflow-x: hidden; }
@@ -324,4 +324,15 @@ body:has(.twwr) :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) { p
 }
 @media (prefers-reduced-motion: reduce) {
   .twwr *, .twwr *::before, .twwr *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Campaign overlays use the same compact desktop scale as the register. */
+@media(min-width:721px){
+ body:has(.twwr) [data-slot="dialog-content"]:not(.p-0){padding:16px}
+ body:has(.twwr) .tw-cp-root .tw-cp__av{width:64px;height:64px}
+ body:has(.twwr) .tw-cp-root .tw-cp__l h2{font-size:17px}
+ body:has(.twwr) .tw-cp-root :is(.tw-cp__h,.tw-cp__t,.tw-cp__b){padding:10px 12px;font-size:13px}
+}
+@media(max-width:720px){
+ body:has(.twwr) :is([data-slot="dialog-content"],[data-slot="sheet-content"],.tw-cp-root) :is([data-slot="button"],[data-slot="input"],[data-slot="select-trigger"],[data-slot="tabs-trigger"]){min-height:44px!important}
 }
