@@ -5,16 +5,25 @@ import {formattedReportHtml} from './formatted-report-model';
 const voucher:PrintVoucher={company:'Isolated',title:'Journal voucher',number:'1',date:'2026-11-22',reference:'',base:'EGP',currency:'EGP',amount:'100',rates:{USD:'50'},lines:[{account:'111001',description:'Bank',currency:'EGP',foreignDebit:'100',foreignCredit:'0',debit:'100',credit:'0'}]};
 test('EGP journal has one EGP debit/credit pair and dated USD equivalents',()=>{
  const page=voucherReport(voucher).sections[0];
- assert.deepEqual(page.columns,['Account','Description','Currency','Debit EGP','Credit EGP','Debit USD','Credit USD']);
+ assert.deepEqual(page.columns,['Account','Description','Currency','Amount','Debit EGP','Credit EGP','Debit USD','Credit USD']);
  assert.deepEqual(page.rows[0].slice(-2),['2.00','0.00']);assert.equal(page.orientation,'landscape');
 });
 test('foreign journal uses its actual currency name and booked local amounts',()=>{
  const page=voucherReport({...voucher,currency:'AED',lines:[{...voucher.lines[0],currency:'AED',debit:'1300'}]}).sections[0];
- assert.deepEqual(page.columns.slice(3),['Debit AED','Credit AED','Debit EGP','Credit EGP']);
- assert.deepEqual(page.rows[0].slice(-2),['1300','0']);
+ assert.deepEqual(page.columns.slice(3),['Amount','Debit EGP','Credit EGP','Debit USD','Credit USD']);
+ assert.deepEqual(page.rows[0].slice(3),['100.00','1300.00','0.00','26.00','0.00']);
 });
 test('missing reporting rate cannot invent a USD equivalent',()=>{
- assert.equal(voucherReport({...voucher,rates:{}}).sections[0].rows[0][5],'Rate required');
+ assert.equal(voucherReport({...voucher,rates:{}}).sections[0].rows[0][6],'Rate required');
+});
+test('both debit and credit rows show the original amount and preserve original USD values',()=>{
+ const debit={...voucher.lines[0],currency:'USD',foreignDebit:'100',debit:'5100'};
+ const credit={...debit,foreignDebit:'0',foreignCredit:'100',debit:'0',credit:'5100'};
+ const page=voucherReport({...voucher,lines:[debit,credit]}).sections[0];
+ assert.deepEqual(page.rows.map(r=>r.slice(2)),[
+  ['USD','100.00','5100.00','0.00','100.00','0.00'],
+  ['USD','100.00','0.00','5100.00','0.00','100.00'],
+ ]);
 });
 test('payments and refunds retain a portrait document followed by landscape journal',()=>{
  for(const title of ['Receipt','Payment','Receipt refund','Payment refund']){
