@@ -1,3 +1,4 @@
+import { closeDocumentTab } from './document-tab';
 export const PREVIEW_NAVIGATION_EVENT = "thinkway:preview-navigation";
 
 /** Keep preview navigation in the current app so Back can reuse the route cache. */
@@ -6,5 +7,5 @@ export function openDocumentPreview(href: string) {
 }
 
 export function closeDocumentPreview(href: string) {
-  window.dispatchEvent(new CustomEvent(PREVIEW_NAVIGATION_EVENT, { detail: { href, close: true } }));
+  closeDocumentTab(() => window.dispatchEvent(new CustomEvent(PREVIEW_NAVIGATION_EVENT, { detail: { href, close: true } })));
 }
