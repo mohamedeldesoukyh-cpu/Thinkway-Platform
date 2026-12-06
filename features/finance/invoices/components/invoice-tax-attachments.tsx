@@ -1,4 +1,5 @@
 "use client";
+import { formatDocumentNumberForDisplay } from '@/lib/documents/format-document-number';
 import { useEffect, useRef, useState } from 'react';
 import { Paperclip, FileText, ImageIcon, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -10,8 +11,8 @@ import { validateInvoiceAttachment, type InvoiceAttachment } from './../invoice-
 export function InvoiceTaxAttachments({ invoiceId, invoiceNumber }: { invoiceId: string; invoiceNumber: string }) {
   const [open, setOpen] = useState(false);
   return <>
-    <Button type="button" variant="outline" size="icon" className="h-7 w-7" title="Attach electronic tax invoice" aria-label={`Electronic tax invoice attachments for ${invoiceNumber}`} onClick={() => setOpen(true)}><Paperclip size={14}/></Button>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-w-xl"><DialogTitle>Electronic tax invoice · {invoiceNumber}</DialogTitle><DialogDescription>Upload a PDF or image up to 10 MB. Attachments stay linked to this invoice without changing its amounts.</DialogDescription>{open && <InvoiceAttachmentContents invoiceId={invoiceId} canWrite/>}</DialogContent></Dialog>
+    <Button type="button" variant="outline" size="icon" className="h-7 w-7" title="Attach electronic tax invoice" aria-label={`Electronic tax invoice attachments for ${formatDocumentNumberForDisplay(invoiceNumber)}`} onClick={() => setOpen(true)}><Paperclip size={14}/></Button>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-w-xl"><DialogTitle>Electronic tax invoice · {formatDocumentNumberForDisplay(invoiceNumber)}</DialogTitle><DialogDescription>Upload a PDF or image up to 10 MB. Attachments stay linked to this invoice without changing its amounts.</DialogDescription>{open && <InvoiceAttachmentContents invoiceId={invoiceId} canWrite/>}</DialogContent></Dialog>
   </>;
 }
 
@@ -48,8 +49,11 @@ export function InvoiceAttachmentContents({ invoiceId, canWrite }: { invoiceId: 
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     alive.current = true;
-    void listInvoiceAttachments(invoiceId).then(r => { if (!alive.current) return; setLoading(false); if (r.ok) setProofs(r.proofs); else setError(r.message); }).catch(() => { if (alive.current) { setLoading(false); setError('Could not load attachments. Reopen invoice attachments to retry.'); } });
-    return () => { alive.current = false; controller.current?.abort(); };
+    const load = () => { void listInvoiceAttachments(invoiceId).then(r => { if (!alive.current) return; setLoading(false); if (r.ok) { setProofs(r.proofs); setError(''); } else setError(r.message); }).catch(() => { if (alive.current) { setLoading(false); setError('Could not load attachments. Reopen invoice attachments to retry.'); } }); };
+    load();
+    window.addEventListener('focus',load);
+    window.addEventListener('invoice-attachments-changed',load);
+    return () => { alive.current = false; controller.current?.abort(); window.removeEventListener('focus',load); window.removeEventListener('invoice-attachments-changed',load); };
   }, [invoiceId]);
   async function upload(file: File) {
     const issue = validateInvoiceAttachment(file); if (issue) { setError(issue); return; }
@@ -68,6 +72,7 @@ export function InvoiceAttachmentContents({ invoiceId, canWrite }: { invoiceId: 
         setPercent(100);
         setProofs(current => [...current, { id: prepared.id, file_name: file.name, mime_type: file.type, byte_size: file.size }]);
       }
+      window.dispatchEvent(new Event('invoice-attachments-changed'));
       id = null;
     } catch (e) {
       if (id) await removeInvoiceAttachment(invoiceId, id).catch(() => undefined);
@@ -82,7 +87,7 @@ export function InvoiceAttachmentContents({ invoiceId, canWrite }: { invoiceId: 
   }
   async function remove(id: string) {
     setBusy(true); setError('');
-    try { const r = await removeInvoiceAttachment(invoiceId, id); if (!r.ok) throw new Error(r.message); setProofs(current => current.filter(p => p.id !== id)); setRemoving(null); }
+    try { const r = await removeInvoiceAttachment(invoiceId, id); if (!r.ok) throw new Error(r.message); setProofs(current => current.filter(p => p.id !== id)); setRemoving(null); window.dispatchEvent(new Event('invoice-attachments-changed')); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not remove attachment.'); }
     finally { setBusy(false); }
   }

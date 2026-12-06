@@ -22,3 +22,10 @@ test('Accounting omits party prefixes while preserving the code and name', () =>
 });
 
 test('unpadded numeric codes preserve arbitrary precision and zero',()=>{assert.equal(partyCode('000003'),'3');assert.equal(partyCode('000000'),'0');assert.equal(partyCode('00012345678901234567890'),'12345678901234567890');});
+
+test('accounting descriptions omit quotation options and show platform codes', () => {
+  assert.equal(accountingDocumentText('TW-2026-0007-E — Creator · Option 1 · Instagram instagram_reel #1'), 'Camp#26-7-E — Creator · IG Reel #1');
+  assert.equal(accountingDocumentText('Creator · Option 2 · TikTok mirrored_tt #1'), 'Creator · TT Mirrored #1');
+  assert.equal(accountingDocumentText('Facebook video / YouTube shorts'), 'FB Video / YT Shorts');
+  assert.equal(partyCode('211052 · Agency — Option 1'), '211052 · Agency — Option 1');
+});
