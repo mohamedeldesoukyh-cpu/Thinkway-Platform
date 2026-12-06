@@ -1,4 +1,5 @@
 "use server";
+import { loadInternalInvoiceAttachment } from './internal-invoice-attachment-server';
 import { accountingContext } from './setup-server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -18,7 +19,8 @@ export async function listAccountingAttachments(journalId: string) {
     const { db } = await invoiceAccess(journalId);
     const { data, error } = await db.from('tw_accounting_attachments').select('id,file_name,mime_type,byte_size').eq('journal_id', journalId).is('removed_at', null).not('uploaded_at', 'is', null).order('created_at');
     if (error) throw new Error(error.message);
-    return { ok: true as const, proofs: (data ?? []) as InvoiceAttachment[] };
+    const internalInvoice = await loadInternalInvoiceAttachment(db, journalId);
+    return { ok: true as const, proofs: (data ?? []) as InvoiceAttachment[], internalInvoice };
   } catch (e) { return failure(e); }
 }
 export async function prepareAccountingAttachment(journalId: string, file: { name: string; type: string; size: number }) {
