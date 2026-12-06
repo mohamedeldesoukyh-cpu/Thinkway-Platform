@@ -48,8 +48,11 @@ export function InvoiceAttachmentContents({ invoiceId, canWrite }: { invoiceId: 
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     alive.current = true;
-    void listInvoiceAttachments(invoiceId).then(r => { if (!alive.current) return; setLoading(false); if (r.ok) setProofs(r.proofs); else setError(r.message); }).catch(() => { if (alive.current) { setLoading(false); setError('Could not load attachments. Reopen invoice attachments to retry.'); } });
-    return () => { alive.current = false; controller.current?.abort(); };
+    const load = () => { void listInvoiceAttachments(invoiceId).then(r => { if (!alive.current) return; setLoading(false); if (r.ok) { setProofs(r.proofs); setError(''); } else setError(r.message); }).catch(() => { if (alive.current) { setLoading(false); setError('Could not load attachments. Reopen invoice attachments to retry.'); } }); };
+    load();
+    window.addEventListener('focus',load);
+    window.addEventListener('invoice-attachments-changed',load);
+    return () => { alive.current = false; controller.current?.abort(); window.removeEventListener('focus',load); window.removeEventListener('invoice-attachments-changed',load); };
   }, [invoiceId]);
   async function upload(file: File) {
     const issue = validateInvoiceAttachment(file); if (issue) { setError(issue); return; }
