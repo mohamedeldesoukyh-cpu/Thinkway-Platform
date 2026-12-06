@@ -1,3 +1,4 @@
+import {preserveDocumentTab} from "@/lib/navigation/document-tab";
 import {formatDocumentNumberForDisplay} from "@/lib/documents/format-document-number";
 import { VoucherIdentity } from './voucher-identity';
 import {supplierInvoiceNote} from './cost-invoice-documentation';
@@ -58,7 +59,7 @@ export function SettlementDesk({setup,kind,onBusyChange,autoOpen=false,preparati
   void fetch('/api/accounting/media-source?'+params,{signal:controller.signal,cache:'no-store'}).then(async response=>{const source=await response.json();if(!response.ok)throw Error(source.error);return source;}).then(async source=>{
    if(controller.signal.aborted)return;
    if(source.voucher){await openVoucher(source.voucher,controller.signal);return;}
-   if(source.journal){window.location.assign('/accounting?company='+company.id+'&journal='+source.journal+'#journals');return;}
+   if(source.journal){window.location.replace(preserveDocumentTab('/accounting?company='+company.id+'&journal='+source.journal+'#journals',window.location.href));return;}
    mediaDocuments.current=source.documents;
    setMediaSource(source.sourceLabel);
    setEntry({...empty(),party:source.party,partyLabel:source.partyLabel,currency:source.currency,...(source.control?{control:source.control}:{}),reference:source.reference,mediaAssignment:source.assignment??undefined});

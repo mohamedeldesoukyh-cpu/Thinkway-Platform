@@ -9,6 +9,11 @@ export function documentTabDestination(href: string, origin: string): string {
   return url.toString();
 }
 
+export function preserveDocumentTab(href: string, sourceHref: string): string {
+  const source = new URL(sourceHref);
+  return source.searchParams.get('documentTab') === '1' ? documentTabDestination(href, source.origin) : href;
+}
+
 export function closeDocumentTab(fallback: () => void): void {
   if (new URL(window.location.href).searchParams.get('documentTab') !== '1') {
     fallback();
