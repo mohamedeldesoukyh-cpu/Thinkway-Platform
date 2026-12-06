@@ -79,11 +79,11 @@ BEGIN
  IF (SELECT status FROM tw_accounting_journals WHERE id=j)<>'pending' THEN RAISE EXCEPTION 'First invoice not pending';END IF;
  IF other_before IS DISTINCT FROM (SELECT to_jsonb(x) FROM tw_accounting_journals x WHERE id=other_j) THEN RAISE EXCEPTION 'Other invoice changed';END IF;
  IF before_lines IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(x) ORDER BY journal_id,line_number) FROM tw_accounting_journal_lines x WHERE journal_id IN(note,j2,other_j)) THEN RAISE EXCEPTION 'Historical or unrelated lines changed';END IF;
- IF (SELECT sum(x.credit-x.debit) FROM tw_accounting_journal_lines x JOIN tw_accounting_journals z ON z.id=x.journal_id WHERE x.company_id=c AND z.status='posted' AND x.account_code='221001')<>1000 THEN RAISE EXCEPTION 'Remaining invoice deferred balance incorrect';END IF;
+ IF (SELECT sum(x.credit-x.debit) FROM tw_accounting_journal_lines x JOIN tw_accounting_journals z ON z.id=x.journal_id WHERE x.company_id=c AND z.status='posted' AND x.account_code='221001')<>0 THEN RAISE EXCEPTION 'Shared deferral should be pending during correction';END IF;
  IF (SELECT count(*) FROM tw_accounting_live_deferrals WHERE company_id=c)<>2 THEN RAISE EXCEPTION 'Expected one remaining revenue tracker and one prepaid cost';END IF;
- IF EXISTS(SELECT 1 FROM tw_accounting_live_deferrals d CROSS JOIN LATERAL unnest(d.source_line_ids) s WHERE d.company_id=c AND split_part(s,':',1)=j::text) THEN RAISE EXCEPTION 'First invoice still tracked';END IF;
+ IF NOT EXISTS(SELECT 1 FROM tw_accounting_pending_deferral_edits WHERE source_journal_id=j) THEN RAISE EXCEPTION 'Missing pending recognition tracker';END IF;
  PERFORM media_unpost_document(c,'client_invoice',inv,v,'QA retry');
- IF (SELECT count(*) FROM tw_accounting_prebilling_corrections WHERE invoice_id=inv)<>1 THEN RAISE EXCEPTION 'Retry duplicated';END IF;
+ IF (SELECT count(*) FROM tw_accounting_pending_deferral_edits WHERE source_journal_id=j)<>1 THEN RAISE EXCEPTION 'Retry duplicated';END IF;
  UPDATE invoices SET regeneration_status='pending_regeneration',status='draft' WHERE id=inv;
  UPDATE invoices SET subtotal=1200,tax_amount=168,total=1368,revenue_before_vat=1200,revenue_vat_amount=168,revenue_after_vat=1368 WHERE id=inv;
  UPDATE invoice_line_items SET unit_price=1200,revenue_before_vat=1200,metadata='{"accounting_components":{"assignment_revenue":1200,"usage_rights_revenue":0,"agency_fee":0},"operational_source_amount":1200}' WHERE invoice_id=inv;
@@ -92,7 +92,7 @@ BEGIN
  IF (SELECT sum(x.credit-x.debit) FROM tw_accounting_journal_lines x JOIN tw_accounting_journals z ON z.id=x.journal_id WHERE x.company_id=c AND z.status='posted' AND x.account_code='221001')<>2200 THEN RAISE EXCEPTION 'Reposted combined balance incorrect';END IF;
  q:=tw_accounting_media_source(c,'client_invoice',other_inv);PERFORM media_unpost_document(c,'client_invoice',other_inv,(q->>'version')::integer,'QA second invoice only');
  IF (SELECT status FROM tw_accounting_journals WHERE id=j)<>'posted' THEN RAISE EXCEPTION 'Second unpost changed first invoice';END IF;
- IF (SELECT sum(x.credit-x.debit) FROM tw_accounting_journal_lines x JOIN tw_accounting_journals z ON z.id=x.journal_id WHERE x.company_id=c AND z.status='posted' AND x.account_code='221001')<>1200 THEN RAISE EXCEPTION 'Second unpost removed first share';END IF;
+ IF (SELECT sum(x.credit-x.debit) FROM tw_accounting_journal_lines x JOIN tw_accounting_journals z ON z.id=x.journal_id WHERE x.company_id=c AND z.status='posted' AND x.account_code='221001')<>0 THEN RAISE EXCEPTION 'Shared recognition should be pending on second correction';END IF;
  q:=tw_accounting_media_source(c,'client_invoice',other_inv);PERFORM tw_accounting_media_post(c,'client_invoice',other_inv,q->>'token');
  IF (SELECT sum(x.credit-x.debit) FROM tw_accounting_journal_lines x JOIN tw_accounting_journals z ON z.id=x.journal_id WHERE x.company_id=c AND z.status='posted' AND x.account_code='221001')<>2200 THEN RAISE EXCEPTION 'Second repost incorrect';END IF;
  IF (SELECT status FROM tw_accounting_journals WHERE id=j2)<>'posted' THEN RAISE EXCEPTION 'Creator cost unposted';END IF;
