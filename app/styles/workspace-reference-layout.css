@@ -129,10 +129,6 @@ body:has(.twwr) .wr-operational-drawer .wr-detail-tabs [data-state="active"] { b
 .twwr .wr-vio-reference-register table td.wr-vio-reference-cell { padding: 9px 12px !important; vertical-align: middle; white-space: normal; overflow-wrap: break-word; }
 .twwr .wr-vio-reference-register .thinkway-campaign-cr-cell { gap: 8px; }
 .twwr .wr-vio-reference-register .thinkway-campaign-cr-name { font-size: 12.5px !important; }
-.twwr .wr-vio-reference-register .wr-eligibility { font-size: 11.5px; color: var(--wr-muted, #64748b); line-height: 1.4; }
-.twwr .wr-vio-reference-register .wr-eligibility--blocked { color: #c03636; }
-.wr-vio-reference-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
-.wr-vio-reference-actions > button { min-height: 30px; height: 30px; font-size: 11.5px; }
 
 /* The full header keeps its height and scrolls in the same surface as the work.
    A zero-height sticky anchor owns only the separate 71px visual summary. */
@@ -308,3 +304,11 @@ body:has(.thinkway-campaign-workspace) .thinkway-platform-shell,
 .twwr .twcd .performance-workspace .performance-refresh:hover:not(:disabled) {
   background: #066b4d !important;
 }
+
+/* Vendor IO actions: keep primary controls on one baseline regardless of readiness. */
+.twwr .vio-action-toolbar > button, .twwr .vio-action-toolbar .vio-send-form > button { height: 32px !important; min-height: 32px !important; white-space: nowrap; font-size: 12px; }
+.vio-action-toolbar .vio-send-form { flex: 0 0 auto; width: 126px; }
+.vio-action-toolbar .vio-send-form > button { width: 126px; }
+.twwr .vio-send-form button:disabled { background: #f1f5f9 !important; color: #64748b !important; border: 1px solid #dbe3ed !important; opacity: 1 !important; cursor: not-allowed; }
+.vio-readiness-trigger:hover { text-decoration: underline; }
+.vio-readiness-trigger:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; border-radius: 2px; }

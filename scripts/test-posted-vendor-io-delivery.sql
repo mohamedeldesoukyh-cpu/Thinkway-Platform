@@ -54,6 +54,11 @@ BEGIN
  IF NOT assignment_accounting_is_posted(l.id) THEN RAISE EXCEPTION 'Fixture is not posted'; END IF;
  SELECT jsonb_agg(to_jsonb(x) ORDER BY to_jsonb(x)::text) INTO journals_before FROM tw_accounting_journal_lines x WHERE journal_id IN(j,j2);
  SET LOCAL ROLE authenticated;
+ -- Complete unissued nonfinancial terms while preserving posted accounting.
+ UPDATE vendor_ios SET usage_rights='No usage rights',boosting_terms='TikTok boosting for 30 days',special_payment_terms='Net 30 Days from Invoice' WHERE id=vio.id;
+ IF NOT EXISTS(SELECT 1 FROM vendor_ios WHERE id=vio.id AND boosting_terms='TikTok boosting for 30 days' AND terms_html IS NULL AND amount=600) THEN RAISE EXCEPTION 'Terms were not saved/cache not invalidated'; END IF;
+ blocked:=false;BEGIN UPDATE vendor_ios SET boosting_terms='No boosting',amount=amount+1 WHERE id=vio.id;EXCEPTION WHEN check_violation THEN blocked:=true;END;
+ IF NOT blocked THEN RAISE EXCEPTION 'Terms exception permitted commercial edits';END IF;
  snapshot:='<html><body>Agreed scope with Publishing date 01 Dec 2026</body></html>';
  UPDATE vendor_ios SET signing_document_html=snapshot WHERE id=vio.id;
  token:=send_vendor_io(vio.id,actor);
@@ -67,6 +72,8 @@ BEGIN
  IF NOT blocked THEN RAISE EXCEPTION 'Approval without signature succeeded';END IF;
  blocked:=false;BEGIN UPDATE vendor_ios SET signing_document_html='Substituted sent document' WHERE id=vio.id;EXCEPTION WHEN check_violation THEN blocked:=true;END;
  IF NOT blocked THEN RAISE EXCEPTION 'Delivered snapshot replaced';END IF;
+ blocked:=false;BEGIN UPDATE vendor_ios SET boosting_terms='Changed after sending' WHERE id=vio.id;EXCEPTION WHEN check_violation THEN blocked:=true;END;
+ IF NOT blocked THEN RAISE EXCEPTION 'Sent boosting terms changed';END IF;
  -- Resending keeps the document intact and rotates the signing token.
  token:=send_vendor_io(vio.id,actor);
  RESET ROLE;
