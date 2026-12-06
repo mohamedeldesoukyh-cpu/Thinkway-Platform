@@ -201,17 +201,17 @@ html[data-companion-window="1"] .mobile-app-navigation { display: none; }
 
 /* Page mastheads share available workspace width, including with a sidebar open.
    Scope these safeguards to application chrome, never document previews/dialogs. */
-body :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.collections-suite) .tw-mast {
+body .tw-mast {
   container: workspace-header / inline-size;
   width:100%; max-width:100%; min-width:0; box-sizing:border-box;
 }
-body :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.collections-suite) .tw-mast :is(.tw-mh,.tw-mb,.tw-mr) {
+body .tw-mast :is(.tw-mh,.tw-mb,.tw-mr) {
   min-width:0; max-width:100%; flex-wrap:wrap;
 }
-body :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.collections-suite) .tw-mast :is(h1,h2,.tw-mh__t,.tw-mr > div,.tw-ms2 > div) {
+body .tw-mast :is(h1,h2,.tw-mh__t,.tw-mr > div,.tw-ms2 > div) {
   min-width:0; max-width:100%; overflow-wrap:anywhere;
 }
-body :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.collections-suite) .tw-mast .tw-ms2 :is(i, b) {
+body .tw-mast .tw-ms2 :is(i, b) {
   white-space:normal; overflow-wrap:anywhere;
 }
 body .sl-redesign .sl-head :is(.sl-crumb,.sl-head__nav) { min-width:0; flex-wrap:wrap; overflow-wrap:anywhere; }
