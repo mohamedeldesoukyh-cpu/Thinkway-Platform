@@ -77,100 +77,22 @@
   font-size: 12.5px;
   line-height: 1.5;
 }
-.thinkway-creator-payments .creator-payment-card {
-  overflow: hidden;
-  border: 1px solid var(--tw-line, var(--border));
-  border-radius: 14px;
-  background: var(--card);
-}
-.thinkway-creator-payments .creator-payment-card-head {
-  border-bottom: 1px solid var(--tw-hair, var(--border));
-  background: var(--tw-soft, var(--muted));
-}
-.thinkway-creator-payments .creator-payment-card-head strong {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--tw-ink, var(--foreground));
-}
-.thinkway-creator-payments .creator-payment-fields > label,
-.thinkway-creator-payments .creator-payment-fields > div {
-  min-width: 0;
-  font-size: 12.5px;
-  font-weight: 400;
-}
 .thinkway-creator-payments input:not([type="checkbox"]),
 .thinkway-creator-payments :is(select,button) {
   font-family: inherit;
   font-size: 12.5px;
 }
-.thinkway-creator-payments .creator-payment-fields input,
-.thinkway-creator-payments .creator-payment-fields select {
-  border-radius: 8px;
-  border-color: var(--tw-line, var(--border));
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-.thinkway-creator-payments .creator-payment-fields .text-muted-foreground,
-.thinkway-creator-payments .creator-payment-balances small {
-  display: block;
-  font-size: 11px;
-  color: var(--tw-mut, var(--muted-foreground));
-}
-.thinkway-creator-payments .creator-payment-balances {
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-}
-.thinkway-creator-payments .creator-payment-card > p {
-  padding: 0 14px 8px;
-}
-.thinkway-creator-payments details.creator-payment-card {
-  padding: 11px 14px;
-}
-.thinkway-creator-payments .creator-payment-card-head { padding: 7px 12px; }
-.thinkway-creator-payments .creator-payment-fields { padding: 9px 12px; gap: 10px; }
-.thinkway-creator-payments .creator-payment-balances { gap: 16px; }
-.thinkway-creator-payments .creator-payment-fields input,
-.thinkway-creator-payments .creator-payment-fields select { height: 32px; min-height: 32px; margin-top: 3px; }
-.thinkway-creator-payments .creator-payment-card-head button { min-height: 30px; height: 30px; }
 .creator-payments-has-selection { padding-bottom: 140px; }
 .creator-payment-export-panel { padding: 16px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; }
 .creator-payment-flybar > div { max-width: min(100vw - 2rem, 1150px); }
-.creator-payment-flybar-totals { display: flex; align-items: stretch; }
-.creator-payment-flybar-totals > div { padding: 0 14px; border-left: 1px solid currentColor; border-color: rgb(150 150 160 / 25%); min-width: 110px; }
-.creator-payment-flybar-totals > div > span { display: block; font-size: 10px; opacity: .65; text-transform: uppercase; white-space: nowrap; }
-.creator-payment-flybar-totals strong { display: block; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.creator-payment-flybar-actions { display: flex; gap: 8px; padding-left: 12px; }
-.thinkway-creator-payments .creator-payment-identity { display: flex; flex-direction: column; line-height: 1.4; }
-.creator-payment-identity small { color: var(--muted-foreground); font-size: 11px; }
-.thinkway-creator-payments .creator-payment-balances { background: #151823; color: rgba(255,255,255,.65); border-top: 0; padding: 10px 12px; }
-.thinkway-creator-payments .creator-payment-balances b { color: #fff; font-family: var(--font-geist-mono), monospace; font-weight: 600; }
-.thinkway-creator-payments .creator-payment-balances small { color: rgba(255,255,255,.65); }
-.thinkway-creator-payments .payment-bank-warning { background: #fff4dd; border-color: #f1d398; color: #915d08; }
-.thinkway-creator-payments .payment-bank-ready { background: #e9faf3; border-color: #a8deca; color: #08774f; }
 .thinkway-creator-payments input[readonly] { background: var(--muted); color: var(--muted-foreground); cursor: default; }
-.creator-payment-flybar .payment-bar-percent { width: 64px; height: 28px; border-radius: 6px; border: 1px solid #555866; background: #292d39; color: white; padding: 0 6px; }
-.creator-payment-flybar .payment-bar-percent option { background: #292d39; }
 .creator-payment-export-panel { background: var(--card); }
-.creator-payment-export-dialog { background: var(--card); border-radius: 16px; font-size: 12.5px; font-family: var(--font-geist-sans), Geist, "Segoe UI", sans-serif; overscroll-behavior: contain; width: min(900px, calc(100vw - 32px)); max-width: 900px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.creator-payment-export-dialog > * { grid-column: 1 / -1; }
-.creator-payment-export-dialog > label:not(:has(input[type="checkbox"])) { grid-column: auto; }
-@media (max-width: 640px) { .creator-payment-export-dialog { grid-template-columns: minmax(0, 1fr); } }
-.creator-payment-export-dialog > label { display: grid; gap: 6px; font-size: 12.5px; color: var(--foreground); }
-.creator-payment-export-dialog > label:has(input[type="checkbox"]) { display: flex; }
-.creator-payment-export-dialog input, .creator-payment-export-dialog select { border-radius: 8px; height: 36px; font-size: 12.5px; }
-.creator-payment-export-dialog input[type="checkbox"] { height: 16px; width: 16px; }
 [data-campaign-workspace-scroll] { overflow-anchor: none; }
 .thinkway-creator-payments .creator-payment-flybar [role="toolbar"] { color: #f8fafc; min-height: 62px; }
 .thinkway-creator-payments .creator-payment-flybar [role="toolbar"] > div > p { color: #f8fafc; }
-.thinkway-creator-payments .creator-payment-flybar-actions button { background: #fff; color: #0057ff; border-color: #fff; white-space: nowrap; }
 .thinkway-creator-payments .creator-payment-flybar [aria-label="Clear selection"] { background: #333740; color: #fff; }
-@media (min-width: 1024px) {
-  .thinkway-creator-payments .creator-payment-fields { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
 @media (max-width: 767px) {
   .creator-payment-flybar [role="toolbar"] { flex-wrap: wrap; gap: 10px; max-height: 38vh; overflow-y: auto; }
-  .creator-payment-flybar-totals { flex-wrap: wrap; gap: 8px 0; }
-  .creator-payment-flybar-totals > div { min-width: 90px; padding: 0 8px; }
   .creator-payments-has-selection { padding-bottom: 40vh; }
 }
 /* Indeterminate loading: no invented percentages or empty creator totals. */

@@ -326,28 +326,3 @@
 
 /* A static quotation header must keep Save available on short screens. */
 .quotation-editor-rd4.discovery-suite .tw-frozen--static .tw-mr{display:flex}
-
-.tw-category-editor{padding:16px 0;color:#fff;font-size:13px;min-width:0;}
-.tw-category-editor>strong{display:block;margin-bottom:8px;font-size:12px;}
-.tw-category-editor__chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
-.tw-category-editor__chip{display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid #ffffff55;border-radius:16px;background:#ffffff22;max-width:100%;overflow-wrap:anywhere;}
-.tw-category-editor__chip button{background:transparent;border:0;color:inherit;cursor:pointer;min-width:24px;min-height:24px;font:inherit;}
-.tw-category-editor select{width:100%;max-width:100%;border:1px solid #ffffff55;border-radius:8px;background:#fff;color:#17213a;padding:8px;font:inherit;}
-.tw-category-editor small{display:block;line-height:1.5;margin-top:6px;color:#e4edff;}
-
-.tw-category-editor--plain{color:#17213a;}
-.tw-category-editor--plain .tw-category-editor__chip{background:#edf3ff;border-color:#cad7ed;}
-.tw-category-editor--plain small{color:#52627a;}
-
-.tw-category-editor__toggle,.tw-category-editor__picker button { border:1px solid #dce4f5; border-radius:8px; background:#fff; color:#153a7a; padding:9px 12px; font:inherit; text-align:left; }
-.tw-category-editor__picker { display:grid; gap:8px; padding:10px; border-radius:10px; background:#fff; color:#172b4d; }
-.tw-category-editor__picker > input { min-width:0; width:100%; padding:9px; border:1px solid #cdd8eb; border-radius:7px; color:#172b4d; background:#fff; font:inherit; }
-.tw-category-editor__options { max-height:190px; overflow-y:auto; display:grid; gap:3px; }
-.tw-category-editor__options label { display:flex; align-items:center; gap:8px; padding:7px 3px; font:inherit; cursor:pointer; }
-.tw-category-editor__options input { flex:0 0 auto; width:16px; height:16px; }
-.tw-category-editor__picker small { color:#52627c; }
-.tw-category-editor button:disabled { opacity:.55; cursor:default; }
-
-.tw-category-editor__pending { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.tw-category-editor__pending small { flex-basis:100%; }
-.tw-category-editor__pending button { border:1px solid #dce4f5; border-radius:8px; padding:9px 14px; background:#fff; color:#153a7a; font:inherit; }

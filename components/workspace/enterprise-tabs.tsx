@@ -6,7 +6,7 @@
  * Do not add page-specific tab CSS overrides.
  */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GripVerticalIcon } from "lucide-react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 
@@ -57,9 +57,35 @@ export function EnterpriseTabsList({
   children,
   "aria-label": ariaLabel = "Workspace tabs",
 }: EnterpriseTabsListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || overflow !== "scroll") return;
+    let frame = 0;
+    const revealSelected = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const selected = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        if (!selected || list.clientWidth === 0) return;
+        const bounds = list.getBoundingClientRect();
+        const tab = selected.getBoundingClientRect();
+        const delta = tab.left < bounds.left ? tab.left - bounds.left
+          : tab.right > bounds.right ? tab.right - bounds.right : 0;
+        // Move only the tab strip: scrollIntoView also jumps the campaign body.
+        if (delta) list.scrollBy({ left: delta, behavior: "instant" });
+      });
+    };
+    const mutations = new MutationObserver(revealSelected);
+    mutations.observe(list, { subtree: true, attributes: true, attributeFilter: ["aria-selected"], childList: true });
+    const resize = new ResizeObserver(revealSelected);
+    resize.observe(list);
+    revealSelected();
+    return () => { mutations.disconnect(); resize.disconnect(); cancelAnimationFrame(frame); };
+  }, [overflow]);
   return (
     <div className={cn("enterprise-tabs", className)} data-variant={variant}>
       <TabsPrimitive.List
+        ref={listRef}
         data-slot="enterprise-tabs"
         data-overflow={overflow}
         aria-label={ariaLabel}

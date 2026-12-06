@@ -4,6 +4,7 @@ import { SendIcon } from "lucide-react";
 import { useCallback, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { hasValidVendorEmail } from "@/lib/io/vendor-io-delivery";
+import { vendorIoEmailReadiness } from "@/lib/io/vendor-io-email-readiness";
 
 import { Button } from "@/components/ui/button";
 import { usePlatformBulkOperation } from "@/components/workspace/bulk-operations";
@@ -33,6 +34,7 @@ export function VendorIoHeaderSend({
   const { run, isRunning } = usePlatformBulkOperation();
   const refreshAfterOperationalMutation = useRefreshCampaignAfterOperationalMutation();
   const selectedCount = selectedRows.length;
+  const notReadyCount = selectedRows.filter(row => !vendorIoEmailReadiness(row).ready).length;
   const rowsRef = useRef(selectedRows);
   rowsRef.current = selectedRows;
 
@@ -52,6 +54,7 @@ export function VendorIoHeaderSend({
   }, [refreshAfterOperationalMutation]);
 
   function sendSelected() {
+    if (notReadyCount) return;
     const missing = selectedRows.filter(row => !hasValidVendorEmail(row.influencer_email));
     if (missing.length) toast.warning(`${missing.length} Creator IO${missing.length === 1 ? "" : "s"} will not be sent: missing or invalid creator email.`, { description: missing.map(row => row.influencer_name).join(", ") });
     if (selectedCount === 0) return;
@@ -116,7 +119,8 @@ export function VendorIoHeaderSend({
     <Button
       type="button"
       size="sm"
-      disabled={isRunning}
+      disabled={isRunning || notReadyCount > 0}
+      title={notReadyCount ? "Complete the required details of the selected IOs before sending." : undefined}
       onClick={sendSelected}
       className={cn(
         OPERATIONAL_CHROME_LABEL,
@@ -124,7 +128,7 @@ export function VendorIoHeaderSend({
       )}
     >
       <SendIcon className="size-3.5" />
-      {isRunning ? "Updating…" : `${sendLabel} (${selectedCount})`}
+      {isRunning ? "Updating…" : notReadyCount ? `${notReadyCount} IO${notReadyCount === 1 ? "" : "s"} not ready to send` : `${sendLabel} (${selectedCount})`}
     </Button>
   );
 }

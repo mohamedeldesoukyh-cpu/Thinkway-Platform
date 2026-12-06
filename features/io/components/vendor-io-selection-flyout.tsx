@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { hasValidVendorEmail } from "@/lib/io/vendor-io-delivery";
+import { vendorIoEmailReadiness } from "@/lib/io/vendor-io-email-readiness";
 
 import { usePlatformBulkOperation } from "@/components/workspace/bulk-operations";
 import {
@@ -152,7 +153,9 @@ export function VendorIoSelectionFlyout({
     [selectedRows]
   );
 
+  const notReadyCount = selectedRows.filter(row => !vendorIoEmailReadiness(row).ready).length;
   function sendSelected() {
+    if (notReadyCount) return;
     const missing = selectedRows.filter(row => !hasValidVendorEmail(row.influencer_email));
     if (missing.length) toast.warning(`${missing.length} Creator IO${missing.length === 1 ? "" : "s"} will not be sent: missing or invalid creator email.`, { description: missing.map(row => row.influencer_name).join(", ") });
     runOnRows(sendLabel, selectedRows, mutateVendorIoSend);
@@ -243,9 +246,9 @@ export function VendorIoSelectionFlyout({
     id: "send",
     label: isRunning
       ? `Updating…`
-      : `${sendLabel} (${selectedCount})`,
+      : notReadyCount ? `${notReadyCount} IO${notReadyCount === 1 ? "" : "s"} not ready to send` : `${sendLabel} (${selectedCount})`,
     icon: SendIcon,
-    disabled: isRunning,
+    disabled: isRunning || notReadyCount > 0,
     loading: isRunning,
     onClick: sendSelected,
   };

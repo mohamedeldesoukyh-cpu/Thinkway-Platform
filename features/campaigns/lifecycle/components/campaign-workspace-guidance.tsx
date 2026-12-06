@@ -9,16 +9,18 @@ type Props = {
   onContinue?: () => void;
   action?: ReactNode;
   className?: string;
+  decisionCenterVisible?: boolean;
 };
 
 /**
  * Workspace restrictions are distinct from follow-up in an earlier stage.
  */
-export function CampaignWorkspaceGuidance({ guidance, onContinue, action, className }: Props) {
+export function CampaignWorkspaceGuidance({ guidance, onContinue, action, className, decisionCenterVisible }: Props) {
   const locked = Boolean(guidance.isLocked);
   if (!guidance.outOfBand || !guidance.currentSituation) return null;
   // Completed earlier workspaces do not need a navigation reminder.
   if (!locked && !guidance.unlockHint) return null;
+  if (decisionCenterVisible && guidance.isNavigationReminder && !locked && !action) return null;
 
   return (
     <aside

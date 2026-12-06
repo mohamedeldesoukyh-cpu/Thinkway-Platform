@@ -382,9 +382,13 @@ export function AssignmentSafeGrid({
     let cost = 0;
     let gp = 0;
     let totalBilling = 0;
+    const includedDeliverableIds = new Set(selectedDeliverableIds);
     for (const id of selectedLineIds) {
       const row = preparedRows.find((r) => r.lineId === id);
       if (!row) continue;
+      for (const deliverable of row.group.deliverables) {
+        includedDeliverableIds.add(deliverable.id);
+      }
       const line = row.group.line;
       const revenueBeforeVat = Number(line.revenue_before_vat ?? line.revenue) || 0;
       const costBeforeVat = Number(line.cost_before_vat ?? line.cost) || 0;
@@ -416,7 +420,7 @@ export function AssignmentSafeGrid({
       cost,
       gp,
       totalBilling,
-      deliverables: selectedDeliverableIds.size,
+      deliverables: includedDeliverableIds.size,
       currency: currencies.size === 1 ? [...currencies][0]! : null,
       currencyMixed: currencies.size > 1,
     };

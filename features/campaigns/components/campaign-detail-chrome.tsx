@@ -113,7 +113,7 @@ export function CampaignDetailChrome({
     };
 
     // Expanding the content viewport can clamp scrollTop on short panels.
-    // Only user upward intent may expand the header; never resize feedback.
+    // The full header retains its height; allow programmatic focus scrolling to restore it too.
     const onWheel = (event: WheelEvent) => { upwardIntent = event.deltaY < 0; if (upwardIntent) onScroll(); };
     const onTouchStart = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0; };
     const onTouchMove = (event: TouchEvent) => { const next = event.touches[0]?.clientY ?? touchY; upwardIntent = next > touchY; touchY = next; if (upwardIntent) onScroll(); };
@@ -121,7 +121,7 @@ export function CampaignDetailChrome({
     const onScroll = () => {
       const y = scroller.scrollTop;
       // Hysteresis avoids mini on/off chatter near the threshold.
-      const nextMini = miniState ? !(upwardIntent && y < headerHeight() - 56) : y > headerHeight() - 8;
+      const nextMini = miniState ? !(y < headerHeight() - 56) : y > headerHeight() - 8;
       if (nextMini === miniState) return;
       miniState = nextMini;
       setMini(nextMini);
@@ -311,7 +311,7 @@ export function CampaignDetailChrome({
         ) : null}
 
 
-      {stepper}
+      <div className="wr-campaign-tab-rail">{stepper}</div>
 
 
     </div>

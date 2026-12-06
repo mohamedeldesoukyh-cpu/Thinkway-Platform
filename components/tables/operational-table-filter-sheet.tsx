@@ -54,6 +54,7 @@ export function OperationalTableFilterSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
+        showCloseButton={false}
         side="right"
         className={cn(
           operationalTableChrome.panelShell,
