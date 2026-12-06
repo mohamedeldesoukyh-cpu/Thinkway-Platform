@@ -1008,7 +1008,7 @@ export function EditablePostRow({
         return (
           <AssignmentGridCell key={parentColumnId} columnId={parentColumnId} childColumnId={PARENT_TRACK_TO_CHILD_FIELD[parentColumnId]} className={GRID_CELL.invoice}>
             {post.invoice_document_number ? (
-              <Link href={`/billing/invoices/${post.invoice_id}`} className="text-[9px] hover:underline">
+              <Link target="_blank" rel="noopener noreferrer" href={`/billing/invoices/${post.invoice_id}`} className="text-[9px] hover:underline">
                 <DocumentNumber value={post.invoice_document_number} showCanonicalTitle={false} />
               </Link>
             ) : (
