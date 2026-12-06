@@ -32,7 +32,7 @@ export function FinanceCorrectionReview({correction}:{correction:Correction}){
     <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={busy||attempted} onChange={e=>setConfirmed(e.target.checked)}/>I reviewed the source, company, amounts, tax and accruals, and checked for existing manual or provisional entries. I approve this document’s posting/linking.</label>
     <Button className="mt-3" disabled={!confirmed||busy||attempted} onClick={()=>void execute()}>{busy?"Posting and verifying…":"Approve and apply correction"}</Button>
     {message&&<p role="status" className="mt-3 text-sm">{message}</p>}
-    {journal&&<Link className="mt-2 block underline" href={`/accounting?company=${correction.company}&journal=${journal}#journals`}>View verified journal</Link>}
+    {journal&&<Link target="_blank" rel="noopener noreferrer" className="mt-2 block underline" href={`/accounting?company=${correction.company}&journal=${journal}#journals`}>View verified journal</Link>}
     {attempted&&!journal&&!busy&&<p className="mt-2 text-sm">Refresh the report before taking any further action on this document.</p>}
   </section>;
 }
