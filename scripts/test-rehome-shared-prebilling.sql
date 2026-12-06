@@ -30,6 +30,11 @@ BEGIN
  PERFORM tw_accounting_mapping_save(c,'assignment_cost','511001',NULL,0);
  PERFORM tw_accounting_mapping_save(c,'accrued_cost','212001',NULL,0);
  RESET ROLE;
+ -- Reproduce production: original VAT on posting account 231001; current
+ -- default is the newer customer-control account 231002.
+ INSERT INTO tw_accounting_accounts SELECT (jsonb_populate_record(NULL::tw_accounting_accounts,to_jsonb(ac)||jsonb_build_object('code','231002','name','Output VAT - Customer control'))).* FROM tw_accounting_accounts ac WHERE company_id=c AND code='231001';
+ UPDATE tw_accounting_accounts SET kind='Posting',subledger=NULL WHERE company_id=c AND code='231001';
+ PERFORM tw_accounting_mapping_save(c,'output_vat','231002',NULL,0);
  INSERT INTO invoices(id,document_number,client_id,issue_date,currency,subtotal,tax_amount,total,revenue_before_vat,revenue_vat_amount,revenue_after_vat) VALUES(inv,'QA-QUEUE-'||inv,client,'2026-01-15','EGP',1000,140,1140,1000,140,1140);
  INSERT INTO invoice_line_items(invoice_id,sort_order,description,quantity,unit_price,revenue_before_vat,revenue_vat_percent,campaign_line_id,metadata) VALUES(inv,1,'Accrual test',1,1000,1000,14,l.id,'{"accounting_components":{"assignment_revenue":1000,"usage_rights_revenue":0,"agency_fee":0},"operational_source_amount":1000}');
  UPDATE invoices SET amounts_finalized_at=now() WHERE id=inv;
@@ -86,6 +91,8 @@ BEGIN
  INSERT INTO tw_accounting_deferral_movements(deferral_id,company_id,journal_id,kind,amount,foreign_amount,request_id,created_by)
  SELECT id,c,historic_offset,'recognition',2000,2000,historic_offset,actor FROM tw_accounting_live_deferrals WHERE release_journal_id=historic_offset;
  EXECUTE $s$CREATE OR REPLACE FUNCTION tw_accounting_invoice_mapping_preview(p_invoice uuid,p_company uuid,p_receivable text,p_revenue text,p_vat text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $f$ SELECT tw_accounting_mixed_invoice_plan(p_invoice,p_company,tw_accounting_invoice_mapping_preview_before_mixed(p_invoice,p_company,p_receivable,p_revenue,p_vat)); $f$ $s$;
+
+ UPDATE tw_accounting_journal_lines SET account_code='231001',account_name='Output VAT' WHERE journal_id IN(j,other_j) AND account_code='231002';
  PERFORM pg_temp.rehome_prebilling((SELECT id FROM tw_accounting_live_deferrals WHERE release_journal_id=historic_offset),ARRAY[j,other_j]);
  SELECT jsonb_agg(to_jsonb(x) ORDER BY journal_id,line_number) INTO before_lines FROM tw_accounting_journal_lines x WHERE journal_id IN(note,historic_offset);
  SELECT count(*) INTO n FROM tw_accounting_journals WHERE company_id=c;
@@ -125,6 +132,7 @@ BEGIN
  q:=tw_accounting_media_source(c,'client_invoice',inv);PERFORM tw_accounting_media_post(c,'client_invoice',inv,q->>'token');
  IF n+1<>(SELECT count(*) FROM tw_accounting_journals WHERE company_id=c) THEN RAISE EXCEPTION 'Correction retry duplicated achievement';END IF;
  IF EXISTS(SELECT journal_id FROM tw_accounting_journal_lines WHERE company_id=c GROUP BY journal_id HAVING sum(debit-credit)<>0) THEN RAISE EXCEPTION 'Corrected JVs unbalanced';END IF;
+ IF EXISTS(SELECT 1 FROM tw_accounting_journal_lines WHERE journal_id IN(j,other_j) AND account_code='231002') THEN RAISE EXCEPTION 'Repost moved historic VAT';END IF;
  RAISE NOTICE 'PASS legacy repair, unchanged achievement, unrelated offset preserved, same original JVs, sequential and simultaneous unpost/repost twice, no duplicate recognition, balances unchanged';
 END $$;
 ROLLBACK;
