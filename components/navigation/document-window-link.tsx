@@ -2,13 +2,14 @@
 
 import type { ComponentProps } from "react";
 import { openDocumentPreview } from "@/lib/navigation/preview-navigation";
+import { documentTabDestination } from "@/lib/navigation/document-tab";
 
 /** Invoice views preserve the source tab; other previews retain cached navigation. */
 export function DocumentWindowLink({ href, children, ...props }: ComponentProps<"a"> & { href: string }) {
   function captureSource(event: { currentTarget: HTMLAnchorElement }) {
     const destination = new URL(href, window.location.origin);
     destination.searchParams.set("returnTo", window.location.pathname + window.location.search + window.location.hash);
-    event.currentTarget.href = destination.toString();
+    event.currentTarget.href = documentTabDestination(destination.toString(), window.location.origin);
   }
   return <a {...props} href={href} target="_blank" rel="noopener noreferrer"
     onClick={event => {

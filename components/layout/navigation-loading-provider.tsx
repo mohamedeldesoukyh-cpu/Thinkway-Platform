@@ -5,6 +5,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState, useTransition }
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { PREVIEW_NAVIGATION_EVENT } from "@/lib/navigation/preview-navigation";
+import { documentTabDestination } from "@/lib/navigation/document-tab";
 
 import { ThinkwayPageLoader } from "@/components/layout/thinkway-page-loader";
 
@@ -88,13 +89,25 @@ function NavigationLoadingOverlay() {
   }, [pathname, search]);
 
   useEffect(() => {
+    function markDocumentTab(event: Event) {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[href][target="_blank"]');
+      if (link && !link.hasAttribute('download')) link.href = documentTabDestination(link.href, window.location.origin);
+    }
     function handleClick(event: MouseEvent) {
+      markDocumentTab(event);
       if (!shouldStartNavigation(event, pathname)) return;
       setIsNavigating(true);
     }
 
     document.addEventListener("click", handleClick, true);
-    return () => document.removeEventListener("click", handleClick, true);
+    document.addEventListener("auxclick", markDocumentTab, true);
+    document.addEventListener("contextmenu", markDocumentTab, true);
+    return () => {
+      document.removeEventListener("click", handleClick, true);
+      document.removeEventListener("auxclick", markDocumentTab, true);
+      document.removeEventListener("contextmenu", markDocumentTab, true);
+    };
   }, [pathname]);
 
   // Failsafe: downloads / aborted navigations never change the URL.
