@@ -2,6 +2,7 @@ import {numberSearch} from '@/features/accounting/fiscal-context';
 import { statementAccountCodes } from '@/features/accounting/statement-model';
 import {settlementSchema as voucher} from '@/features/accounting/settlement-validation';
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { accountingContext } from '@/features/accounting/setup-server';
 import { isoDate } from '@/features/accounting/journal-validation';
@@ -57,9 +58,10 @@ export async function POST(request:Request){const csrf=assertCsrfRequest(request
  else if(body.operation==='post'){r=await db.rpc('tw_accounting_post_with_aux',{p_operation:'settlement',p_auxiliaries:{},p_id:uuid.parse(body.id),p_value:voucher.parse(body.value),p_expected:z.record(z.string(),z.unknown()).parse(body.expected)});}
  else if(body.operation==='reverse'){const v=z.object({id:uuid,company:uuid,date:isoDate,reason:z.string().trim().min(3).max(500)}).parse(body.value);r=await db.rpc('tw_accounting_settlement_reverse',{p_id:v.id,p_company:v.company,p_date:v.date,p_reason:v.reason});}
  else if(body.operation==='cost-invoice-expectation'){const v=z.object({company:uuid,id:uuid,version:z.number().int().positive(),notExpected:z.boolean(),reason:z.string().trim().min(3).max(500)}).parse(body.value);r=await db.rpc('tw_accounting_cost_invoice_expectation',{p_company:v.company,p_id:v.id,p_version:v.version,p_not_expected:v.notExpected,p_reason:v.reason});}
+ else if(body.operation==='cost-unpost'){const v=z.object({company:uuid,id:uuid,version:z.number().int().positive(),reason:z.string().trim().min(3).max(500)}).parse(body.value);const result=await db.rpc('tw_accounting_cost_unpost',{p_company:v.company,p_id:v.id,p_version:v.version,p_reason:v.reason});if(result.error)throw Error(result.error.message);const row=await db.from('tw_accounting_cost_invoices').select('*').eq('company_id',v.company).eq('id',v.id).single();if(row.error)throw Error(row.error.message);revalidatePath('/campaigns','layout');return reply(row.data);}
  else if(body.operation==='cost-save'){r=await db.rpc('tw_accounting_post_with_aux',{p_operation:'cost-save',p_auxiliaries:{},p_value:cost.parse(body.value)});}
  else if(body.operation==='cost-post'){const v=z.object({id:uuid,company:uuid,version:z.number().int().positive(),rate:z.string().regex(/^\d+(\.\d{1,8})?$/)}).parse(body.value);r=await db.rpc('tw_accounting_post_with_aux',{p_operation:'cost-post',p_auxiliaries:{},p_value:v});}
  else if(body.operation==='cost-reconcile'){const v=z.object({id:uuid,company:uuid,version:z.number().int().positive(),auxiliaries:auxiliaryChoices,date:isoDate,number:z.string().trim().min(1).max(120),supplierDate:isoDate,net:amount,tax:amount,vat:code,reference:z.string().trim().min(3).max(500)}).parse(body.value);r=await db.rpc('tw_accounting_post_with_aux',{p_operation:'cost-reconcile',p_auxiliaries:v.auxiliaries,p_value:v});}
- else throw new Error('Unknown operation');if(r.error)return reply({error:r.error.message},r.error.code==='42501'?403:r.error.code==='40001'?409:400);return reply(r.data);
+ else throw new Error('Unknown operation');if(r.error)return reply({error:r.error.message},r.error.code==='42501'?403:r.error.code==='40001'?409:400);if(['cost-post','cost-reconcile'].includes(body.operation))revalidatePath('/campaigns','layout');return reply(r.data);
 }catch(e){return reply({error:message(e)},400);}}
 
