@@ -5,7 +5,7 @@
    are the same product. Namespaced under .sl-redesign.
    ================================================================== */
 .sl-redesign{
- --q-blue:#0057FF; --q-blue-i:#0B52E0; --q-blue-d:#0040CC; --q-blue-l:#1A6FFF;
+ --q-blue:#0057FF; --q-blue-i:#0B52E0; --q-blue-d:#0040CC;
  --q-grad:linear-gradient(135deg,#0040CC 0%,#0057FF 45%,#1A6FFF 100%);
  --q-lav:#EFF4FF;
  --q-ink:#0B0F1A; --q-ink2:#3E4659; --q-mut:#667085; --q-faint:#98A2B3;
@@ -13,13 +13,12 @@
  --q-bg:#F6F8FC; --q-surf:#FFFFFF; --q-soft:#F3F6FB;
  --q-hair:#E7ECF4; --q-line:#D8E0EE;
  --q-ok:#0A7A55; --q-ok-b:#E6F7F0; --q-wrn:#8A5D12; --q-wrn-b:#FFF6E8;
- --q-bad:#C12121; --q-bad-b:#FDF1F1; --q-vio:#5B3FD1; --q-vio-b:#F2EEFE;
+ --q-bad:#C12121; --q-bad-b:#FDF1F1; --q-vio:#5B3FD1;
  --q-sans:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;
  --q-ar:'Noto Sans Arabic','Geist',system-ui,sans-serif;
  --q-mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
- --q-r-s:7px; --q-r:10px; --q-r-l:13px; --q-r-x:17px;
+ --q-r-s:7px; --q-r:10px; --q-r-l:13px;
  --q-e1:0 1px 2px rgba(11,15,26,.05);
- --q-e2:0 4px 14px -6px rgba(11,15,26,.16);
  --q-e3:0 18px 44px -16px rgba(11,15,26,.34);
  --q-ring:0 0 0 3px rgba(0,87,255,.13);
  --q-ez:cubic-bezier(.23,1,.32,1);
@@ -81,7 +80,6 @@
 .sl-redesign .sl-crumb button{color:#fff;background:none;border:0;cursor:pointer;font:600 11.5px var(--q-sans);
  padding:0}
 .sl-redesign .sl-crumb button:hover{text-decoration:underline}
-.sl-redesign .sl-nav button:hover:not(:disabled){background:rgba(255,255,255,.22)}
 .sl-redesign .sl-head .q-b{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26);color:#fff}
 .sl-redesign .sl-head .q-b:hover:not(:disabled){background:rgba(255,255,255,.26);
  border-color:rgba(255,255,255,.45);color:#fff}
