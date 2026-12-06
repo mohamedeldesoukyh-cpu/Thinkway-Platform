@@ -24,6 +24,7 @@ BEGIN
  SELECT version INTO v FROM tw_accounting_cost_invoices WHERE id=cost;
  adjustment:=tw_accounting_cost_reconcile(cost,c,v,current_date,'SYNC-ROLLBACK-1',current_date,a.cost_before_vat,round(a.cost_before_vat*.14,2),'141001','Supplier invoice VAT received');
  IF NOT EXISTS(SELECT 1 FROM campaign_influencers WHERE id=a.id AND cost_vat_percent=14 AND cost_after_vat=a.cost_before_vat+round(a.cost_before_vat*.14,2) AND vendor_payment_status='pending') THEN RAISE EXCEPTION 'Assignment VAT/outstanding status did not update'; END IF;
+ IF EXISTS(SELECT 1 FROM campaign_lines WHERE id=a.campaign_line_id AND (cost_base IS DISTINCT FROM round(cost/CASE WHEN fx_rate>0 THEN fx_rate ELSE 1 END,2) OR profit_base IS DISTINCT FROM round(revenue_base-cost_base,2))) THEN RAISE EXCEPTION 'Base currency reporting totals stale'; END IF;
  IF NOT EXISTS(SELECT 1 FROM campaign_lines WHERE id=a.campaign_line_id AND cost_vat_percent=14) THEN RAISE EXCEPTION 'Assignment line did not update'; END IF;
  SELECT source_id INTO STRICT source FROM tw_accounting_media_postings WHERE cost_id=cost;
  IF NOT EXISTS(SELECT 1 FROM creator_supplier_invoices WHERE id=source AND invoice_number='SYNC-ROLLBACK-1' AND vat_amount=round(a.cost_before_vat*.14,2)) THEN RAISE EXCEPTION 'Media invoice missing'; END IF;
@@ -65,6 +66,7 @@ BEGIN
  IF entries IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(e) ORDER BY e.id) FROM creator_payment_entries e WHERE assignment_id=a.id) THEN RAISE EXCEPTION 'Repost changed payments'; END IF;
  RAISE NOTICE 'PASS: invoice receive/revise, VAT add/remove, paid status, unchanged payments/client invoices, stale/no-op retries, rollback, Media deduplication, unpost/repost same JV and adjustment totals';
 END $$;
+
 
 
 
