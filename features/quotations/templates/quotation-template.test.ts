@@ -128,7 +128,7 @@ function mockDetail(overrides: Partial<QuotationDetail> = {}): QuotationDetail {
   assert.equal(payload.flags.itemizedPricing, true);
   assert.equal(payload.flags.showcaseCreators, false);
   assert.equal(payload.commercial.sectionNo, "02");
-  assert.equal(payload.quotation.number, "QT-2026-0001");
+  assert.equal(payload.quotation.number, "QT-26-1");
 }
 
 {
