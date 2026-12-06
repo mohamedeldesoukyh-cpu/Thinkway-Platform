@@ -1,4 +1,5 @@
 "use client";
+import { formatDocumentNumberForDisplay } from '@/lib/documents/format-document-number';
 import { useEffect, useRef, useState } from 'react';
 import { Paperclip, FileText, ImageIcon, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -10,8 +11,8 @@ import { validateInvoiceAttachment, type InvoiceAttachment } from './../invoice-
 export function InvoiceTaxAttachments({ invoiceId, invoiceNumber }: { invoiceId: string; invoiceNumber: string }) {
   const [open, setOpen] = useState(false);
   return <>
-    <Button type="button" variant="outline" size="icon" className="h-7 w-7" title="Attach electronic tax invoice" aria-label={`Electronic tax invoice attachments for ${invoiceNumber}`} onClick={() => setOpen(true)}><Paperclip size={14}/></Button>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-w-xl"><DialogTitle>Electronic tax invoice · {invoiceNumber}</DialogTitle><DialogDescription>Upload a PDF or image up to 10 MB. Attachments stay linked to this invoice without changing its amounts.</DialogDescription>{open && <InvoiceAttachmentContents invoiceId={invoiceId} canWrite/>}</DialogContent></Dialog>
+    <Button type="button" variant="outline" size="icon" className="h-7 w-7" title="Attach electronic tax invoice" aria-label={`Electronic tax invoice attachments for ${formatDocumentNumberForDisplay(invoiceNumber)}`} onClick={() => setOpen(true)}><Paperclip size={14}/></Button>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-w-xl"><DialogTitle>Electronic tax invoice · {formatDocumentNumberForDisplay(invoiceNumber)}</DialogTitle><DialogDescription>Upload a PDF or image up to 10 MB. Attachments stay linked to this invoice without changing its amounts.</DialogDescription>{open && <InvoiceAttachmentContents invoiceId={invoiceId} canWrite/>}</DialogContent></Dialog>
   </>;
 }
 
