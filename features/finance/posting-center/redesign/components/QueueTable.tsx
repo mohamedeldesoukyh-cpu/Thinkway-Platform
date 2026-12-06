@@ -20,6 +20,7 @@ import React from 'react';
 import type { Row } from '../types';
 import { money, postingDocumentDate, postingDocumentNumber } from '../format';
 import { Check, External, Lock, Warn } from './icons';
+import { PostingErrorHelp } from './PostingErrorHelp';
 
 export const COLUMNS = ['Select', 'Date', 'Number', 'Client / vendor',
   'Campaign', 'Currency', 'Net', 'VAT', 'Total', 'Accounting status'] as const;
@@ -113,8 +114,11 @@ export function QueueTable({
                         Invoice allocations</button>)}
 
                     {err && (
-                      <p className="pa-rowerr" role="alert">
-                        <Warn /> <span>{err}</span></p>)}
+                      <React.Fragment>
+                        <p className="pa-rowerr" role="alert" title="Select Why blocked / next steps below for guidance.">
+                          <Warn /> <span>{err}</span></p>
+                        <PostingErrorHelp error={err} posted={posted} company={company} journal={r.journal} />
+                      </React.Fragment>)}
                   </div>
                 </td>
               </tr>);
