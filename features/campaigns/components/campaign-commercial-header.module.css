@@ -63,8 +63,8 @@
 .context { display: flex; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; gap: 4px 14px; padding: 2px 14px 4px; color: rgb(255 255 255 / 85%); font-size: 10.5px; }
 .context b { font-weight: 600; }
 .fx { margin-inline-start: auto; color: #ffe2ae; }
-@media (min-width: 1200px) { .metrics { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
-@media (max-width: 600px) {
+@container workspace-header (min-width: 1200px) { .metrics { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+@container workspace-header (max-width: 600px) {
   .cells, .private .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cells > div { border-bottom: 1px solid rgb(255 255 255 / 14%); }
   .cells [data-slot="select-trigger"] { min-height: 44px; }
