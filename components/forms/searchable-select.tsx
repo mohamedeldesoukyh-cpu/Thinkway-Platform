@@ -48,7 +48,7 @@ export function SearchableSelect({
   onValueChange,
   options,
   placeholder = "Select…",
-  searchPlaceholder = "Search camp code or name…",
+  searchPlaceholder = "Search options…",
   disabled,
   className,
   contentClassName,
