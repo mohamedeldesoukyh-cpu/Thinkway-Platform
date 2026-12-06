@@ -1,4 +1,5 @@
 "use client";
+import { useVendorIoProfileRefresh } from './use-vendor-io-profile-refresh';
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 
 import { isActiveVendorIo } from "@/lib/io/active-vendor-io";
@@ -379,6 +380,7 @@ function readStoredSelection(campaignId: string): Set<string> {
 }
 
 export function VendorIoTab({ campaignId, rows, initialSelectedId = null }: Props) {
+  useVendorIoProfileRefresh(rows);
   const reloadVendorIos = useCampaignVendorIosRefresh();
   useEffect(() => {
     const refresh = () => { void reloadVendorIos?.().catch(() => {}); };

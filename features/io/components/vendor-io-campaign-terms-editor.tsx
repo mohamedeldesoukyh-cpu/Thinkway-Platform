@@ -3,7 +3,7 @@ import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-
 
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -20,7 +20,7 @@ type Field = "payment" | "usage" | "boosting" | "country" | "exclusivity";
 const selectClass = "min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: Field; onSaved: () => void }) {
-  const router = useRouter();
+  const refreshCampaign = useRefreshCampaignAfterOperationalMutation();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const current = row.special_payment_terms?.trim() ?? "";
@@ -48,7 +48,7 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
           });
           if (!result.ok) { setMessage(result.message); return; }
           toast.success(result.message);
-          router.refresh();
+          refreshCampaign();
           onSaved();
         } catch {
           setMessage("Could not save the terms. Please try again.");
@@ -83,7 +83,7 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
         <Label htmlFor={`payment-${row.id}`}>Payment terms</Label>
         <select id={`payment-${row.id}`} className={selectClass} value={payment}
           onChange={e => setPayment(e.target.value)} disabled={pending} autoFocus={field === "payment"}>
-          <option value="inherit">Use creator profile — {row.vendor_payment_terms_label}</option>
+          <option value="inherit">Use creator profile — {row.vendor_payment_terms_label || "Not set"}</option>
           {VENDOR_IO_PAYMENT_PRESETS.map(value => <option key={value} value={value}>{value}</option>)}
           <option value="custom">Custom / manual input</option>
         </select>
@@ -114,20 +114,20 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
   );
 }
 
-export function VendorIoCampaignTermsEditor({ row, field = "payment" }: { row: VendorIoRow; field?: Field }) {
+export function VendorIoCampaignTermsEditor({ row, field = "payment", triggerLabel, onNavigate }: { row: VendorIoRow; field?: Field; triggerLabel?: string; onNavigate?: () => void }) {
   const [open, setOpen] = useState(false);
   const label = field === "usage" ? usageRightsText(row.usage_rights)
     : field === "boosting" ? row.boosting_terms?.trim() || row.automatic_boosting_terms || "No boosting"
     : field === "exclusivity" ? row.exclusivity?.trim() || "Non-exclusive"
     : field === "country" ? vendorIoCountryLabel(resolveVendorIoCountry(row.compliance_country_code, row.creator_country_code))
     : row.effective_payment_terms_label || "Set payment terms";
-  return <Dialog open={open} onOpenChange={setOpen}>
+  return <Dialog open={open} onOpenChange={value => { setOpen(value); if (value) onNavigate?.(); }}>
     <DialogTrigger asChild>
       <button type="button" disabled={Boolean(row.is_superseded || row.sent_at || row.delivered_at || row.approved_at)}
         title={row.is_superseded || row.sent_at || row.delivered_at || row.approved_at ? "Issued IO terms are protected. Create a revision to change them." : undefined}
         aria-label={`Edit ${field === "usage" ? "usage rights" : field === "boosting" ? "boosting" : field === "exclusivity" ? "exclusivity" : field === "country" ? "compliance country" : "payment terms"} for ${row.influencer_name}`}
         className="min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm leading-snug text-primary hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
-        {label}
+        {triggerLabel ?? label}
       </button>
     </DialogTrigger>
     <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-xl border border-border bg-background p-0 sm:max-w-xl">
