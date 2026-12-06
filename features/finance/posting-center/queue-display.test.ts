@@ -4,11 +4,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { postingDocumentNumber, postingDocumentDate } from './queue-display';
 import { queueCampaignNames } from './queue-campaigns';
 
-test('shortens generated references without changing supplier invoice references',()=>{
-  assert.equal(postingDocumentNumber('INV-2026-00001','client_invoice'),'INV-2026-1');
-  assert.equal(postingDocumentNumber('CCN-2026-00120','client_credit_note'),'CCN-2026-120');
-  assert.equal(postingDocumentNumber('INV-2026-00001','supplier_invoice'),'INV-2026-00001');
-  assert.equal(postingDocumentNumber('External-00015','internal_cost'),'External-00015');
+test('removes padded display references consistently across posting document types',()=>{
+  assert.equal(postingDocumentNumber('INV-2026-00001','client_invoice'),'INV-26-1');
+  assert.equal(postingDocumentNumber('CCN-2026-00120','client_credit_note'),'CCN-26-120');
+  assert.equal(postingDocumentNumber('INV-2026-00001','supplier_invoice'),'INV-26-1');
+  assert.equal(postingDocumentNumber('External-00015','internal_cost'),'External-15');
+  assert.equal(postingDocumentNumber('IC-2026-000053','internal_cost'),'IC-26-53');
   assert.equal(postingDocumentDate('2026-06-19'),'19 Jun 2026');
 });
 

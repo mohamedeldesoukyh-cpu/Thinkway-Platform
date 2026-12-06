@@ -5,6 +5,7 @@ import { showErrorToastOnce, showSuccessToastOnce } from "@/lib/ui/toast-once";
 import { useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 
 import { Button } from "@/components/ui/button";
+import {AccountingLockReferences} from '@/features/campaigns/components/accounting-lock-references';
 import {
   OperationalFloatingActionBar,
 } from "@/components/workspace/operational-floating-action-bar";
@@ -206,6 +207,8 @@ export function FloatingSelectionBar({
         refreshAfterOperationalMutation();
       } else {
         showErrorToastOnce(result.message ?? "Un-generate failed.", {
+          description: result.blockingDocuments?.length ? <AccountingLockReferences documents={result.blockingDocuments}/> : undefined,
+          duration: result.blockingDocuments?.length ? Infinity : 5000,
           id: "assignment-vio-ungenerate",
         });
       }

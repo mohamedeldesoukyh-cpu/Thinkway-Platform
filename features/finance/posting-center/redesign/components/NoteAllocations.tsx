@@ -1,3 +1,4 @@
+import {formatDocumentNumberForDisplay} from "@/lib/documents/format-document-number";
 /* ==========================================================================
    Invoice allocation panel.
 
@@ -101,7 +102,7 @@ export function NoteAllocations({
   return (
     <section className="pa-card pa-alloc" aria-label="Note invoice allocations">
       <div className="pa-card__h">
-        <h2>Invoice allocations{data ? ` · ${data.note.number}` : ''}</h2>
+        <h2>Invoice allocations{data ? ` · ${formatDocumentNumberForDisplay(data.note.number)}` : ''}</h2>
         <span className="pa-sp" />
         <button type="button" className="pa-btn" disabled={busy} onClick={onClose}>
           Close allocations</button>
@@ -156,7 +157,7 @@ export function NoteAllocations({
                       return (
                         <tr key={inv.id} className={problem ? 'is-err' : undefined}>
                           <td data-label="Invoice">
-                            <span className="pa-no">{inv.number}</span>
+                            <span className="pa-no">{formatDocumentNumberForDisplay(inv.number)}</span>
                             {inv.id === data.note.invoice && (
                               <em className="pa-tag">Related invoice</em>)}
                             {inv.locked && (
@@ -176,7 +177,7 @@ export function NoteAllocations({
                           <td data-label="Allocate" className="pa-num">
                             <input
                               className={'pa-amount' + (problem ? ' is-err' : '')}
-                              aria-label={`Allocate ${inv.number}`}
+                              aria-label={`Allocate ${formatDocumentNumberForDisplay(inv.number)}`}
                               aria-invalid={problem ? true : undefined}
                               aria-describedby={problem ? `err-${inv.id}` : undefined}
                               inputMode="decimal"
@@ -247,7 +248,7 @@ export function NoteAllocations({
           + 'balances without creating another financial entry.'}
         detail={data ? (
           <ul className="pa-modal__list">
-            <li><span>Note</span><b>{data.note.number}</b></li>
+            <li><span>Note</span><b>{formatDocumentNumberForDisplay(data.note.number)}</b></li>
             <li><span>Lines</span><b>{lines.length}</b></li>
             <li><span>Allocated</span>
               <b>{money(entered)} {data.note.currency}</b></li>

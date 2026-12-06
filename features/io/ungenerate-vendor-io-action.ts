@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {isAccountingLockError,type AccountingLockReference} from '@/features/campaigns/accounting-lock-reference';
 
 import { syncCampaignHeaderStatus } from "@/lib/campaigns/sync-campaign-header-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -29,6 +30,7 @@ const ungenerateVendorIosFromLinesSchema = z.object({
 export type UngenerateVendorIoState = {
   ok: boolean;
   message?: string;
+  blockingDocuments?: AccountingLockReference[];
 };
 
 async function requireAuth() {
@@ -45,6 +47,13 @@ async function requireAuth() {
 
 async function reopenVendorIos(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, campaignId: string, ioIds: string[], reason: string) {
   const { error } = await supabase.rpc("reopen_vendor_ios_for_edit" as never, {p_campaign: campaignId, p_ios: ioIds, p_reason: reason} as never);
+  if(error&&isAccountingLockError(error.message)){
+    const {data:direct}=await supabase.from('campaign_lines').select('id').eq('campaign_header_id',campaignId).in('vendor_io_id',ioIds);
+    const {data:linked}=await supabase.from('vendor_io_lines').select('campaign_line_id').in('vendor_io_id',ioIds);
+    const lines=[...new Set([...(direct??[]).map(x=>x.id),...((linked??[]) as {campaign_line_id:string}[]).map(x=>x.campaign_line_id)].filter(Boolean))];
+    const refs=await supabase.rpc('campaign_accounting_lock_documents' as never,{p_campaign:campaignId,p_lines:lines.length?lines:null} as never);
+    return {ok:false as const,message:'This Vendor IO is locked by posted Accounting documents. Open the references below to review them before making a correction.',blockingDocuments:(refs.data??[]) as AccountingLockReference[]};
+  }
   return error ? {ok:false as const,message:error.message} : {ok:true as const};
 }
 
@@ -74,7 +83,7 @@ export async function ungenerateVendorIoAction(
 
   const result = await reopenVendorIos(supabase, campaignId, [vendorIoId], parsed.data.reason);
   if (!result.ok) {
-    return { ok: false, message: result.message };
+    return result;
   }
 
   await syncCampaignHeaderStatus(supabase, campaignId);

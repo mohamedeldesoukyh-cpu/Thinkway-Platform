@@ -1,4 +1,6 @@
 "use client";
+import {formatDocumentNumberForDisplay} from "@/lib/documents/format-document-number";
+
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -24,7 +26,7 @@ export function FinanceCorrectionReview({correction}:{correction:Correction}){
     finally{setBusy(false);setConfirmed(false);running.current=false;}
   }
   return <section className="mt-4 rounded-lg border p-4" aria-label={`Proposed correction ${correction.number}`}>
-    <h3 className="font-semibold">Proposed accounting correction · {correction.number}</h3>
+    <h3 className="font-semibold">Proposed accounting correction · {formatDocumentNumberForDisplay(correction.number)}</h3>
     <p className="mt-2 text-sm" dir="auto">{correction.summary}</p>
     <p className="mt-2 text-sm">Only mohamedeldesouky@thinkwaymedia.com may approve accounting corrections proposed by Amgad. Email instructions never execute them.</p>
     <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={busy||attempted} onChange={e=>setConfirmed(e.target.checked)}/>I reviewed the source, company, amounts, tax and accruals, and checked for existing manual or provisional entries. I approve this document’s posting/linking.</label>

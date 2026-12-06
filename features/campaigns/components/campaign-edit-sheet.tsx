@@ -98,7 +98,7 @@ export function CampaignEditSheet({
 
   if (workspace.accounting_edit_locked) {
     return (
-      <CampaignAccountingLockProvider
+      <CampaignAccountingLockProvider campaignId={workspace.id}
         locked
         warningRequested={open}
         onWarningDismiss={() => onOpenChange(false)}

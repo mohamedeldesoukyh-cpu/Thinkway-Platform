@@ -5,6 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import {AccountingLockReferences} from '@/features/campaigns/components/accounting-lock-references';
 import {
   Dialog,
   DialogContent,
@@ -112,7 +113,7 @@ export function AssignmentOperationalActionsFooter({
       setUngenerateOpen(false);
       setUngenerateReason("");
       refreshAfterOperationalMutation();
-    } else toast.error(ungenerateState.message);
+    } else toast.error(ungenerateState.message,{description:ungenerateState.blockingDocuments?.length?<AccountingLockReferences documents={ungenerateState.blockingDocuments}/>:undefined,duration:ungenerateState.blockingDocuments?.length?Infinity:5000,closeButton:true});
   }, [ungenerateState, refreshAfterOperationalMutation]);
 
   const visible = selectedLineIds.length > 0;
