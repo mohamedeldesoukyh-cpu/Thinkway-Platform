@@ -14,7 +14,9 @@ import { updateVendorIoCampaignTermsAction } from "@/features/io/update-vendor-i
 import { VENDOR_IO_PAYMENT_PRESETS } from "@/lib/io/vendor-io-campaign-terms";
 import { normalizeVendorIoCountry, resolveVendorIoCountry, vendorIoCountryLabel } from "@/lib/io/vendor-io-country";
 
-type Field = "payment" | "usage" | "country" | "exclusivity";
+import { usageRightsText } from "@/lib/io/vendor-io-scope-terms";
+
+type Field = "payment" | "usage" | "boosting" | "country" | "exclusivity";
 const selectClass = "min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: Field; onSaved: () => void }) {
@@ -25,7 +27,10 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
   const [payment, setPayment] = useState(!current ? "inherit" : VENDOR_IO_PAYMENT_PRESETS.some(p => p === current) ? current : "custom");
   const [manual, setManual] = useState(current);
   const [exclusivity, setExclusivity] = useState(row.exclusivity ?? "");
-  const [usage, setUsage] = useState(row.usage_rights ?? "");
+  const [usage, setUsage] = useState(usageRightsText(row.usage_rights));
+  const automaticBoosting = row.automatic_boosting_terms ?? "No boosting";
+  const [boosting, setBoosting] = useState(row.boosting_terms?.trim() || automaticBoosting);
+  const [customBoosting, setCustomBoosting] = useState(Boolean(row.boosting_terms?.trim()));
   const [country, setCountry] = useState(row.compliance_country_code ?? "");
   const inheritedCountry = normalizeVendorIoCountry(row.creator_country_code);
 
@@ -37,7 +42,7 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
         try {
           const result = await updateVendorIoCampaignTermsAction({
             id: row.id, campaign_header_id: row.campaign_header_id, updated_at: row.updated_at,
-            usage_rights: usage, exclusivity,
+            usage_rights: usage, exclusivity, boosting_terms: customBoosting ? boosting : "",
             special_payment_terms: payment === "inherit" ? "" : payment === "custom" ? manual : payment,
             compliance_country_code: country,
           });
@@ -51,11 +56,21 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
       });
     }}>
       <div className="space-y-2">
-        <Label htmlFor={`usage-${row.id}`}>Usage rights / usage period</Label>
+        <Label htmlFor={`usage-${row.id}`}>Usage rights</Label>
         <Textarea id={`usage-${row.id}`} value={usage} onChange={e => setUsage(e.target.value)}
           maxLength={2000} rows={3} autoFocus={field === "usage"} disabled={pending}
-          placeholder="e.g. 30 days from first publication, digital channels and paid ads" />
-        <p className="text-xs text-muted-foreground">Appears under Usage Period in the IO’s Engagement section.</p>
+          placeholder="No usage rights" />
+        <p className="text-xs text-muted-foreground">Defaults to No usage rights. Edit only to reflect the agreed usage rights.</p>
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={`boosting-${row.id}`}>Boosting</Label>
+          <span className="text-xs text-muted-foreground">{customBoosting ? "Custom" : "From deliverables"}</span>
+        </div>
+        <Textarea id={`boosting-${row.id}`} value={boosting} onChange={e => { setBoosting(e.target.value); setCustomBoosting(true); }}
+          maxLength={2000} rows={3} autoFocus={field === "boosting"} disabled={pending} placeholder="No boosting" />
+        <p className="text-xs text-muted-foreground">Filled from this assignment’s boosting deliverables. Edit to use different IO wording.</p>
+        {customBoosting && <Button type="button" variant="outline" size="sm" style={{ minHeight: 44 }} disabled={pending} onClick={() => { setBoosting(automaticBoosting); setCustomBoosting(false); }}>Reset to deliverables</Button>}
       </div>
       <div className="space-y-2">
         <Label htmlFor={`exclusivity-${row.id}`}>Exclusivity</Label>
@@ -90,8 +105,8 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
       </div>
       {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <Button type="button" variant="outline" onClick={onSaved} disabled={pending}>Cancel</Button>
-        <Button type="submit" disabled={pending || (payment === "custom" && !manual.trim())}>
+        <Button type="button" variant="outline" style={{ minHeight: 44 }} onClick={onSaved} disabled={pending}>Cancel</Button>
+        <Button type="submit" style={{ minHeight: 44 }} disabled={pending || (payment === "custom" && !manual.trim())}>
           {pending ? "Saving…" : "Save IO terms"}
         </Button>
       </div>
@@ -101,14 +116,16 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
 
 export function VendorIoCampaignTermsEditor({ row, field = "payment" }: { row: VendorIoRow; field?: Field }) {
   const [open, setOpen] = useState(false);
-  const label = field === "usage" ? row.usage_rights?.trim() || "Set usage rights"
+  const label = field === "usage" ? usageRightsText(row.usage_rights)
+    : field === "boosting" ? row.boosting_terms?.trim() || row.automatic_boosting_terms || "No boosting"
     : field === "exclusivity" ? row.exclusivity?.trim() || "Non-exclusive"
     : field === "country" ? vendorIoCountryLabel(resolveVendorIoCountry(row.compliance_country_code, row.creator_country_code))
     : row.effective_payment_terms_label || "Set payment terms";
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild>
       <button type="button" disabled={Boolean(row.is_superseded || row.sent_at || row.delivered_at || row.approved_at)}
-        aria-label={`Edit ${field === "usage" ? "usage rights" : field === "exclusivity" ? "exclusivity" : field === "country" ? "compliance country" : "payment terms"} for ${row.influencer_name}`}
+        title={row.is_superseded || row.sent_at || row.delivered_at || row.approved_at ? "Issued IO terms are protected. Create a revision to change them." : undefined}
+        aria-label={`Edit ${field === "usage" ? "usage rights" : field === "boosting" ? "boosting" : field === "exclusivity" ? "exclusivity" : field === "country" ? "compliance country" : "payment terms"} for ${row.influencer_name}`}
         className="min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm leading-snug text-primary hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
         {label}
       </button>

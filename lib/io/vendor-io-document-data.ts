@@ -1,3 +1,5 @@
+import { usageRightsText, boostingText } from './vendor-io-scope-terms';
+import { vendorIoLegalName } from './vendor-io-legal-name';
 import { plannedPostingDate, formatPlannedPostingDates } from "@/lib/campaigns/planned-posting-date";
 import { creatorRegistration } from '@/lib/vendors/creator-registration';
 import { resolveVendorIoVatAmount } from "./vendor-io-vat";
@@ -24,7 +26,7 @@ export async function loadVendorIoDocumentData(
   const { data: vendorIo, error: vioError } = await supabase
     .from("vendor_ios")
     .select(
-      "id, document_number, revision_number, amount, currency_code, status, usage_rights, exclusivity, compliance_country_code, special_payment_terms, terms_text, created_at, influencer_id, campaign_header_id"
+      "id, document_number, revision_number, amount, currency_code, status, usage_rights, boosting_terms, exclusivity, compliance_country_code, special_payment_terms, terms_text, created_at, influencer_id, campaign_header_id"
     )
     .eq("id", vendorIoId)
     .single();
@@ -41,6 +43,7 @@ export async function loadVendorIoDocumentData(
     currency_code: string;
     status: string;
     usage_rights: string | null;
+    boosting_terms: string | null;
     exclusivity: string | null;
     compliance_country_code: string | null;
     special_payment_terms: string | null;
@@ -270,7 +273,8 @@ export async function loadVendorIoDocumentData(
     currencyCode: typedVio.currency_code,
     status: typedVio.status,
     amount: Number(typedVio.amount),
-    usageRights: typedVio.usage_rights,
+    usageRights: usageRightsText(typedVio.usage_rights),
+    boostingTerms: boostingText(typedVio.boosting_terms, rawDeliverables ?? []),
     exclusivity: typedVio.exclusivity,
     terms: resolveEffectiveVendorIoTerms(
       typedInfluencer.vendor_io_terms_text,
@@ -284,7 +288,7 @@ export async function loadVendorIoDocumentData(
     influencer: {
       id: typedInfluencer.id,
       displayName: typedInfluencer.display_name,
-      legalName: typedInfluencer.legal_name,
+      legalName: vendorIoLegalName(typedInfluencer),
       email: typedInfluencer.email,
       phone: typedInfluencer.phone,
       nationality: typedInfluencer.nationality,
@@ -305,7 +309,7 @@ export async function loadVendorIoDocumentData(
       clientName: typedCampaign.clients?.legal_name ?? typedCampaign.clients?.name ?? "—",
       brandName: typedCampaign.brands?.name ?? "—",
       channels: platforms.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(", "),
-      usagePeriod: typedVio.usage_rights,
+      usagePeriod: usageRightsText(typedVio.usage_rights),
     },
     influencerMetrics: {
       handle: primaryAccount
