@@ -16,6 +16,7 @@ import { CREATOR_DETAIL_SHEET_MAX_WIDTH_PX } from "@/features/discovery/componen
 import { APP_MAIN_HALF_PANEL_WIDTH } from "@/lib/layout/app-sidebar-width";
 import { initialsFromName } from "@/lib/campaigns/assignment-detail-presenters";
 import { cn } from "@/lib/utils";
+import { useSelectedTabVisibility } from "@/lib/hooks/use-selected-tab-visibility";
 
 export const OPERATIONAL_DETAIL_SHEET_STYLE: CSSProperties = {
   width: APP_MAIN_HALF_PANEL_WIDTH,
@@ -350,8 +351,9 @@ export function ClientApprovalPill({ status }: { status: string | null }) {
 }
 
 export function DetailTabList({ children }: { children: ReactNode }) {
+  const tabsRef = useSelectedTabVisibility();
   return (
-    <div className="wr-detail-tabs shrink-0 border-b border-border/60 px-6">{children}</div>
+    <div ref={tabsRef} className="wr-detail-tabs shrink-0 border-b border-border/60 px-6" style={{ overflowX: "auto" }}>{children}</div>
   );
 }
 
