@@ -49,14 +49,7 @@ type EnterpriseTabsListProps = {
   "aria-label"?: string;
 };
 
-export function EnterpriseTabsList({
-  variant = "underline",
-  overflow = "scroll",
-  className,
-  listClassName,
-  children,
-  "aria-label": ariaLabel = "Workspace tabs",
-}: EnterpriseTabsListProps) {
+function useSelectedTabVisibility(overflow: EnterpriseTabOverflow) {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const list = listRef.current;
@@ -82,6 +75,18 @@ export function EnterpriseTabsList({
     revealSelected();
     return () => { mutations.disconnect(); resize.disconnect(); cancelAnimationFrame(frame); };
   }, [overflow]);
+  return listRef;
+}
+
+export function EnterpriseTabsList({
+  variant = "underline",
+  overflow = "scroll",
+  className,
+  listClassName,
+  children,
+  "aria-label": ariaLabel = "Workspace tabs",
+}: EnterpriseTabsListProps) {
+  const listRef = useSelectedTabVisibility(overflow);
   return (
     <div className={cn("enterprise-tabs", className)} data-variant={variant}>
       <TabsPrimitive.List
@@ -106,9 +111,11 @@ export function EnterpriseTabsRow({
   children,
   "aria-label": ariaLabel = "Workspace tabs",
 }: EnterpriseTabsListProps) {
+  const listRef = useSelectedTabVisibility(overflow);
   return (
     <div className={cn("enterprise-tabs", className)} data-variant={variant}>
       <div
+        ref={listRef}
         role="tablist"
         data-slot="enterprise-tabs"
         data-overflow={overflow}

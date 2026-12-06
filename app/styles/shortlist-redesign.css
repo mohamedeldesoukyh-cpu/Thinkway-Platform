@@ -73,7 +73,7 @@
 .sl-redesign .sl-head::after{content:"";position:absolute;inset-inline-end:-80px;top:-120px;width:280px;
  height:280px;border-radius:50%;border:46px solid rgba(255,255,255,.07);
  pointer-events:none;z-index:0}
-.sl-redesign .sl-head__in{position:relative;z-index:1;max-width:1560px;margin:0 auto;padding:9px 16px 0}
+.sl-redesign .sl-head__in{position:relative;z-index:1;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:9px 16px 0}
 .sl-redesign .sl-head__nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-bottom:9px;
  border-bottom:1px solid rgba(255,255,255,.16)}
 .sl-redesign .sl-crumb{display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(255,255,255,.74);
