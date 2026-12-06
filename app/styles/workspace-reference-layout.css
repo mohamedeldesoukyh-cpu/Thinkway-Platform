@@ -39,11 +39,11 @@
 @media(max-width:1200px) { .twwr .twcd .wr-reference-hub { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
 @media(max-width:800px) { .twwr .twcd .wr-overview-info-grid { grid-template-columns:1fr; } }
 @media(max-width:600px) { .twwr .twcd .wr-reference-hub { grid-template-columns:1fr !important; } }
-.twwr .twcd .tw-mast .tw-mh { padding: 11px 16px 9px !important; gap: 10px; }
-.twwr .twcd .tw-mast .tw-mh h1 { font-size: 20px !important; line-height: 1.3; letter-spacing: -.6px; }
-.twwr .wr-campaign-context { padding: 0 16px 10px; font-size: 11.5px; line-height: 1.5; color: rgb(255 255 255 / 78%); overflow-wrap: break-word; }
+.twwr .twcd .tw-mast .tw-mh { padding: 4px 14px !important; gap: 8px; }
+.twwr .twcd .tw-mast .tw-mh h1 { font-size: 18px !important; line-height: 1.25; letter-spacing: -.4px; }
+.twwr .wr-campaign-context { padding: 4px 14px; font-size: 11px; line-height: 1.5; color: rgb(255 255 255 / 78%); overflow-wrap: break-word; }
 .twwr .twcd .is-mini .wr-campaign-context { padding-bottom: 10px; }
-.twwr .twcd .tw-mast .tw-mr { padding: 0 16px 11px !important; gap: 7px; }
+.twwr .twcd .tw-mast .tw-mr { padding: 3px 14px !important; gap: 6px; }
 .twwr .twcd .tw-step2.enterprise-tabs { border-radius: 13px !important; }
 .twwr .twcd .thinkway-aurora-ops-grid { gap: 11px !important; align-items: start; }
 .twwr .twcd.thinkway-campaign-workspace .thinkway-aurora-ops-card-head { background: var(--wr-surface, #fff) !important; padding: 11px 14px !important; }
@@ -136,11 +136,11 @@ body:has(.twwr) .wr-operational-drawer .wr-detail-tabs [data-state="active"] { b
 .twwr .twcd .tw-frozen { display: contents !important; }
 .twwr .twcd .tw-frozen.is-mini :is(.tw-top,.tw-mr) { display: flex !important; }
 .twwr .twcd .tw-frozen.is-mini .wr-decision .sub { display: inline !important; }
-.twwr .twcd .tw-frozen .wr-decision { padding: 10px 14px !important; }
-.twwr .twcd .wr-campaign-tab-rail { position: sticky; top: 71px; z-index: 65; padding: 8px 16px 10px; background: var(--wr-bg, #f5f7fb); }
-.twwr .twcd .tw-frozen .wr-campaign-tab-rail .tw-step2 { position: static !important; margin: 0 !important; }
+.twwr .twcd .tw-frozen .wr-decision { padding: 6px 12px !important; gap: 6px 12px; margin-bottom: 4px; }
+.twwr .twcd .wr-campaign-tab-rail { position: sticky; top: 71px; z-index: 65; padding: 4px 14px; background: var(--wr-bg, #f5f7fb); }
+.twwr .twcd .tw-frozen .wr-campaign-tab-rail .tw-step2 { position: static !important; margin: 0 !important; padding: 0 4px !important; }
 .twwr .twcd [data-campaign-workspace-scroll] { scroll-padding-top: 160px; }
-.twwr .twcd .tw-frozen .tw-step2 .enterprise-tab { padding: 13px 12px !important; }
+.twwr .twcd .tw-frozen .tw-step2 .enterprise-tab { height: 44px; min-height: 44px; padding: 12px 8px 4px !important; }
 .twwr .wr-campaign-minibar { position: sticky; top: 0; z-index: 74; height: 0; pointer-events: none; }
 .twwr .wr-campaign-minibar-inner { height: 71px; background: linear-gradient(135deg,#0040cc,#0057ff 45%,#1a6fff); color: #fff; transform: translateY(-110%); visibility: hidden; contain: layout paint; }
 .twwr .wr-campaign-minibar.is-visible .wr-campaign-minibar-inner { transform: none; visibility: visible; }
@@ -181,7 +181,7 @@ body:has(.twwr) .wr-operational-drawer .wr-detail-tabs [data-state="active"] { b
   .twwr .twcd [data-campaign-persistent-shell] > .thinkway-aurora-wrap { overflow: hidden; }
   .twwr .twcd [data-campaign-shell="content"] { flex: 1 1 0%; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: 44px; }
   .twwr .twcd .wr-campaign-minibar { display: none; }
-  .twwr .twcd .wr-campaign-tab-rail { position: static; padding: 8px 12px; }
+  .twwr .twcd .wr-campaign-tab-rail { position: static; padding: 4px 12px; }
   .twwr .twcd [data-campaign-workspace-scroll] { scroll-padding-top: 12px; }
   .twwr .twcd .tw-frozen .wr-decision { max-height: none; overflow: visible; }
   .twwr .twcd .thinkway-campaign-asgn-table-root { max-width: 100%; touch-action: pan-x pan-y; }
@@ -317,3 +317,16 @@ body:has(.thinkway-campaign-workspace) .thinkway-platform-shell,
 .twwr .vio-send-form button:disabled { background: #f1f5f9 !important; color: #64748b !important; border: 1px solid #dbe3ed !important; opacity: 1 !important; cursor: not-allowed; }
 .vio-readiness-trigger:hover { text-decoration: underline; }
 .vio-readiness-trigger:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; border-radius: 2px; }
+
+/* Compact campaign chrome: combine context and actions without hiding either. */
+@media (min-width:1024px) {
+ .twwr .twcd .tw-mast { display:grid; grid-template-columns:minmax(220px,1fr) auto; }
+ .twwr .twcd .tw-mast :is(.tw-top,.tw-mh) { grid-column:1/-1; }
+ .twwr .twcd .tw-mast .tw-top { padding:2px 14px; gap:6px; }
+ .twwr .twcd .tw-mast .tw-mh { min-height:36px; }
+ .twwr .twcd .tw-mast .wr-campaign-context { align-self:center; }
+ .twwr .twcd .tw-mast .tw-mr { justify-content:flex-end; max-width:100%; }
+ .twwr .twcd .tw-mast :is(.tw-b,[data-slot="button"]) { height:28px; min-height:28px; padding:3px 8px; font-size:12px; }
+ .twwr .twcd .wr-decision-copy { display:block; line-height:1.4; }
+ .twwr .twcd .wr-decision-copy .sub { display:inline; }
+}
