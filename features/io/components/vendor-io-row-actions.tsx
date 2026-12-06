@@ -3,6 +3,8 @@ import { DocumentWindowLink } from "@/components/navigation/document-window-link
 
 
 import { VendorIoReadinessChecklist } from "./vendor-io-readiness-checklist";
+import { vendorIoEmailReadiness } from "@/lib/io/vendor-io-email-readiness";
+import styles from "./vendor-io-register.module.css";
 import { MoreHorizontalIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -40,12 +42,13 @@ export function VendorIoRowActions({ row, onViewDetail }: Props) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const signedUrl = row.attachment_url?.trim() || "";
   const canApprove = canRecordVendorIoManualApproval(row);
+  const ready = vendorIoEmailReadiness(row).ready;
 
 
   return (
-    <div className="vio-row-actions" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, minWidth: 350, textAlign: "left" }}>
-      <div className="vio-action-toolbar" style={{ display: "flex", flexWrap: "nowrap", alignItems: "flex-start", justifyContent: "flex-end", gap: 8, width: "100%" }}>
-      <Button type="button" size="sm" variant="outline" className="h-8 whitespace-nowrap text-xs" onClick={() => onViewDetail(row.id)}>Review &amp; complete IO</Button>
+    <div className={`vio-row-actions ${styles.actions}`}>
+      <div className={`vio-action-toolbar ${styles.toolbar}`}>
+      <Button type="button" size="sm" variant="outline" className="h-8 whitespace-nowrap text-xs" title="Review and complete this Vendor IO" onClick={() => onViewDetail(row.id)}>{ready ? "Review IO" : "Complete IO"}</Button>
       <VendorIoSendButton row={row} variant="default" size="sm" mode="email" showReadiness={false} onFeedback={setFeedback} compact className="h-8 shrink-0 whitespace-nowrap px-3 text-xs font-semibold" />
 
       <DropdownMenu>
@@ -124,7 +127,7 @@ export function VendorIoRowActions({ row, onViewDetail }: Props) {
         </DropdownMenuContent>
       </DropdownMenu>
       </div>
-      {feedback?.message && <p className="vio-row-feedback" style={{ fontSize: 11, lineHeight: 1.4, width: "100%", maxWidth: 390, overflowWrap: "anywhere", color: feedback.pending || feedback.ok ? undefined : "#b42318" }} role={feedback.pending || feedback.ok ? "status" : "alert"}>{feedback.message}</p>}
+      {feedback?.message && <p className={`vio-row-feedback ${styles.feedback}`} style={{ color: feedback.pending || feedback.ok ? undefined : "#b42318" }} role={feedback.pending || feedback.ok ? "status" : "alert"}>{feedback.message}</p>}
       {!feedback?.pending && <VendorIoReadinessChecklist row={row} onReview={() => onViewDetail(row.id)} />}
       <VendorIoCancelTrigger row={row} open={cancelOpen} onOpenChange={setCancelOpen} />
     </div>

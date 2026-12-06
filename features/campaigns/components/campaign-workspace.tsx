@@ -31,7 +31,6 @@ import {
   type DecisionFocusQuery,
 } from "@/features/campaigns/lifecycle/campaign-decision-center";
 import { CampaignBlockerResolverDrawer } from "@/features/campaigns/lifecycle/components/campaign-blocker-resolver-drawer";
-import { CampaignVendorIoLifecycleBanner } from "@/features/campaigns/lifecycle/components/campaign-vendor-io-lifecycle-banner";
 import { VendorIoAcceptAllButton } from "@/features/io/components/vendor-io-accept-all-button";
 import { vendorIoNeedsMarkAccepted } from "@/features/io/bulk/vendor-io-bulk-helpers";
 import { CampaignWorkspaceGuidance } from "@/features/campaigns/lifecycle/components/campaign-workspace-guidance";
@@ -311,6 +310,7 @@ function CampaignWorkspaceViewBody({
   ) => (
     <>
       <CampaignWorkspaceGuidance
+        decisionCenterVisible
         guidance={buildWorkspaceGuidance(lifecycle, tabId)}
         onContinue={continueToNextAction}
         action={
@@ -574,10 +574,6 @@ function CampaignWorkspaceViewBody({
             {renderWithLifecycleGuidance(
               "vendor-io",
               <TabErrorBoundary tabName="Vendor IO">
-                <CampaignVendorIoLifecycleBanner
-                  lifecycle={lifecycle}
-                  rows={vendorIos}
-                />
                 <VendorIoTab
                   campaignId={workspace.id}
                   rows={vendorIos}

@@ -36,6 +36,19 @@ function base(overrides: Partial<CampaignProcessSignals> = {}): CampaignProcessS
 }
 
 describe("campaign lifecycle orchestrator", () => {
+  it("consolidates navigation reminders but preserves warnings and contextual actions", () => {
+    const lifecycle = deriveLifecycleForTest(base({ lineCount: 2, hasClientIo: true, clientIoStatus: "under_client_review" }));
+    const warning = buildWorkspaceGuidance(lifecycle, "vendor-io");
+    const render = (guidance: typeof warning, action?: React.ReactNode) => renderToStaticMarkup(createElement(CampaignWorkspaceGuidance, {
+      guidance, decisionCenterVisible: true, action,
+    }));
+    assert.match(render(warning), /commercial risk/);
+    const reminder = { ...warning, isNavigationReminder: true };
+    assert.equal(render(reminder), "");
+    assert.match(render(reminder, createElement("button", null, "Accept selected IOs")), /Accept selected IOs/);
+    assert.match(render({ ...reminder, isLocked: true }), /Locked/);
+  });
+
   it("preserves manual deliveries while Client IO approval is pending", () => {
     const lifecycle = deriveLifecycleForTest(base({ lineCount: 32, hasClientIo: true, clientIoStatus: "under_client_review", vendorIoCount: 32 }));
     const rows = Array.from({ length: 32 }, (_, index) => ({

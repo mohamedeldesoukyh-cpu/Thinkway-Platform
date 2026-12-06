@@ -137,7 +137,9 @@ body:has(.twwr) .wr-operational-drawer .wr-detail-tabs [data-state="active"] { b
 .twwr .twcd .tw-frozen.is-mini :is(.tw-top,.tw-mr) { display: flex !important; }
 .twwr .twcd .tw-frozen.is-mini .wr-decision .sub { display: inline !important; }
 .twwr .twcd .tw-frozen .wr-decision { padding: 10px 14px !important; }
-.twwr .twcd .tw-frozen .tw-step2 { position: sticky !important; top: 71px; z-index: 65; margin-bottom: 10px; }
+.twwr .twcd .wr-campaign-tab-rail { position: sticky; top: 71px; z-index: 65; padding: 8px 16px 10px; background: var(--wr-bg, #f5f7fb); }
+.twwr .twcd .tw-frozen .wr-campaign-tab-rail .tw-step2 { position: static !important; margin: 0 !important; }
+.twwr .twcd [data-campaign-workspace-scroll] { scroll-padding-top: 160px; }
 .twwr .twcd .tw-frozen .tw-step2 .enterprise-tab { padding: 13px 12px !important; }
 .twwr .wr-campaign-minibar { position: sticky; top: 0; z-index: 74; height: 0; pointer-events: none; }
 .twwr .wr-campaign-minibar-inner { height: 71px; background: linear-gradient(135deg,#0040cc,#0057ff 45%,#1a6fff); color: #fff; transform: translateY(-110%); visibility: hidden; contain: layout paint; }
@@ -176,8 +178,11 @@ body:has(.twwr) .wr-operational-drawer .wr-detail-tabs [data-state="active"] { b
   .twwr .twcd .tw-frozen .tw-step2 { margin-inline-start: 34px; }
 }
 @media (max-width: 1023px) {
+  .twwr .twcd [data-campaign-persistent-shell] > .thinkway-aurora-wrap { overflow: hidden; }
+  .twwr .twcd [data-campaign-shell="content"] { flex: 1 1 0%; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: 44px; }
   .twwr .twcd .wr-campaign-minibar { display: none; }
-  .twwr .twcd .tw-frozen .tw-step2 { position: static !important; top: auto; }
+  .twwr .twcd .wr-campaign-tab-rail { position: static; padding: 8px 12px; }
+  .twwr .twcd [data-campaign-workspace-scroll] { scroll-padding-top: 12px; }
   .twwr .twcd .tw-frozen .wr-decision { max-height: none; overflow: visible; }
   .twwr .twcd .thinkway-campaign-asgn-table-root { max-width: 100%; touch-action: pan-x pan-y; }
 }

@@ -3,6 +3,10 @@ import { useVendorIoProfileRefresh } from './use-vendor-io-profile-refresh';
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 
 import { isActiveVendorIo } from "@/lib/io/active-vendor-io";
+import { vendorIoEmailReadiness } from "@/lib/io/vendor-io-email-readiness";
+import { ChevronDownIcon } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import styles from "./vendor-io-register.module.css";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -36,7 +40,6 @@ import { VendorIoStatusPill } from "@/features/io/components/vendor-io-status-pi
 import type { VendorIoRow } from "@/features/io/types";
 import {
   AuroraEmptyState,
-  AuroraStatusPill,
   CampaignWorkspaceFrame,
 } from "@/features/campaigns/components/aurora/campaign-workspace-frame";
 import { OPERATIONAL_TABLE_IDS } from "@/lib/tables/operational-table-ids";
@@ -261,12 +264,12 @@ function buildCampaignVendorIoColumns(
     },
   ];
   if (!referenceView) {
-    const fullWidths: Record<string, string> = { io_number: "140px", influencer: "260px", actions: "390px", current_payment_terms: "220px", usage_rights: "220px", boosting: "220px", special_payment_terms: "220px" };
+    const fullWidths: Record<string, string> = { io_number: "140px", influencer: "260px", actions: "320px", current_payment_terms: "220px", usage_rights: "220px", boosting: "220px", special_payment_terms: "220px" };
     return columns.map(column => ({ ...column, colWidth: fullWidths[column.id] ?? "180px" }));
   }
   const widths: Record<string, string> = {
     io_number: "134px", influencer: "220px", amount: "128px", status: "112px",
-    publishing_date: "150px", payment_date: "150px", sent: "112px", actions: "390px",
+    publishing_date: "130px", payment_date: "130px", actions: "320px",
   };
   const primaryIds = Object.keys(widths);
   return [
@@ -516,6 +519,9 @@ export function VendorIoTab({ campaignId, rows, initialSelectedId = null }: Prop
       (row) => row.status === "sent" || row.delivery_status === "sent"
     ).length;
     return {
+      active: activeRows.length,
+      ready: activeRows.filter(row => !row.sent_at && !row.delivered_at && vendorIoEmailReadiness(row).ready).length,
+      delivered: activeRows.filter(row => Boolean(row.sent_at || row.delivered_at || row.delivery_method === "manual" || row.status === "sent" || row.status === "approved" || row.delivery_status === "sent" || row.delivery_status === "completed")).length,
       emailSent,
       manualDelivery,
       approved,
@@ -528,65 +534,27 @@ export function VendorIoTab({ campaignId, rows, initialSelectedId = null }: Prop
     <>
       <CampaignWorkspaceFrame
         title="Vendor IO"
-        showHeading={!referenceView}
-        subtitle="Creator insertion orders — send, track delivery, and record approvals"
-        status={
-          <AuroraStatusPill
-            tone={
-              summary.approved > 0 ? "green" : summary.sent > 0 ? "blue" : "mut"
-            }
-          >
-            {summary.sent} sent · {summary.approved} approved
-          </AuroraStatusPill>
-        }
-        tools={!referenceView ?
-          <>
-            <VendorIoHeaderSend
-              selectedRows={selectedRows}
-              onClearSelection={onClearSelection}
-              onRetainIds={onRetainIds}
-            />
-          </>
-        : undefined}
-        stats={[
-          { key: "total", label: "Orders", value: String(sorted.length) },
-          { key: "generated", label: "Generated", value: String(sorted.filter(row => Boolean(row.document_number)).length), tone: "blue" },
-          { key: "blocked", label: "Withdrawal restricted", value: String(sorted.filter(row => !row.ungenerate_eligible).length), tone: "amber" },
-          {
-            key: "email",
-            label: "Email Sent",
-            value: String(summary.emailSent),
-            tone: "blue",
-          },
-          {
-            key: "manual",
-            label: "Manual Delivery",
-            value: String(summary.manualDelivery),
-          },
-          {
-            key: "approved",
-            label: "Approved",
-            value: String(summary.approved),
-            tone: "pos",
-          },
-          {
-            key: "outstanding",
-            label: "Outstanding",
-            value: String(summary.outstanding),
-            tone: summary.outstanding > 0 ? "amber" : "mut",
-          },
-          {
-            key: "selected",
-            label: "Selected",
-            value: String(selectedCount),
-            tone: selectedCount > 0 ? "amber" : "mut",
-          },
-        ]}
-        registerLabel={referenceView ? undefined : "Orders"}
+        showHeading={false}
+        registerLabel={undefined}
         registerCount={sorted.length}
         registerStorageKey={`vendor-io-${campaignId}`}
         forceRegisterOpen={Boolean(initialSelectedId)}
       >
+      <section className={styles.summary} aria-label="Vendor IO summary">
+        <dl className={styles.summaryValues}>
+          {[["Active IOs", summary.active], ["Ready to email", summary.ready], ["Delivered", summary.delivered], ["Approved", summary.approved], ["Outstanding", summary.outstanding]].map(([label, value]) => (
+            <div className={styles.summaryItem} key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+        <Popover><PopoverTrigger asChild><button type="button" className={styles.summaryMore}>More counts<ChevronDownIcon size={13} aria-hidden="true" /></button></PopoverTrigger>
+          <PopoverContent align="end" style={{ width: 260, padding: 14 }}>
+            <p className="mb-3 text-sm font-semibold">Vendor IO counts</p>
+            <dl className={styles.summaryDetails}>
+              {[["All orders", sorted.length], ["Generated", sorted.filter(row => Boolean(row.document_number)).length], ["Email sent", summary.emailSent], ["Manually delivered", summary.manualDelivery], ["Withdrawal restricted", sorted.filter(row => !row.ungenerate_eligible).length], ["Selected", selectedCount]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          </PopoverContent>
+        </Popover>
+      </section>
       <OperationalTableSuiteProvider
         key={referenceView ? "reference" : "full"}
         tableId={referenceView ? `${OPERATIONAL_TABLE_IDS.campaignVendorIos}-reference` : OPERATIONAL_TABLE_IDS.campaignVendorIos}
@@ -605,6 +573,7 @@ export function VendorIoTab({ campaignId, rows, initialSelectedId = null }: Prop
         <div
           className={cn(
             "thinkway-campaign-vendor-io-fill",
+            styles.register,
             referenceView && "wr-vio-reference-register",
             vendorIoFloatingBarContentClass(selectedCount > 0)
           )}
