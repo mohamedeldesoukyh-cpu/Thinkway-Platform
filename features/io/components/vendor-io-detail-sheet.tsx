@@ -1,5 +1,8 @@
 "use client";
+import { useState } from "react";
 import { VendorIoReadinessChecklist } from "./vendor-io-readiness-checklist";
+import { vendorIoEmailReadiness } from "@/lib/io/vendor-io-email-readiness";
+import { vendorIoRequirementDestination } from "@/lib/io/vendor-io-requirement-destination";
 
 import Link from "next/link";
 import { BriefcaseIcon, MoreHorizontalIcon } from "lucide-react";
@@ -54,6 +57,18 @@ type VendorIoDetailSheetProps = {
   row: VendorIoRow | null;
   campaignId: string;
 };
+
+type IoDetailTab = "general" | "terms" | "activity";
+
+function RequirementCount({ count, optional = false }: { count: number; optional?: boolean }) {
+  if (!count) return null;
+  const label = `${count} ${optional ? "optional" : "required"}`;
+  return <span aria-label={label} title={`${label} ${count === 1 ? "detail" : "details"} missing`}
+    style={{ display: "inline-flex", alignItems: "center", flexShrink: 0, whiteSpace: "nowrap", padding: "1px 5px", borderRadius: 5, fontSize: 10, lineHeight: "16px", fontWeight: 600,
+      color: optional ? "#475569" : "#92400e", background: optional ? "#f1f5f9" : "#fef3c7" }}>
+    {count} {optional ? "opt" : "req"}
+  </span>;
+}
 
 function formatIoDateTime(value: string | null | undefined): string {
   if (!value?.trim()) return "—";
@@ -231,6 +246,16 @@ export function VendorIoDetailSheet({
 }: VendorIoDetailSheetProps) {
   const ioLabel = row?.document_number ?? "Vendor IO";
   const title = row?.influencer_name ?? ioLabel;
+  const [selection, setSelection] = useState<{ ioId?: string; tab: IoDetailTab }>({ tab: "general" });
+  const selectedTab = selection.ioId === row?.id ? selection.tab : "general";
+  const navigateToTab = (tab: IoDetailTab) => setSelection({ ioId: row?.id, tab });
+  const counts: Record<IoDetailTab, { required: number; optional: number }> = {
+    general: { required: 0, optional: 0 }, terms: { required: 0, optional: 0 }, activity: { required: 0, optional: 0 },
+  };
+  if (row) {
+    for (const item of new Set(vendorIoEmailReadiness(row).missing)) counts[vendorIoRequirementDestination(item).tab].required++;
+    for (const item of new Set(row.optional_details_missing ?? [])) counts[vendorIoRequirementDestination(item).tab].optional++;
+  }
 
   return (
     <OperationalDetailSheet
@@ -292,27 +317,28 @@ export function VendorIoDetailSheet({
             }
           />
 
-          <Tabs defaultValue="general" className="flex min-h-0 flex-1 flex-col">
+          <Tabs value={selectedTab} onValueChange={value => navigateToTab(value as IoDetailTab)} className="flex min-h-0 flex-1 flex-col">
             <DetailTabList>
               <TabsList
                 variant="line"
                 className="h-auto w-full justify-start gap-4 rounded-none bg-transparent p-0"
               >
-                <TabsTrigger value="general" className={DETAIL_TAB_TRIGGER_CLASS}>
-                  General
-                </TabsTrigger>
-                <TabsTrigger value="terms" className={DETAIL_TAB_TRIGGER_CLASS}>
-                  Terms
-                </TabsTrigger>
-                <TabsTrigger value="activity" className={DETAIL_TAB_TRIGGER_CLASS}>
-                  Activity
-                </TabsTrigger>
+                {(["general", "terms", "activity"] as const).map(tab => (
+                  <TabsTrigger key={tab} value={tab} className={DETAIL_TAB_TRIGGER_CLASS} style={{ whiteSpace: "nowrap", flexWrap: "wrap", paddingInline: 6, gap: 4, rowGap: 2 }}
+                    aria-label={`${tab[0].toUpperCase()}${tab.slice(1)}, ${counts[tab].required} required, ${counts[tab].optional} optional details missing`}>
+                    <span>{tab[0].toUpperCase()}{tab.slice(1)}</span>
+                    {(counts[tab].required > 0 || counts[tab].optional > 0) && <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                      <RequirementCount count={counts[tab].required} />
+                      <RequirementCount count={counts[tab].optional} optional />
+                    </span>}
+                  </TabsTrigger>
+                ))}
               </TabsList>
             </DetailTabList>
 
             <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 px-4 py-3">
+              <div className="mb-3"><VendorIoReadinessChecklist row={row} onNavigate={navigateToTab} /></div>
               <TabsContent value="general" className="mt-0 outline-none">
-                <VendorIoReadinessChecklist row={row} />
                 <VendorIoGeneralTab row={row} />
               </TabsContent>
               <TabsContent value="terms" className="mt-0 outline-none">

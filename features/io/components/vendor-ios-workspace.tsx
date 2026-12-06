@@ -1,4 +1,5 @@
 "use client";
+import { useVendorIoProfileRefresh } from './use-vendor-io-profile-refresh';
 
 import type { ReactNode } from "react";
 import { useMemo, useTransition } from "react";
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export function VendorIosWorkspace({ rows, initialSelectedId, leading }: Props) {
+  useVendorIoProfileRefresh(rows);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
