@@ -32,6 +32,6 @@
 
 .tw-ac-line-description span,.tw-ac-line-detail{display:block;white-space:normal;overflow-wrap:anywhere}
 .tw-ac-entry-grid td:nth-child(n+5){white-space:nowrap}
-.tw-accounting .tw-ac-journal-heading:has(.tw-ac-voucher-identity)>div{order:2;margin-left:auto;justify-content:flex-end}.tw-accounting .tw-ac-voucher-identity{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 12px 4px 0}.tw-accounting .tw-ac-jv-identity{display:inline-block;font-size:28px;line-height:1.2;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#080642;border:1.5px solid #b8b3d9;border-left:4px solid #080642;border-radius:8px;padding:9px 20px;background:#f4f3fa;box-shadow:0 3px 0 #e5e2f1}
+.tw-accounting .tw-ac-jv-identity{display:inline-block;font-size:24px;line-height:1.2;font-weight:800;color:#15364b;margin:4px 12px 4px 0}
 
 .tw-accounting input:is([type=checkbox],[type=radio]){width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px;padding:0;flex-shrink:0;accent-color:#18796f}
