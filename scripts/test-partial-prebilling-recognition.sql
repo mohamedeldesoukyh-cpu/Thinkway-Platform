@@ -1,5 +1,10 @@
 -- Dev only: all fixture documents, accounts and serials roll back.
 BEGIN;
+-- Reproduce historical revenue-first invoices; this temporary definition rolls back.
+CREATE OR REPLACE FUNCTION tw_accounting_invoice_mapping_preview(p_invoice uuid,p_company uuid,p_receivable text,p_revenue text,p_vat text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT tw_accounting_invoice_mapping_preview_before_mixed(p_invoice,p_company,p_receivable,p_revenue,p_vat);
+$$;
+
 DO $$
 DECLARE sibling uuid:=gen_random_uuid();did uuid;req uuid:=gen_random_uuid();recognition uuid;original_lines jsonb;movement_lines jsonb;movement_count integer; historic_offset uuid:=gen_random_uuid();historic_snapshot jsonb;other_inv uuid:=gen_random_uuid();other_j uuid;source_j uuid;template jsonb;n integer;other_before jsonb;actor uuid;c uuid;client uuid;inv uuid:=gen_random_uuid();supplier uuid:=gen_random_uuid();cost uuid;note uuid;j uuid;j2 uuid;v integer;serial text;q jsonb;r jsonb;blocked boolean;k text;t text;l campaign_lines%ROWTYPE;a campaign_influencers%ROWTYPE; h campaign_headers%ROWTYPE; before_journals jsonb; before_lines jsonb; receipt_jv uuid; receipt_id uuid; receipt_before jsonb; receipt_jv_before jsonb;
 BEGIN
@@ -131,8 +136,8 @@ BEGIN
  RESET ROLE;
  SELECT d.id INTO did FROM tw_accounting_live_deferrals d JOIN tw_accounting_journal_lines pl ON pl.journal_id=d.journal_id AND pl.line_number=d.pnl_line_number WHERE d.company_id=c AND pl.account_code='411001';
  SELECT jsonb_agg(to_jsonb(pl) ORDER BY line_number) INTO original_lines FROM tw_accounting_journal_lines pl WHERE journal_id=note;
- IF (SELECT sum(credit) FROM tw_accounting_journal_lines WHERE journal_id=note AND account_code='221001')<>2000 THEN RAISE EXCEPTION 'Original prebilling was rewritten';END IF;
- IF (SELECT sum(amount) FROM tw_accounting_deferral_movements WHERE deferral_id=did AND kind='basis_adjustment')<>200 THEN RAISE EXCEPTION 'Missing separate invoice correction adjustment';END IF;
+ IF (SELECT sum(credit) FROM tw_accounting_journal_lines WHERE journal_id=note AND account_code='221001')<>2200 THEN RAISE EXCEPTION 'Same prebilling JV was not revised';END IF;
+ IF EXISTS(SELECT 1 FROM tw_accounting_deferral_movements WHERE deferral_id=did AND kind='basis_adjustment') THEN RAISE EXCEPTION 'Correction created a separate adjustment';END IF;
  UPDATE campaign_lines SET metadata=metadata||jsonb_build_object('went_live',true,'went_live_date',current_date::text) WHERE id=l.id;
  IF tw_accounting_assignment_achievement(sibling)<>0 THEN RAISE EXCEPTION 'Other assignment line was incorrectly achieved';END IF;
  IF (SELECT tw_accounting_assignment_achievement(l.id))<>1 THEN RAISE EXCEPTION 'Live line not fully achieved';END IF;
@@ -159,6 +164,6 @@ BEGIN
  q:=tw_accounting_media_source(c,'client_invoice',inv);PERFORM tw_accounting_media_post(c,'client_invoice',inv,q->>'token');
  IF (SELECT count(*) FROM tw_accounting_deferral_movements WHERE deferral_id=did)<>movement_count THEN RAISE EXCEPTION 'Repeated cycle duplicated achievement';END IF;
  IF EXISTS(SELECT journal_id FROM tw_accounting_journal_lines WHERE company_id=c GROUP BY journal_id HAVING sum(debit-credit)<>0) THEN RAISE EXCEPTION 'Unbalanced new recognition';END IF;
- RAISE NOTICE 'PASS immutable original, separate basis adjustment, selected partial achievement, idempotency, over-recognition and stale rejection, pending preservation, incremental repost and repeated cycle';
+ RAISE NOTICE 'PASS same-JV correction, selected partial achievement, idempotency, over-recognition and stale rejection, pending preservation, incremental repost and repeated cycle';
 END $$;
 ROLLBACK;

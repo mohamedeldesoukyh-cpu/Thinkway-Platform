@@ -183,22 +183,15 @@ DO $$ DECLARE b text;start_at integer;end_at integer;old text;BEGIN
  start_at:=strpos(b,'  UPDATE tw_accounting_journal_lines SET debit=CASE WHEN debit>0 THEN amount ELSE 0 END');
  end_at:=strpos(b,E' END LOOP;\n IF EXISTS(SELECT 1 FROM tw_accounting_journal_lines');
  IF start_at=0 OR end_at<start_at THEN RAISE EXCEPTION 'Recognition amount writer changed';END IF;
- b:=substr(b,1,start_at-1)||'  UPDATE tw_accounting_pending_deferral_edits SET revised_total=amount,revised_native=native WHERE source_journal_id=p_journal AND deferral_id=d.id;'||E'\n'||substr(b,end_at);
+ b:=substr(b,1,start_at-1)||$u$  UPDATE tw_accounting_journal_lines SET debit=CASE WHEN debit>0 THEN amount ELSE 0 END,credit=CASE WHEN credit>0 THEN amount ELSE 0 END,
+   foreign_debit=CASE WHEN debit>0 THEN native ELSE 0 END,foreign_credit=CASE WHEN credit>0 THEN native ELSE 0 END
+   WHERE journal_id=d.journal_id AND line_number IN(d.pnl_line_number,d.counter_line_number);$u$||E'\n'||substr(b,end_at);
  -- Keep snapshots until every shared source is ready; a completed source marks
  -- its revision ready instead of deleting the dependency too early.
  b:=replace(b,'DELETE FROM tw_accounting_pending_deferral_edits WHERE source_journal_id=p_journal;', 'UPDATE tw_accounting_pending_deferral_edits SET snapshot=snapshot||''{"ready":true}''::jsonb WHERE source_journal_id=p_journal;');
  b:=replace(b,'WHERE remaining.id=j.id);','WHERE remaining.id=j.id AND coalesce(e.snapshot->>''ready'',''false'')<>''true'');');
  old:=$s$ PERFORM set_config('tw.deferral_correction','',true);$s$;
  b:=replace(b,old,$s$
- FOR e IN SELECT DISTINCT ON(x.deferral_id) x.* FROM tw_accounting_pending_deferral_edits x
-  JOIN tw_accounting_live_deferrals d ON d.id=x.deferral_id JOIN tw_accounting_journals j ON j.id=d.journal_id
-  WHERE j.id=ANY(jn) AND j.status='posted' AND x.snapshot->>'ready'='true' ORDER BY x.deferral_id,x.created_at DESC,x.source_journal_id
- LOOP
-  -- The latest source rows are authoritative after all shared corrections.
-  SELECT sum(l.debit+l.credit),sum(l.foreign_debit+l.foreign_credit) INTO amount,native
-   FROM tw_accounting_live_deferrals d JOIN tw_accounting_journal_lines l ON l.journal_id::text||':'||l.line_number=ANY(d.source_line_ids) WHERE d.id=e.deferral_id;
-  PERFORM tw_accounting_sync_deferral_basis(e.deferral_id,amount,native);
- END LOOP;
  DELETE FROM tw_accounting_pending_deferral_edits x USING tw_accounting_live_deferrals d,tw_accounting_journals j
   WHERE x.deferral_id=d.id AND j.id=d.journal_id AND j.id=ANY(jn) AND j.status='posted' AND x.snapshot->>'ready'='true';
  FOR d IN SELECT * FROM tw_accounting_live_deferrals WHERE journal_id=ANY(jn) LOOP PERFORM tw_accounting_post_new_achievement(d.id);END LOOP;

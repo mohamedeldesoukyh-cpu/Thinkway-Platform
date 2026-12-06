@@ -10,5 +10,12 @@ export function partyCode(value: string | null | undefined): string {
   return accountingDisplayText(value ?? '').replace(/^(?:CLT|CLI|INF|VND|VEN)-(?=\d+(?:$| · ))/i, '').replace(/^0+(?=\d)/, '');
 }
 export function accountingDocumentText(value: string): string {
-  return accountingDisplayText(formatDocumentReferences(value));
+  return accountingDisplayText(formatDocumentReferences(value))
+    .replace(/\s*[·•]\s*Option\s+\d+(?=\s*(?:[·•/]|$))/gi, '')
+    .replace(/\b(Instagram|TikTok|Facebook|YouTube)\s+(?:(?:instagram|tiktok|facebook|youtube)_)?(reels?|stories|story|videos?|posts?|shorts?|boosting|mirrored_tt|mirrored_ig|carousel|photo)(?=\s|#|$)/gi,
+      (_, platform: string, type: string) => {
+        const code = ({ instagram: 'IG', tiktok: 'TT', facebook: 'FB', youtube: 'YT' } as Record<string, string>)[platform.toLowerCase()];
+        const label = type.toLowerCase().startsWith('mirrored_') ? 'Mirrored' : type[0].toUpperCase() + type.slice(1).toLowerCase();
+        return `${code} ${label}`;
+      });
 }
