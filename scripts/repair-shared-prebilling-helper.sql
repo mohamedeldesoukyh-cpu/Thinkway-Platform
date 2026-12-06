@@ -27,7 +27,7 @@ BEGIN
   SELECT sum(credit),sum(foreign_credit) INTO amount,native FROM tw_accounting_journal_lines WHERE journal_id=s.id AND journal_id::text||':'||line_number=ANY(d.source_line_ids) AND account_code='411001' AND debit=0;
   IF amount IS NULL OR amount<=0 OR native<=0 THEN RAISE EXCEPTION 'Missing original revenue';END IF;
   total:=total+amount;native_total:=native_total+native;
-  INSERT INTO tw_accounting_invoice_bases(journal_id,invoice_id,company_id,original_plan,current_plan) VALUES(s.id,s.source_invoice_id,s.company_id,'{}','{}');
+  INSERT INTO tw_accounting_invoice_bases(journal_id,invoice_id,company_id,original_plan,current_plan) VALUES(s.id,s.source_invoice_id,s.company_id,'{"preservedVatAccount":"231001"}','{}');
   -- Existing posted amounts, not today's live flags, freeze first-post classification.
   FOR r IN SELECT a.id assignment,sum(l.credit) amount,sum(l.foreign_credit) native FROM tw_accounting_journal_lines l
    JOIN campaign_lines a ON l.description LIKE a.document_number||'%' AND EXISTS(SELECT 1 FROM invoice_line_items i WHERE i.invoice_id=s.source_invoice_id AND i.campaign_line_id=a.id)
@@ -41,7 +41,7 @@ BEGIN
    END IF;
   END LOOP;
   IF (SELECT sum(current_amount) FROM tw_accounting_invoice_basis_lines WHERE journal_id=s.id) IS DISTINCT FROM (SELECT sum(credit) FROM tw_accounting_journal_lines WHERE journal_id=s.id AND account_code='411001') THEN RAISE EXCEPTION 'Unmapped original revenue';END IF;
-  plan:=tw_accounting_invoice_mapping_preview(s.source_invoice_id,s.company_id,'121001','411001','231001');
+  plan:=tw_accounting_invoice_mapping_preview(s.source_invoice_id,s.company_id,'121001','411001',tw_accounting_media_mapping(s.company_id,'output_vat')->>'account');
   IF plan->>'mixedPrebilling' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Mixed plan unavailable';END IF;
   IF (SELECT sum((x->>'debit')::numeric) FROM jsonb_array_elements(plan->'lines') x) IS DISTINCT FROM (SELECT sum(debit) FROM tw_accounting_journal_lines WHERE journal_id=s.id)
    OR (SELECT sum((x->>'credit')::numeric) FROM jsonb_array_elements(plan->'lines') x WHERE x->>'account'='231001') IS DISTINCT FROM (SELECT sum(credit) FROM tw_accounting_journal_lines WHERE journal_id=s.id AND account_code='231001') THEN RAISE EXCEPTION 'Repost receivable or VAT differs';END IF;
