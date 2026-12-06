@@ -6,12 +6,12 @@ import { formatIoDate, vendorIoPaymentDate } from "@/lib/io/vendor-io-dates";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 function DateValue({ date, kind }: { date: string; kind: "actual" | "scheduled" | null }) {
-  return <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: 4, whiteSpace: "nowrap" }}>
+  return <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: 2, whiteSpace: "nowrap" }}>
     {kind && <span style={{ padding: "1px 6px", borderRadius: 4, fontSize: 10, lineHeight: "16px", fontWeight: 600,
       color: kind === "actual" ? "#166534" : "#1e40af", background: kind === "actual" ? "#dcfce7" : "#eff6ff" }}>
       {kind === "actual" ? "Actual" : "Scheduled"}
     </span>}
-    <span className="text-sm tabular-nums">{formatIoDate(date)}</span>
+    <span className="text-xs tabular-nums">{formatIoDate(date)}</span>
   </span>;
 }
 
