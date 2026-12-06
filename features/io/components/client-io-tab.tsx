@@ -220,11 +220,11 @@ export function ClientIoTab({
           </div>
           <div className="thinkway-aurora-doc-panel">
             <div className="eyebrow">Document & version history</div>
-            <div className="thinkway-aurora-doc-row"><span className="dk">CIO number</span><span className="dv">{io.document_number ?? "—"}</span></div>
+            <div className="thinkway-aurora-doc-row"><span className="dk">CIO number</span><span className="dv">{formatDocumentNumberForDisplay(io.document_number) ?? "—"}</span></div>
             <div className="thinkway-aurora-doc-row"><span className="dk">Brand</span><span className="dv">{io.brand_name ?? "—"}</span></div>
             <div className="thinkway-aurora-doc-row"><span className="dk">PDF</span><span className="dv">{io.generated_pdf_url || io.document_generated_at ? "Attached" : "Not generated"}</span></div>
             {(versions.length ? versions : [io]).map(version => <div className="thinkway-aurora-doc-row" key={version.id}>
-              <span className="dk">{version.document_number ?? "Draft"}</span><span className="dv">{version.status.replaceAll("_", " ")}</span>
+              <span className="dk">{formatDocumentNumberForDisplay(version.document_number) ?? "Draft"}</span><span className="dv">{version.status.replaceAll("_", " ")}</span>
             </div>)}
             <div className="thinkway-aurora-doc-row">
               <span className="dk">Last recipient</span>

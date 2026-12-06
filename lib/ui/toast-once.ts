@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import type {ReactNode} from 'react';
 
 const shownToastKeys = new Set<string>();
 
@@ -20,13 +21,13 @@ export function showSuccessToastOnce(
 
 export function showErrorToastOnce(
   message: string,
-  options?: { id?: string; duration?: number }
+  options?: { id?: string; duration?: number; description?: ReactNode }
 ): boolean {
   const id = options?.id ?? "error";
   const key = buildToastKey("error", id, message);
   if (shownToastKeys.has(key)) return false;
   shownToastKeys.add(key);
-  toast.error(message, { id: key, duration: options?.duration ?? 5000 });
+  toast.error(message, { id: key, duration: options?.duration ?? 5000, description:options?.description, closeButton:!!options?.description });
   return true;
 }
 

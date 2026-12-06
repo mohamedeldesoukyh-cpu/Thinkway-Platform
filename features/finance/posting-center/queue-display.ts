@@ -1,6 +1,6 @@
-export function postingDocumentNumber(value: string, type: string) {
-  if (type === 'supplier_invoice') return value;
-  return value.replace(/^(INV|CCN|VCN|CDN|VDN)-(\d{4})-0+(\d+)$/, '$1-$2-$3');
+import {formatDocumentNumberForDisplay} from "@/lib/documents/format-document-number";
+export function postingDocumentNumber(value: string, _type: string) {
+  return formatDocumentNumberForDisplay(value);
 }
 
 export function postingDocumentDate(value: string) {

@@ -1,4 +1,6 @@
 "use client";
+import {formatDocumentNumberForDisplay} from "@/lib/documents/format-document-number";
+
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -36,7 +38,7 @@ export function OtherServiceVendorPicker({ scope, value, onChange }: {
     <div className="max-h-32 overflow-y-auto" role="group" aria-label="Matching vendors">
       {vendors.map(vendor => <button type="button" key={vendor.id} aria-pressed={value?.id === vendor.id}
         className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted aria-pressed:bg-muted"
-        onClick={() => onChange(vendor)}>{vendor.display_name} <span className="text-muted-foreground">{vendor.document_number}</span></button>)}
+        onClick={() => onChange(vendor)}>{vendor.display_name} <span className="text-muted-foreground">{formatDocumentNumberForDisplay(vendor.document_number)}</span></button>)}
       {!vendors.length && <p className="p-2 text-sm text-muted-foreground">No matching vendors. You can create one below.</p>}
     </div>
     <Button type="button" variant="outline" size="sm" onClick={() => setCreating(!creating)}>+ Create vendor</Button>

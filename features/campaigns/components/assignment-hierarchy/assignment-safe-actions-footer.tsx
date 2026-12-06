@@ -1,4 +1,5 @@
 "use client";
+import {AccountingLockReferences} from "@/features/campaigns/components/accounting-lock-references";
 
 import { FileStackIcon, FileTextIcon, GitBranchIcon, Undo2Icon } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -197,6 +198,8 @@ export function AssignmentSafeActionsFooter({
         refreshAfterOperationalMutation();
       } else {
         showErrorToastOnce(result.message ?? "Un-generate failed.", {
+          description: result.blockingDocuments?.length ? <AccountingLockReferences documents={result.blockingDocuments}/> : undefined,
+          duration: result.blockingDocuments?.length ? Infinity : 5000,
           id: "assignment-safe-ungenerate",
         });
       }

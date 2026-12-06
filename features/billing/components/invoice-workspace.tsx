@@ -15,6 +15,7 @@ import {
 import { InvoiceWorkspaceKpiStrip } from "@/features/billing/components/invoice-workspace-kpi-strip";
 import { InvoiceRegenerationPanel } from "@/features/billing/components/invoice-regeneration-panel";
 import { InvoiceAccountingBridge } from "./invoice-accounting-bridge";
+import { InvoiceTaxAttachments } from "@/features/finance/invoices/components/invoice-tax-attachments";
 import { InvoiceViewMenu } from "@/features/billing/components/invoice-view-menu";
 import {
   decideFinancialApprovalAction,
@@ -165,6 +166,7 @@ export function InvoiceWorkspaceView({ invoice, returnTo = "/finance/invoices" }
           </span>
           <span className="tw-cs">{identityMeta}</span>
           <span className="tw-sp" />
+          <InvoiceTaxAttachments invoiceId={invoice.id} invoiceNumber={invoice.document_number} />
           <InvoiceViewMenu invoiceId={invoice.id} suite />
           <PreviewDownloadMenu formats={[
             {format: "pdf", label: "PDF", href: `/api/invoices/${invoice.id}/document?format=pdf&download=1`},

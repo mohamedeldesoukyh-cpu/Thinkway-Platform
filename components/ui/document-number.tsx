@@ -8,14 +8,14 @@ import { cn } from "@/lib/utils";
 
 type DocumentNumberProps = ComponentPropsWithoutRef<"span"> & {
   value: string | null | undefined;
-  /** Show canonical padded number on hover when it differs from display. Default true. */
+  /** Show canonical padded number on hover when it differs from display. Default false. */
   showCanonicalTitle?: boolean;
   fallback?: string;
 };
 
 export function DocumentNumber({
   value,
-  showCanonicalTitle = true,
+  showCanonicalTitle = false,
   fallback = "—",
   className,
   ...props

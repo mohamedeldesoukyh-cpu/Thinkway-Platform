@@ -20,7 +20,18 @@ export async function listAccountingAttachments(journalId: string) {
     const { data, error } = await db.from('tw_accounting_attachments').select('id,file_name,mime_type,byte_size').eq('journal_id', journalId).is('removed_at', null).not('uploaded_at', 'is', null).order('created_at');
     if (error) throw new Error(error.message);
     const internalInvoice = await loadInternalInvoiceAttachment(db, journalId);
-    return { ok: true as const, proofs: (data ?? []) as InvoiceAttachment[], internalInvoice };
+    const journal = await db.from('tw_accounting_journals').select('source_invoice_id,reversal_of,posting_mapping').eq('id', journalId).single();
+    if (journal.error) throw Error(journal.error.message);
+    let invoiceId: string | null = journal.data.source_invoice_id;
+    const parentJournal = journal.data.reversal_of || journal.data.posting_mapping?.sourceJournal;
+    if (!invoiceId && parentJournal) {
+      const original = await db.from('tw_accounting_journals').select('source_invoice_id').eq('id', parentJournal).single();
+      if (original.error) throw Error(original.error.message);
+      invoiceId = original.data.source_invoice_id;
+    }
+    const shared = invoiceId ? await db.from('invoice_tax_attachments').select('id,file_name,mime_type,byte_size').eq('invoice_id',invoiceId).is('removed_at',null).not('uploaded_at','is',null).order('created_at') : null;
+    if (shared?.error) throw Error(shared.error.message);
+    return { ok: true as const, proofs: (data ?? []) as InvoiceAttachment[], internalInvoice, invoiceId, taxInvoices: (shared?.data ?? []) as InvoiceAttachment[] };
   } catch (e) { return failure(e); }
 }
 export async function prepareAccountingAttachment(journalId: string, file: { name: string; type: string; size: number }) {
