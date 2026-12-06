@@ -6,7 +6,7 @@ import { creatorFinancialDisplay } from "@/features/vendors/financial-display";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MoreHorizontalIcon } from "lucide-react";
 
 import "@/app/styles/vendor-detail-suite.css";
@@ -92,7 +92,7 @@ function CompletenessPill({completeness,onSelect}:{completeness:CompletenessBrea
 const tabPanelClassName =
   "mt-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden outline-none focus-visible:outline-none";
 
-export function VendorWorkspaceView(props:VendorWorkspaceViewProps) { return <WorkspaceUndoProvider><VendorEditSession revision={props.workspace.updated_at}><VendorWorkspaceContent {...props}/></VendorEditSession></WorkspaceUndoProvider>; }
+export function VendorWorkspaceView(props:VendorWorkspaceViewProps) { return <WorkspaceUndoProvider><VendorEditSession creatorId={props.workspace.id} revision={props.workspace.updated_at}><VendorWorkspaceContent {...props}/></VendorEditSession></WorkspaceUndoProvider>; }
 
 function VendorWorkspaceContent({
   workspace,
@@ -154,21 +154,32 @@ function VendorWorkspaceContent({
   );
 
   const jumpToMissing = (code:string) => {
-    const tab = code==='display_name'||code==='contact'||code==='country'?'overview':code==='rates'?'commercial':code==='platform'?'platforms':['vat_number','legal_registration','legal_address','agency_contact','agency_registration','agency_address'].includes(code)?'contracts':code==='bank'||code==='bank_verified'||code==='payment_terms'?'billing':'documents';
+    const tab = ['display_name','contact','phone','legal_name','country'].includes(code)?'overview':code==='rates'?'commercial':code==='platform'?'platforms':['vat_number','legal_registration','legal_address','agency_contact','agency_registration','agency_address','agency_name','agency_representative','agency_phone'].includes(code)?'contracts':code==='bank'||code==='bank_verified'||code==='payment_terms'?'billing':'documents';
     if(!session.editing)session.start();
     setMissingTarget(code); handleTabChange(tab);
   };
   useEffect(()=>{
     if(!missingTarget) return;
-    const selectors:Record<string,string>={agency_contact:'[name="agency_email"]',agency_registration:'[name="agency_registration_number"]',agency_address:'[name="agency_address"]',display_name:'#display_name',contact:'#email',country:'#creator-country',rates:'[name="base_rate"]',platform:'#creator-add-platform',vat_number:'#tax_id',legal_registration:'#trade_license, #national_id_number',legal_address:'#legal_address_line1',payment_terms:'#creator-payment-terms',bank:'.cbd-field input',bank_verified:'.cbd-field input'};
+    const selectors:Record<string,string>={legal_name:'#legal_name',phone:'#phone',agency_name:'[name="agency_name"]',agency_representative:'[name="agency_contact_name"]',agency_phone:'[name="agency_phone"]',agency_contact:'[name="agency_email"]',agency_registration:'[name="agency_registration_number"]',agency_address:'[name="agency_address"]',display_name:'#display_name',contact:'#email',country:'#creator-country',rates:'[name="base_rate"]',platform:'#creator-add-platform',vat_number:'#tax_id',legal_registration:'#trade_license, #national_id_number',legal_address:'#legal_address_line1',payment_terms:'#creator-payment-terms',bank:'.cbd-field input',bank_verified:'.cbd-field input'};
     const selector=selectors[missingTarget]??'#creator-missing-document button';
     let done=false;
-    const focus=()=>{const field=document.querySelector<HTMLElement>(selector);if(!field||!field.getClientRects().length)return;field.scrollIntoView({block:'center',behavior:'smooth'});field.focus({preventScroll:true});done=true;};
+    const focus=()=>{const field=Array.from(document.querySelectorAll<HTMLElement>(selector)).find(element=>element.getClientRects().length&&!element.matches(':disabled'));if(!field)return;field.scrollIntoView({block:'center',behavior:'smooth'});field.focus({preventScroll:true});done=true;};
     const frame=requestAnimationFrame(focus);
-    const observer=new MutationObserver(()=>{if(!done)focus();});observer.observe(document.body,{childList:true,subtree:true});
+    const observer=new MutationObserver(()=>{if(!done)focus();});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden','style']});
     const timeout=setTimeout(()=>observer.disconnect(),5000);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();clearTimeout(timeout);};
   },[activeTab,missingTarget]);
+
+  const handledMissing = useRef<string | null>(null);
+  const requestedMissing = searchParams.get('missing');
+  const missingLabels: Record<string, string> = { contact: 'Recipient email', phone: 'Creator phone', legal_name: 'Creator legal name', legal_registration: 'National ID / trade licence', legal_address: 'Creator address', agency_contact: 'Agency email', agency_name: 'Agency legal name', agency_representative: 'Agency representative', agency_phone: 'Agency phone', agency_registration: 'Agency registration number', agency_address: 'Agency address' };
+  const requestedLabel = requestedMissing ? missingLabels[requestedMissing] : null;
+  useEffect(() => {
+    const allowed = ['agency_contact','contact','phone','legal_name','legal_registration','legal_address','agency_name','agency_representative','agency_phone','agency_registration','agency_address'];
+    if (!requestedMissing || !allowed.includes(requestedMissing) || handledMissing.current === requestedMissing) return;
+    handledMissing.current = requestedMissing;
+    jumpToMissing(requestedMissing);
+  });
 
   const { counts, financials } = workspace;
   const display = useMemo(() => creatorFinancialDisplay(workspace.assignments, workspace.payouts), [workspace.assignments, workspace.payouts]);
@@ -255,6 +266,10 @@ function VendorWorkspaceContent({
           className="mt-0 flex min-h-0 flex-1 flex-col gap-0 overflow-hidden"
         >
           <div className="tw-frozen">
+            {requestedLabel && <div role="status" style={{ padding: '10px 16px', background: '#f0f5ff', fontSize: 13 }}>
+              {session.editing ? `Complete ${requestedLabel} below, then save changes.` : 'Review the saved profile details, or return to the IO to check its requirements.'}
+              {searchParams.get('campaign') && searchParams.get('io') && <Link style={{ marginLeft: 12, textDecoration: 'underline' }} href={`/ios/vendor?campaign=${encodeURIComponent(searchParams.get('campaign')!)}&io=${encodeURIComponent(searchParams.get('io')!)}`}>Return to IO</Link>}
+            </div>}
             <div className="tw-mast">
               <div className="tw-mh">
                 <Link href="/vendors" className="tw-hmk" aria-label="Back to vendors">
