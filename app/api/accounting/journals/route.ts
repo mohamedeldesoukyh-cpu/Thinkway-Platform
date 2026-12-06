@@ -1,3 +1,4 @@
+import { journalPartyLabels } from '@/features/accounting/journal-party-label';
 import {numberSearch} from '@/features/accounting/fiscal-context';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -24,7 +25,12 @@ export async function GET(request:Request){
     db.from('tw_accounting_journals').select(header).eq('reversal_of',id).eq('company_id',company).maybeSingle(),
    ]);
    if(j.error||l.error||r.error)return reply({error:'Journal could not be loaded'},404);
-   return reply({journal:j.data,lines:(l.data??[]).map(x=>({clientId:x.client_id,vendorId:x.vendor_id,partyLabel:x.client_code??x.vendor_code,enteredAmount:x.entered_amount==null?null:String(x.entered_amount),enteredSide:x.entered_side,auxiliaryId:x.auxiliary_id,auxiliaryNumber:(x.auxiliary as unknown as {number:number}|null)?.number,auxiliaryName:(x.auxiliary as unknown as {name:string}|null)?.name,lineCurrency:x.line_currency,lineRate:x.line_rate==null?null:String(x.line_rate),parentAccount:x.parent_account,account:x.account_code,name:x.account_name,description:x.description,debit:String(x.debit),credit:String(x.credit),foreignDebit:x.foreign_debit==null?null:String(x.foreign_debit),foreignCredit:x.foreign_credit==null?null:String(x.foreign_credit)})),reversal:r.data});
+   const labels=await journalPartyLabels(l.data??[],async(kind,id)=>{
+    const result=await db.rpc('tw_accounting_party_lookup',{p_company:company,p_kind:kind,p_selected:id,p_search:''});
+    if(result.error)throw new Error(result.error.message);
+    return result.data??[];
+   });
+   return reply({journal:j.data,lines:(l.data??[]).map((x,index)=>({clientId:x.client_id,vendorId:x.vendor_id,partyLabel:labels[index],enteredAmount:x.entered_amount==null?null:String(x.entered_amount),enteredSide:x.entered_side,auxiliaryId:x.auxiliary_id,auxiliaryNumber:(x.auxiliary as unknown as {number:number}|null)?.number,auxiliaryName:(x.auxiliary as unknown as {name:string}|null)?.name,lineCurrency:x.line_currency,lineRate:x.line_rate==null?null:String(x.line_rate),parentAccount:x.parent_account,account:x.account_code,name:x.account_name,description:x.description,debit:String(x.debit),credit:String(x.credit),foreignDebit:x.foreign_debit==null?null:String(x.foreign_debit),foreignCredit:x.foreign_credit==null?null:String(x.foreign_credit)})),reversal:r.data});
   }
   if(mode==='periods'){
    const years=await db.from('tw_accounting_years').select('id').eq('company_id',company);if(years.error)throw new Error(years.error.message);
