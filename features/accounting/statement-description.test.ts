@@ -5,6 +5,13 @@ import {statementDocument,statementType} from './statement-document';
 import {fixture} from './statement-document.test';
 const base=fixture.rows[0];
 const options={title:'Statement',company:'Thinkway',from:'2026-01-01',to:'2026-12-04',dateBasis:'Journal date',party:'',kind:'all',consolidate:false,details:true};
+
+test('statement previews omit social title noise while preserving the resolved agency name',()=>{
+ const row={...base,entered_description:'Creator cost',creator:'Coach Example (@coach_example) • Instagram photos and videos'};
+ assert.equal(statementDescription(row,{showCreator:true}),'Creator cost / Coach Example');
+ const agency={...row,creator:'Agency Legal Name'};
+ assert.equal(statementDocument({...fixture,rows:[agency]}, {...options,showCreator:true}).sections[0].rows[0][3],'Creator cost / Agency Legal Name');
+});
 test('manual JV narration is preserved including bank and payment words written by the user',()=>{
  const description='Payment for bank photography / client approved\nSecond instalment';
  assert.equal(statementDescription({...base,transaction_type:'journal',description}),description);
