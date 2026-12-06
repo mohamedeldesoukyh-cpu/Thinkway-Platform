@@ -5,6 +5,18 @@ import type {Statement,StatementRow} from './statement-model';
 const row=(v:Partial<StatementRow>):StatementRow=>({id:'a',line:1,account:'121001',name:'Receivables',auxiliary:'Client <one>',date:'2026-11-01',number:'JV-2026-000001',reference:'Reference',description:'حملة إعلانية & details',party:'C1',currency:'USD',report_currency:'EGP',debit:'100',credit:'0',foreign_debit:'2',foreign_credit:'0',balance:'100',...v});
 export const fixture:Statement={currency:'EGP',count:3,accounts:[{account:'121001',name:'Receivables',currency:'EGP',opening:'10',debit:'100',credit:'20',closing:'90'},{account:'122001',name:'Other receivables',currency:'EGP',opening:'5',debit:'7',credit:'0',closing:'12'}],rows:[row({transaction_type:'invoice',document_number:'SI-001'}),row({id:'c',account:'122001',name:'Other receivables',date:'2026-11-03',debit:'7',balance:'12'}),row({id:'b',date:'2026-11-02',transaction_type:'receipt',document_number:'RC-001',debit:'0',credit:'20',foreign_debit:'0',foreign_credit:'0.4',balance:'90'})]};
 const options={title:'Statement of Account',company:'Thinkway',from:'2026-01-01',to:'2026-11-24',dateBasis:'Journal date',party:'Client <one>',kind:'client',consolidate:false,details:true};
+test('statement headers omit client codes, compact account codes, and preserve source identifiers',()=>{
+ const source:Statement={...fixture,party:{code:'CLT-000001'},accounts:[{...fixture.accounts[0],account:'00121001'}],auxiliaries:[{account:'00121001',currency:'EGP',id:'client',code:'CLT-000001',name:'CLT-000001 · Studio 001',opening:'0',debit:'0',credit:'0',closing:'0'}]};
+ const before=JSON.stringify(source);
+ const report=statementDocument(source,{...options,party:'',splitSubaccounts:true});
+ assert.equal(report.sections[0].heading,'121001 · Receivables / Studio 001');
+ const html=statementDocumentHtml(report);
+ assert.doesNotMatch(html,/CLT-000001|JV Journal · PY Payment|class="account-ref"/);
+ assert.doesNotMatch(html.match(/<footer[\s\S]*?<\/footer>/)?.[0]??'',/EGP|Receivables|Studio 001/);
+ assert.equal(JSON.stringify(source),before);
+ const bank=statementDocument({...source,auxiliaries:[{...source.auxiliaries![0],code:'0002',name:'0002 · Bank 001'}]},{...options,party:'',splitSubaccounts:true});
+ assert.equal(bank.sections[0].heading,'121001 · Receivables / 2 · Bank 001');
+});
 test('receipt document references display Rev without changing JV or stored numbers',()=>{
  const receipt=row({transaction_type:'receipt',document_number:'PAY-000001',number:'JV-2026-000125'});
  const report=statementDocument({...fixture,rows:[receipt]},options);
@@ -51,8 +63,8 @@ test('main account separates subaccounts by identity, opening balance and curren
  assert.equal(report.sections[2].statement?.opening,'5.00');
  assert.equal(report.sections[2].statement?.currency,'USD');
  const html=statementDocumentHtml(report);
- assert.equal((html.match(/class="account-ref"/g)||[]).length,3);
- assert.match(html,/class="account-ref">112001 · Banks \/ 2 · Bank B/);
+ assert.equal((html.match(/class="account-ref"/g)||[]).length,0);
+
  assert.equal(statementDocument(s,{...options,splitSubaccounts:false}).sections.length,2);
 });
 
