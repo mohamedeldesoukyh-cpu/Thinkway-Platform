@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -33,6 +34,32 @@ export function CampaignOperationalRefreshProvider({
   reloadVendorIos: () => Promise<void>;
   children: ReactNode;
 }) {
+  const router = useRouter();
+  useEffect(() => {
+    const key = 'thinkway:accounting-cost-updated';
+    let seen: string | null = null;
+    try { seen = localStorage.getItem(key); } catch { /* Storage may be restricted. */ }
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || isBulkRefreshLocked()) return;
+      let current: string | null = null;
+      try { current = localStorage.getItem(key); } catch { return; }
+      if (!current || current === seen) return;
+      seen = current;
+      void Promise.all([reloadOperationalBilling(), reloadAssignmentHierarchy(), reloadVendorIos()])
+        .then(() => router.refresh())
+        .catch((error: unknown) => { seen = null; console.error('[campaign-accounting-refresh]', error); });
+    };
+    window.addEventListener('storage', refresh);
+    window.addEventListener('focus', refresh);
+    window.addEventListener(key, refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener(key, refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [reloadOperationalBilling, reloadAssignmentHierarchy, reloadVendorIos, router]);
   return (
     <CampaignOperationalRefreshContext.Provider
       value={{
