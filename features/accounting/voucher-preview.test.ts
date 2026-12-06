@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {voucherReport,type PrintVoucher} from './voucher-preview';
+import {formattedReportHtml} from './formatted-report-model';
 const voucher:PrintVoucher={company:'Isolated',title:'Journal voucher',number:'1',date:'2026-11-22',reference:'',base:'EGP',currency:'EGP',amount:'100',rates:{USD:'50'},lines:[{account:'111001',description:'Bank',currency:'EGP',foreignDebit:'100',foreignCredit:'0',debit:'100',credit:'0'}]};
 test('EGP journal has one EGP debit/credit pair and dated USD equivalents',()=>{
  const page=voucherReport(voucher).sections[0];
@@ -21,4 +22,14 @@ test('payments and refunds retain a portrait document followed by landscape jour
   assert.deepEqual(report.sections.map(p=>p.orientation),['portrait','landscape']);
   assert.ok(report.sections[0].heading.includes('-100.00'));
  }
+});
+test('receipt and linked JV have distinct framed numbers and only one final sign-off block',()=>{
+ const report=voucherReport({...voucher,title:'Receipt',number:'RV 12 · Year 2026 · JV 28 · Year 2026'});
+ assert.deepEqual(report.sections.map(s=>s.numberBadge),['RV 12','JV 28']);
+ assert.equal(report.fitToWidth,true);
+ const html=formattedReportHtml(report);
+ assert.equal((html.match(/<b>Entered by<\/b>/g)??[]).length,1);
+ assert.equal((html.match(/<b>Approved by<\/b>/g)??[]).length,1);
+ assert.ok(html.lastIndexOf('Entered by')>html.lastIndexOf('</table>'));
+ assert.ok(html.lastIndexOf('Entered by')<html.lastIndexOf('<footer'));
 });
