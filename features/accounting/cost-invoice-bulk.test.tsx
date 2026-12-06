@@ -2,10 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {CostInvoiceGroups,costStatusLabel} from './cost-invoice-groups';
+import {CostInvoiceBulk} from './cost-invoice-bulk';
 import {costInvoiceCsv,postReviewedCosts,type BulkCost,type CostFx} from './cost-invoice-bulk-model';
 
 const row:BulkCost={id:'draft1',number:'IC-2026-000038',supplier_number:null,vendor_code:'10',vendor_name:'Creator',document_date:'2026-12-05',net:100,tax:14,currency:'EGP',status:'draft',version:7,description:'Agreed creator cost',supporting_reference:'Vendor IO',client_name:'Client',campaign_id:'camp',campaign_name:'Campaign',campaign_number:'TW-2026-0008'};
 const fx:CostFx={rate:'1',base:'EGP',net:'100',tax:'14',total:'114'};
+test('supplier follow-up can be chosen before selecting costs and locks while loading',()=>{
+ for(const loading of [false,true]){
+  const html=renderToStaticMarkup(<CostInvoiceBulk rows={[row]} company="company" canManage loading={loading} onReview={()=>{}} onBusyChange={()=>{}} onPosted={()=>{}}/>);
+  const select=html.match(/<select aria-label="Supplier invoice follow-up"[^>]*>([\s\S]*?)<\/select>/)?.[0];
+  assert.ok(select);
+  assert.equal(/<select[^>]*disabled/.test(select),loading);
+  assert.doesNotMatch(select,/<option[^>]*disabled/);
+  assert.match(html,/0 selected/);
+ }
+});
 test('bulk posting excludes already posted costs and keeps individual failures isolated',async()=>{
  const calls:unknown[]=[];
  const result=await postReviewedCosts('company',[{row,fx},{row:{...row,id:'failed'},fx},{row:{...row,id:'posted',status:'internal'},fx},{row:{...row,id:'draft2'},fx}],async(operation,value)=>{calls.push({operation,value});if((value as {id:string}).id==='failed')throw new Error('Cost invoice changed. Reload.');});
