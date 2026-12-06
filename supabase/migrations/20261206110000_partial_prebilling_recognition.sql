@@ -114,7 +114,7 @@ BEGIN
   PERFORM 1 FROM tw_accounting_companies WHERE id=batch.company_id FOR UPDATE;
   IF NOT EXISTS(SELECT 1 FROM tw_accounting_live_deferrals WHERE EXISTS(SELECT 1 FROM tw_accounting_journal_lines pl JOIN tw_accounting_accounts ac ON ac.company_id=pl.company_id AND ac.code=pl.account_code WHERE pl.journal_id=tw_accounting_live_deferrals.journal_id AND pl.line_number=tw_accounting_live_deferrals.pnl_line_number AND ac.account_type='Expense') AND assignment_id=NEW.id AND journal_id=batch.journal_id AND release_journal_id IS NULL) THEN CONTINUE;END IF;
   SELECT greatest(live,entry_date),coalesce(auth.uid(),created_by) INTO posting_date,release_actor FROM tw_accounting_journals WHERE id=batch.journal_id AND status='posted';
-  IF posting_date IS NULL THEN RAISE EXCEPTION 'The deferral JV must remain posted';END IF;
+  IF posting_date IS NULL THEN CONTINUE;END IF;
   jid:=gen_random_uuid();n:=0;
   INSERT INTO tw_accounting_journals(id,company_id,entry_date,activation_date,reference,memo,automatic_source,created_by,transaction_currency,exchange_rate,exchange_rate_date,posting_mapping)
   SELECT jid,id,posting_date,posting_date,NEW.document_number||' / release prebilling','Release prebilling / prepaid costs / '||NEW.document_number||' / live '||live,'campaign_deferral_release',release_actor,base_currency,1,posting_date,jsonb_build_object('deferralJournal',batch.journal_id,'assignment',NEW.id,'wentLiveDate',live,'vatUnchanged',true,'automaticRelease',auth.uid() IS NULL,'attributionBasis',CASE WHEN auth.uid() IS NULL THEN 'original_deferral_authorizer' ELSE 'authenticated_actor' END) FROM tw_accounting_companies WHERE id=batch.company_id;
