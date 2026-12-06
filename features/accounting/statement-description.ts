@@ -1,4 +1,4 @@
-import {formatDocumentReferences} from '@/lib/documents/format-document-number';
+import {accountingDocumentText as formatDocumentReferences} from './party-code';
 import type {StatementRow} from './statement-model';
 
 export type StatementDescriptionOptions={showCreator?:boolean;showCampaign?:boolean};
