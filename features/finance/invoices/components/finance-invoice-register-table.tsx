@@ -219,7 +219,7 @@ function onOpenDetailCell(
   }
 
   return (
-    <Link
+    <Link target="_blank" rel="noopener noreferrer"
       href={`/billing/invoices/${row.id}`}
       className={cn(
         "text-[11px] font-medium tabular-nums hover:underline",

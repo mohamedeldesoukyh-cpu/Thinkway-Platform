@@ -161,7 +161,7 @@ function buildBillingLinesColumns(
       label: "Invoice",
       renderCell: (line) =>
         line.invoice_id ? (
-          <Link
+          <Link target="_blank" rel="noopener noreferrer"
             href={`/billing/invoices/${line.invoice_id}`}
             className="text-[11px] tabular-nums hover:underline"
           >
