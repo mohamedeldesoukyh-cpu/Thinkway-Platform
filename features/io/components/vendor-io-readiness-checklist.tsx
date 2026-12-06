@@ -1,5 +1,6 @@
 "use client";
 import { ChevronDownIcon } from 'lucide-react';
+import styles from './vendor-io-register.module.css';
 import type { VendorIoRow } from '@/features/io/types';
 import { vendorIoEmailReadiness } from '@/lib/io/vendor-io-email-readiness';
 import { VendorIoCampaignTermsEditor } from './vendor-io-campaign-terms-editor';
@@ -27,12 +28,14 @@ export function VendorIoReadinessChecklist({ row, onReview, onNavigate }: { row:
   };
   const readiness = vendorIoEmailReadiness(row);
   const optional = row.optional_details_missing ?? [];
-  if (readiness.ready && !optional.length) return <span className="vio-readiness-ready" style={{ fontSize: 11, lineHeight: "18px", color: "#14775d" }}>Ready to email</span>;
+  if (readiness.ready && !optional.length) return <span className={`vio-readiness-ready ${styles.ready}`}>Ready to email</span>;
   const missing = readiness.missing;
   return <Popover>
     <PopoverTrigger asChild>
-      <button type="button" className="vio-readiness-trigger" style={{ display: "inline-flex", alignItems: "center", gap: 5, background: "none", border: 0, padding: 0, fontSize: 11, lineHeight: "18px", color: readiness.ready ? "#14775d" : "#9a5b0a", cursor: "pointer" }} aria-label={`Review missing IO details for ${row.influencer_name}`}>
-        {missing.length ? `${missing.length} required detail${missing.length === 1 ? "" : "s"} missing${optional.length ? ` · ${optional.length} optional` : ""}` : readiness.ready ? `Ready to email · ${optional.length} optional ${optional.length === 1 ? "detail" : "details"} missing` : 'Not ready to email'}<ChevronDownIcon aria-hidden="true" size={13} />
+      <button type="button" className={`vio-readiness-trigger ${styles.readiness}`} aria-label={`Review missing IO details for ${row.influencer_name}`}>
+        {missing.length > 0 ? <span className={styles.required}>{missing.length} required</span> : <span className={readiness.ready ? styles.ready : styles.required}>{readiness.ready ? 'Ready to email' : 'Not ready'}</span>}
+        {optional.length > 0 && <span className={styles.optional}>{optional.length} optional</span>}
+        <ChevronDownIcon aria-hidden="true" size={13} />
       </button>
     </PopoverTrigger>
     <PopoverContent align="end" className="vio-readiness-panel" style={{ width: 330, maxWidth: "calc(100vw - 32px)", padding: 16, fontSize: 12, lineHeight: 1.5 }} onInteractOutside={event => { if (event.target instanceof Element && event.target.closest('[role="dialog"]')) event.preventDefault(); }}>

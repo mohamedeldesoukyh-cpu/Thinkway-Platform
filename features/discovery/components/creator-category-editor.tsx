@@ -1,4 +1,5 @@
 "use client";
+import styles from "./creator-category-editor.module.css";
 import { useState } from "react";
 import { CANONICAL_CREATOR_CATEGORIES } from "@/lib/creator-intelligence/taxonomy";
 import { loadCreatorCategoryOptionsAction } from "@/features/discovery/creator-profile/update-creator-commercial-actions";
@@ -29,7 +30,7 @@ export function CreatorCategoryEditor({ categories = [], categoriesBusy = false,
    finally { setLoading(false); }
  }
  function toggle(value: string) { setSelected(previous => previous.includes(value) ? previous.filter(item => item !== value) : [...previous, value]); }
- return (<section className={plain ? "tw-category-editor tw-category-editor--plain" : "tw-category-editor"} aria-label="Creator categories">
+ return (<section className={`${styles.root} tw-category-editor${plain ? " tw-category-editor--plain" : ""}`} aria-label="Creator categories">
    <strong>Categories</strong>
    <div className="tw-category-editor__chips">
      {remaining.map(category => <span className="tw-category-editor__chip" key={category}>{category}

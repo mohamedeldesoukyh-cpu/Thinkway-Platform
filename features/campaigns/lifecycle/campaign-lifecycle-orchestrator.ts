@@ -82,6 +82,8 @@ export type WorkspaceGuidance = {
   outOfBand: boolean;
   /** A real workspace restriction, not simply viewing another stage. */
   isLocked?: boolean;
+  /** Repeats the shared Decision Center rather than a workspace-specific warning. */
+  isNavigationReminder?: boolean;
 };
 
 export type CampaignReadinessItem = {
@@ -637,7 +639,7 @@ function guidanceBase(
   partial: Pick<
     WorkspaceGuidance,
     "whatHappened" | "currentSituation" | "nextAction" | "owner" | "outOfBand" | "unlockHint"
-  > & Pick<Partial<WorkspaceGuidance>, "isLocked">
+  > & Pick<Partial<WorkspaceGuidance>, "isLocked" | "isNavigationReminder">
 ): WorkspaceGuidance {
   const completedCount = lifecycle.requirements.filter((item) => item.met).length;
   return {
@@ -801,6 +803,7 @@ export function buildWorkspaceGuidance(
 
   return guidanceBase(lifecycle, activeTab, policy.label, {
     whatHappened: `Viewing ${policy.label} while work is in ${lifecycle.businessStageLabel}.`,
+    isNavigationReminder: true,
     currentSituation: primary
       ? primary.objectKind === "vendor_io"
         ? primary.reason

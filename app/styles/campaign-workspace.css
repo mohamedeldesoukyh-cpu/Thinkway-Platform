@@ -1088,42 +1088,6 @@
     border-color: color-mix(in srgb, #b45309 34%, var(--camp-hair));
   }
 
-  .thinkway-lc-vio-banner {
-    margin-bottom: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--camp-hair);
-    border-radius: var(--camp-radius);
-    background: color-mix(in srgb, var(--camp-surface) 92%, transparent);
-  }
-
-  .thinkway-lc-vio-banner.is-blocked,
-  .thinkway-lc-vio-banner.is-attention {
-    border-color: color-mix(in srgb, #b45309 34%, var(--camp-hair));
-    background: color-mix(in srgb, #b45309 6%, var(--camp-surface));
-  }
-
-  .thinkway-lc-vio-banner-note {
-    margin: 8px 0 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--camp-text-2);
-  }
-
-  .thinkway-lc-vio-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 4px;
-  }
-
-  .thinkway-lc-vio-stats strong {
-    display: block;
-    margin-top: 2px;
-    font-size: 14px;
-    font-weight: 750;
-    color: var(--camp-text);
-  }
-
   .thinkway-lc-resolver-body {
     display: flex;
     flex-direction: column;
@@ -1219,8 +1183,7 @@
 
   @media (max-width: 900px) {
     .thinkway-lc-requirements-grid,
-    .thinkway-lc-decision-cards,
-    .thinkway-lc-vio-stats {
+    .thinkway-lc-decision-cards {
       grid-template-columns: 1fr;
     }
 

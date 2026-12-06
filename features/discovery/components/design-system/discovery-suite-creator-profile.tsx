@@ -294,11 +294,31 @@ export function DiscoverySuiteCreatorProfile({
   useEffect(() => {
     if (!open) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" && event.key !== "Tab") return;
       if (blockDismiss || event.defaultPrevented) return;
       const roots = document.querySelectorAll(".tw-cp-root");
       if (roots[roots.length - 1] !== rootRef.current) return;
       if (document.querySelector('[role="menu"][data-state="open"]')) return;
+      if (event.key === "Tab") {
+        const panel = rootRef.current?.querySelector<HTMLElement>(".tw-cp__w");
+        const active = document.activeElement;
+        // Nested Radix editors/history dialogs own their own focus scope.
+        if (active instanceof Element && active.closest('[role="dialog"], [role="listbox"]') && !panel?.contains(active)) return;
+        const controls = Array.from(panel?.querySelectorAll<HTMLElement>(
+          'button, a[href], input, select, textarea, [tabindex]'
+        ) ?? []).filter(control => control.tabIndex >= 0 &&
+          !control.matches(":disabled, [aria-hidden='true']") &&
+          control.getClientRects().length > 0 &&
+          getComputedStyle(control).visibility !== "hidden");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (!first || !last) return;
+        if (!panel?.contains(active) || (event.shiftKey ? active === first : active === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+        return;
+      }
       event.preventDefault();
       onClose();
     }

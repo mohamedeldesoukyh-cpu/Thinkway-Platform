@@ -1,5 +1,6 @@
 
 import { useMemo, useState } from "react";
+import { activityDisplayLabel } from "../activity-display-label";
 import { formatDistanceToNowStrict } from "date-fns";
 
 import { Button } from "@/components/ui/button";
@@ -405,7 +406,7 @@ export function CampaignCommandCenter({
             label="Reach"
             value={
               performanceLoaded
-                ? String(performanceSummary?.total_reach ?? 0)
+                ? (performanceSummary?.total_reach ?? 0).toLocaleString("en-US")
                 : "—"
             }
           />
@@ -415,7 +416,7 @@ export function CampaignCommandCenter({
             label="Views"
             value={
               performanceLoaded
-                ? String(performanceSummary?.total_views ?? 0)
+                ? (performanceSummary?.total_views ?? 0).toLocaleString("en-US")
                 : "—"
             }
           />
@@ -453,7 +454,7 @@ export function CampaignCommandCenter({
           title="Timeline"
           subtitle="Recent activity"
           className="is-neutral"
-          status={pill("mut", `${workspace.activity.length} events`)}
+          status={pill("mut", `${workspace.activity.length} event${workspace.activity.length === 1 ? "" : "s"}`)}
           actionLabel="Timeline"
           onAction={() => onNavigateToTab("timeline")}
         >
@@ -465,7 +466,7 @@ export function CampaignCommandCenter({
                 <li key={item.id} className="thinkway-aurora-tl-mini">
                   <div className="min-w-0">
                     <div className="truncate text-[12.5px] font-semibold text-[var(--camp-text)]">
-                      {item.summary || item.action}
+                      {activityDisplayLabel(item)}
                     </div>
                     <div className="truncate text-[11px] text-[var(--camp-text-4)]">
                       {item.actor?.full_name || item.actor?.email || "System"}

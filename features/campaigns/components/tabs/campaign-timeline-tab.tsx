@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { activityDisplayLabel, activityEntityLabel } from "../activity-display-label";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import {
@@ -171,7 +172,7 @@ export function CampaignTimelineTab({
       <CampaignWorkspaceFrame
         title="Timeline & audit"
         subtitle="Read-only event history · campaign journey milestones"
-        tools={<span className="wr-secondary">{workspace.activity.length + financeAudit.length} events · read-only</span>}
+        tools={<span className="wr-secondary">{workspace.activity.length + financeAudit.length} event{workspace.activity.length + financeAudit.length === 1 ? "" : "s"} · read-only</span>}
         collapseRegister
         registerCount={workspace.vendors.length}
         registerStorageKey={`timeline-${workspace.id}`}
@@ -209,21 +210,21 @@ export function CampaignTimelineTab({
         banner={
           <div className="mb-4 space-y-3">
             <section className="wr-audit-register" aria-label="Timeline and audit register">
-              <div className="wr-audit-scroll"><table>
+              <div className="wr-audit-scroll" tabIndex={0} aria-label="Timeline events; scroll horizontally for more columns"><table style={{ minWidth: 1060 }}>
                 <colgroup><col style={{ width: 148 }} /><col style={{ width: 108 }} /><col /><col style={{ width: 150 }} /><col style={{ width: 160 }} /><col style={{ width: 180 }} /></colgroup>
                 <thead><tr><th scope="col">When</th><th scope="col">Kind</th><th scope="col">Event</th><th scope="col">Entity</th><th scope="col">Actor</th><th scope="col">Event code</th></tr></thead>
                 <tbody>
                   {workspace.activity.map(item => <tr key={`activity-${item.id}`}>
                     <td className="wr-audit-time"><TimelineLocalDate value={item.created_at} pattern="MMM d, yyyy · HH:mm" /></td>
                     <td><AuroraStatusPill tone="mut">System</AuroraStatusPill></td>
-                    <td><button type="button" onClick={() => setDetailActivityId(item.id)}>{item.summary}</button></td>
-                    <td>{item.entity_type}</td><td>{item.actor?.full_name ?? item.actor?.email ?? "System"}</td><td className="wr-audit-time">{item.action}</td>
+                    <td><button type="button" onClick={() => setDetailActivityId(item.id)}>{activityDisplayLabel(item)}</button></td>
+                    <td>{activityEntityLabel(item.entity_type)}</td><td>{item.actor?.full_name ?? item.actor?.email ?? "System"}</td><td className="wr-audit-time">{item.action}</td>
                   </tr>)}
                   {financeAudit.map(entry => <tr key={`audit-${entry.id}`}>
                     <td className="wr-audit-time"><TimelineLocalDate value={entry.created_at} pattern="MMM d, yyyy · HH:mm" /></td>
                     <td><AuroraStatusPill tone="blue">Finance</AuroraStatusPill></td>
                     <td><button type="button" onClick={() => setDetailAuditId(entry.id)}>{entry.label}</button>{entry.payload.document_number ? <span className="wr-secondary">{String(entry.payload.document_number)}</span> : null}</td>
-                    <td>{entry.entity_type}</td><td>{entry.actor_name ?? "System"}</td><td className="wr-audit-time">{entry.event}</td>
+                    <td>{activityEntityLabel(entry.entity_type)}</td><td>{entry.actor_name ?? "System"}</td><td className="wr-audit-time">{entry.event}</td>
                   </tr>)}
                   {workspace.activity.length + financeAudit.length === 0 ? <tr><td colSpan={6}>{financeAuditPending ? "Loading finance audit…" : "No audit events recorded yet."}</td></tr> : null}
                 </tbody>
