@@ -282,8 +282,11 @@
   flex: 0 0 auto;
 }
 
-.discovery-suite .tw-country-edit { display:inline-flex; align-items:center; gap:6px; font-size:12px; }
-.discovery-suite .tw-country-edit select { max-width:155px; padding:3px 6px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; color:#172033; font:inherit; }
+.discovery-suite .tw-country-edit { display:inline-flex; align-items:center; gap:6px; font-size:12px; min-width:0; max-width:100%; }
+.discovery-suite .tw-country-edit select { width:155px; min-width:0; max-width:100%; padding:3px 6px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; color:#172033; font:inherit; }
+@media (min-width:1081px) {
+  .discovery-suite.tw-cp-root .tw-cp__l { overflow-x:hidden; }
+}
 
 /* Keep the previous creator visible behind each additional profile. */
 .discovery-suite.tw-cp-root[data-creator-stack-depth]:not([data-creator-stack-depth="0"]) .tw-cp {

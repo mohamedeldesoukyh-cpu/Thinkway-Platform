@@ -37,6 +37,7 @@ import type { CampaignWorkspace } from "@/features/campaigns/types";
 import { COUNTRY_OPTIONS } from "@/lib/master-data/constants";
 import type { CampaignStatus } from "@/types/database";
 import { formatGroupDisplayName } from "@/lib/groups/group-display";
+import { CampaignAccountingLockProvider } from "@/features/campaigns/components/campaign-accounting-lock";
 
 type CampaignEditSheetProps = {
   workspace: CampaignWorkspace;
@@ -94,6 +95,18 @@ export function CampaignEditSheet({
   }, [open, workspace]);
 
   const campaignLabel = formatDocumentNumberForDisplay(workspace.document_number);
+
+  if (workspace.accounting_edit_locked) {
+    return (
+      <CampaignAccountingLockProvider
+        locked
+        warningRequested={open}
+        onWarningDismiss={() => onOpenChange(false)}
+      >
+        {null}
+      </CampaignAccountingLockProvider>
+    );
+  }
 
   return (
     <OperationalDetailSheet
@@ -157,6 +170,7 @@ export function CampaignEditSheet({
                   label: o.label,
                 }))}
                 placeholder="Select platform"
+                searchPlaceholder="Search platforms…"
                 disabled={isPending}
               />
             </DetailFormSection>
@@ -238,6 +252,7 @@ export function CampaignEditSheet({
                   label: m.full_name?.trim() || m.email,
                 }))}
                 placeholder="Assign manager"
+                searchPlaceholder="Search account managers…"
                 disabled={isPending}
               />
             </DetailFormSection>
@@ -247,6 +262,7 @@ export function CampaignEditSheet({
                 onValueChange={setTeamId}
                 options={teams.map((t) => ({ value: t.id, label: t.name }))}
                 placeholder="Select team"
+                searchPlaceholder="Search teams…"
                 disabled={isPending}
               />
             </DetailFormSection>
@@ -271,6 +287,7 @@ export function CampaignEditSheet({
                 })),
               ]}
               placeholder={formatGroupDisplayName(null)}
+              searchPlaceholder="Search holding groups…"
               disabled={isPending}
             />
           </DetailFormSection>
@@ -301,6 +318,9 @@ export function CampaignEditSheet({
         </DetailFormScrollBody>
 
         <DetailSheetFooter>
+          <Button size="sm" type="button" variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
           <Button size="sm" type="submit" disabled={isPending}>
             {isPending ? "Saving…" : "Save campaign"}
           </Button>
