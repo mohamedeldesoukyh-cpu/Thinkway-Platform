@@ -1,3 +1,4 @@
+import {RecordToolbar} from './record-toolbar';
 import {formatDocumentNumberForDisplay} from "@/lib/documents/format-document-number";
 import {TransactionStamp} from './transaction-stamp';
 import { partyCode } from './party-code';
@@ -13,6 +14,7 @@ export function InvoiceDesk({setup,onBusyChange}:{setup:AccountingSetup;onBusyCh
  const [rows,setRows]=useState<InvoiceSubmission[]>([]),[count,setCount]=useState(0),[page,setPage]=useState(0),[epoch,setEpoch]=useState(0);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [selected,setSelected]=useState<InvoiceSubmission|null>(null),[date,setDate]=useState(''),[receivable,setReceivable]=useState('121001'),[revenue,setRevenue]=useState(''),[vat,setVat]=useState('231001'),[confirmed,setConfirmed]=useState(false);
+ const [reviewDirty,setReviewDirty]=useState(false);
  const [fx,setFx]=useState<InvoiceFx|null>(null),[reason,setReason]=useState('');
  useEffect(()=>{if(!selected)return;const controller=new AbortController();
   void fetch('/api/accounting/invoices?company='+company.id+'&invoice='+selected.invoice_id+(selected.status==='submitted'?'&mode=posting-plan&receivable='+encodeURIComponent(receivable)+'&revenue='+encodeURIComponent(revenue)+'&vat='+encodeURIComponent(vat):'&mode=fx'),{cache:'no-store',signal:controller.signal}).then(async r=>{const value=await r.json();if(!r.ok)throw new Error(value.error);if(!controller.signal.aborted)setFx(value);}).catch(e=>{if(!controller.signal.aborted){setFx(null);setError(e.message);}});return()=>controller.abort();
@@ -22,7 +24,18 @@ export function InvoiceDesk({setup,onBusyChange}:{setup:AccountingSetup;onBusyCh
  },[company.id,page,epoch]);
  function refresh(){setLoading(true);setError('');setEpoch(n=>n+1);}
  function changePage(next:number){setLoading(true);setError('');setPage(next);}
- function review(row:InvoiceSubmission){setSelected(row);setReceivable(setup.accounts.find(a=>a.active&&a.clientId===row.client_id&&a.type==='Asset'&&a.normal==='Debit')?.code??mappedAccount(setup,'client_receivable','121001'));setAuxiliaries({});setVat(mappedAccount(setup,'output_vat','231001'));setReason('');setFx(null);setDate(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));setRevenue(mappedAccount(setup,'assignment_revenue','411001'));setConfirmed(false);setError('');setNotice('');}
+ function review(row:InvoiceSubmission){setReviewDirty(false);setSelected(row);setReceivable(setup.accounts.find(a=>a.active&&a.clientId===row.client_id&&a.type==='Asset'&&a.normal==='Debit')?.code??mappedAccount(setup,'client_receivable','121001'));setAuxiliaries({});setVat(mappedAccount(setup,'output_vat','231001'));setReason('');setFx(null);setDate(new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));setRevenue(mappedAccount(setup,'assignment_revenue','411001'));setConfirmed(false);setError('');setNotice('');}
+ const invoiceIndex=selected?rows.findIndex(r=>r.invoice_id===selected.invoice_id):-1;
+ const invoicePosition=invoiceIndex<0?-1:page*50+invoiceIndex;
+ async function navigateInvoice(target:number){
+  if(busy||loading||target<0||target>=count)return;
+  if(reviewDirty&&!window.confirm('Discard unsaved invoice review changes?'))return;
+  setBusy(true);onBusyChange(true);setError('');
+  try{const targetPage=Math.floor(target/50);let records=rows;
+   if(targetPage!==page){const response=await fetch('/api/accounting/invoices?'+new URLSearchParams({company:company.id,page:String(targetPage)}),{cache:'no-store'});const data=await response.json();if(!response.ok)throw Error(data.error??'Could not load invoices');records=data.rows;const next=records[target%50];if(!next)throw Error('Invoice register changed. Refresh and try again.');setRows(records);setCount(data.count);setPage(targetPage);}
+   const next=records[target%50];if(!next)throw Error('Invoice register changed. Refresh and try again.');review(next);
+  }catch(e){setError(e instanceof Error?e.message:'Could not load invoice');}finally{setBusy(false);onBusyChange(false);}
+ }
  async function write(operation:'post'|'withdraw'|'unpost'){
   if(!selected)return;setBusy(true);onBusyChange(true);setError('');
   try{const value=operation==='post'?{auxiliaries,expectedPlan:fx?.plan,invoice:selected.invoice_id,company:company.id,version:selected.version,date,receivable,revenue,vat:vat||null,rate:fx?.rate}:{invoice:selected.invoice_id,company:company.id,version:selected.version,reason};
@@ -40,7 +53,13 @@ export function InvoiceDesk({setup,onBusyChange}:{setup:AccountingSetup;onBusyCh
  <div className="tw-ac-journal-table-scroll"><table className="tw-ac-journal-table"><thead><tr><th>Invoice</th><th>Customer code / name</th><th>Invoice date</th><th>Total</th><th>Accounting status</th><th>Voucher</th><th>Review</th></tr></thead><tbody>{rows.map(row=><tr key={row.invoice_id}><td>{formatDocumentNumberForDisplay(row.source.number)}</td><td>{partyCode(row.client_code)}<small>{row.client_name}</small></td><td>{row.source.date}</td><td>{row.source.total} {row.source.currency}</td><td>{row.reversal?'Reversed':row.status==='posted'?'Posted':row.status==='pending'?'Pending correction':'Awaiting posting'}</td><td>{formatDocumentNumberForDisplay(row.voucher)??'—'}{row.reversal&&<small>Reversal: {formatDocumentNumberForDisplay(row.reversal)}</small>}</td><td><button className="tw-ac-button" onClick={()=>review(row)}>Review invoice</button></td></tr>)}</tbody></table></div>
  {loading?<p role="status">Loading invoice submissions…</p>:!rows.length&&<p>No submitted invoices. Open an issued invoice in TW Media and choose Submit to Accounting.</p>}
  <div className="tw-ac-form-actions"><span>{count} submissions</span><button className="tw-ac-button" disabled={busy||!page||loading} onClick={()=>changePage(page-1)}>Previous</button><button className="tw-ac-button" disabled={busy||(page+1)*50>=count||loading} onClick={()=>changePage(page+1)}>Next</button></div>
- <Dialog open={!!selected} onOpenChange={open=>{if(!open&&!busy)setSelected(null);}}><DialogContent className="tw-accounting tw-ac-edit-dialog" style={{minHeight:0}}><DialogHeader><DialogTitle>Review invoice {formatDocumentNumberForDisplay(selected?.source.number)}</DialogTitle><DialogDescription>{partyCode(selected?.client_code)} · {selected?.client_name} · {company.name}</DialogDescription></DialogHeader>{selected&&<>
+ <Dialog open={!!selected} onOpenChange={open=>{if(!open&&!busy)setSelected(null);}}><DialogContent className="tw-accounting tw-ac-edit-dialog" style={{minHeight:0}} onChangeCapture={()=>setReviewDirty(true)}><DialogHeader><DialogTitle>Review invoice {formatDocumentNumberForDisplay(selected?.source.number)}</DialogTitle><DialogDescription>{partyCode(selected?.client_code)} · {selected?.client_name} · {company.name}</DialogDescription></DialogHeader>{selected&&<>
+ <RecordToolbar label="Client invoice record actions" position={invoicePosition>=0?String(invoicePosition+1)+' / '+count:undefined} actions={[
+ {id:'first',label:'First',hint:'Open first client invoice',disabled:busy||loading||invoicePosition<=0,run:()=>void navigateInvoice(0)},
+ {id:'previous',label:'Previous',hint:'Open previous client invoice',disabled:busy||loading||invoicePosition<=0,run:()=>void navigateInvoice(invoicePosition-1)},
+ {id:'next',label:'Next',hint:'Open next client invoice',disabled:busy||loading||invoicePosition<0||invoicePosition>=count-1,run:()=>void navigateInvoice(invoicePosition+1)},
+ {id:'last',label:'Last',hint:'Open last client invoice',disabled:busy||loading||invoicePosition<0||invoicePosition>=count-1,run:()=>void navigateInvoice(count-1)}]}/>
+
  <p>Invoice date: {selected.source.date}. Amount: {selected.source.total} {selected.source.currency}. Receipt balances are handled separately.</p>
  {fx&&<p>1 {fx.currency} = {fx.rate} {fx.base} · Rate effective on {fx.date}{selected.status==='submitted'?' · System rate for this posting':' · Saved posting rate'}</p>}
  {selected.status==='pending'?<p>Voucher {formatDocumentNumberForDisplay(selected.voucher)} is Pending and excluded from balances. In TW Media, un-generate this invoice, correct its campaign lines, regenerate, then submit it again. Reposting rebuilds the same voucher; automatic journal lines cannot be edited here.</p>:selected.status==='posted'?<><p>This invoice is {selected.reversal?'reversed':'posted'} as {formatDocumentNumberForDisplay(selected.voucher)}. Automatic journal lines are read-only. Unpost to correct the invoice, or reverse the voucher from Journal vouchers.{selected.reversal&&` Reversal: ${formatDocumentNumberForDisplay(selected.reversal)}.`}</p>{!selected.reversal&&setup.access.manage&&<form onSubmit={e=>{e.preventDefault();void write('unpost');}}><fieldset disabled={busy} className="tw-ac-form-grid"><label className="tw-ac-span">Unposting reason<input aria-label="Unposting reason" required minLength={3} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label><p>The journal will be Pending and removed from posted balances. Its number and audit history will be retained.</p><button className="tw-ac-button" disabled={reason.trim().length<3}>Unpost invoice</button></fieldset></form>}</>:<form onSubmit={e=>{e.preventDefault();void write('post');}}><fieldset disabled={busy||!setup.access.manage} className="tw-ac-form-grid">
