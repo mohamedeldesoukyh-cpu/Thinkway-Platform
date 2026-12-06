@@ -158,7 +158,7 @@ const VAT_INVOICE_COLUMNS: OperationalConfigurableColumnDef<VatInvoiceRow>[] = [
     label: "",
     locked: true,
     renderCell: (row) => (
-      <Link
+      <Link target="_blank" rel="noopener noreferrer"
         href={`/billing/invoices/${row.id}`}
         className="text-primary hover:underline"
       >

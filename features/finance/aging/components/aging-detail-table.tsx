@@ -148,7 +148,7 @@ export function AgingDetailTable({ rows }: AgingDetailTableProps) {
                                   className="border-t border-border/60"
                                 >
                                   <td className="py-2">
-                                    <Link
+                                    <Link target="_blank" rel="noopener noreferrer"
                                       href={`/billing/invoices/${inv.id}`}
                                       className={cn(
                                         "font-mono text-[11px] text-primary hover:underline"
