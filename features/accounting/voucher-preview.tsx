@@ -1,5 +1,5 @@
 import { cents, decimal } from './journal-model';
-import { formatDocumentReferences } from '@/lib/documents/format-document-number';
+import { accountingDocumentText as formatDocumentReferences } from './party-code';
 import {accountingDownloadName} from './report-filename';
 import {reportAmount} from './report-number';
 import {reportingAmount} from './journal-entry-display';

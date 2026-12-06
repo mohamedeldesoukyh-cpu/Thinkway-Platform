@@ -1,7 +1,8 @@
 import { partyCode } from './party-code';
+import { formatCreatorDisplayName } from '@/lib/text/decode-html-entities';
 
 type PartyLine = { client_id: string | null; vendor_id: string | null; client_code: string | null; vendor_code: string | null };
-type DirectoryParty = { id: string; code: string; name: string };
+type DirectoryParty = { id: string; code: string; name: string; is_agency?: boolean };
 
 /** Resolve each distinct identity once, including parties on historical journals. */
 export async function journalPartyLabels(
@@ -21,7 +22,7 @@ export async function journalPartyLabels(
     const id = line.client_id || line.vendor_id;
     const party = id ? await identities.get(`${kind}:${id}`) : undefined;
     const code = partyCode(party?.code || line.client_code || line.vendor_code);
-    const name = party?.name?.trim();
+    const name = kind === 'vendor' && !party?.is_agency ? formatCreatorDisplayName(party?.name) : party?.name?.trim();
     return [code, name && partyCode(name) !== code ? name : ''].filter(Boolean).join(' · ');
   }));
 }
