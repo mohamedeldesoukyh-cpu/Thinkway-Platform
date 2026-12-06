@@ -34,6 +34,7 @@ jobs:
       - name: Runtime stylesheet coverage
         run: |
           node --test scripts/ui-source-graph.test.cjs
+          node --test scripts/postcss-container-safe-csso.test.cjs
           node scripts/check-retired-styles.cjs
           node scripts/check-release-css.cjs
           node scripts/check-reports-css-footprint.cjs

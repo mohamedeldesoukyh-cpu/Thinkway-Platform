@@ -1,5 +1,7 @@
 "use client";
 
+import { useSelectedTabVisibility } from "@/lib/hooks/use-selected-tab-visibility";
+
 import { VendorEditSession, useVendorEditSession } from "./vendor-edit-session";
 import { WorkspaceUndoProvider, useWorkspaceUndo } from "@/lib/productivity/workspace-undo";
 import { creatorFinancialDisplay } from "@/features/vendors/financial-display";
@@ -128,6 +130,7 @@ function VendorWorkspaceContent({
   }, [workspace.country_code, workspace.country_codes, workspace.platform_accounts]);
 
   const initialTab = isVendorWorkspaceTabId(defaultTab) ? defaultTab : "overview";
+  const profileTabsRef = useSelectedTabVisibility();
   const [activeTab, setActiveTab] = useState<VendorWorkspaceTabId>(initialTab);
   const [billingVisited,setBillingVisited]=useState(initialTab==="billing");
 
@@ -339,7 +342,7 @@ function VendorWorkspaceContent({
               </div>
             </div>
 
-            <div className="tw-step2" role="tablist" aria-label="Creator profile tabs">
+            <div ref={profileTabsRef} className="tw-step2" role="tablist" aria-label="Creator profile tabs">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}

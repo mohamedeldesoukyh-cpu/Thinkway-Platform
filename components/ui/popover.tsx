@@ -37,8 +37,9 @@ function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
+        collisionPadding={8}
         className={cn(
-          "z-[110] w-80 origin-(--radix-popover-content-transform-origin) text-popover-foreground outline-none",
+          "z-[110] w-80 max-w-[min(calc(100vw-1rem),var(--radix-popover-content-available-width))] max-h-(--radix-popover-content-available-height) overflow-y-auto origin-(--radix-popover-content-transform-origin) text-popover-foreground outline-none",
           dropdown
             ? cn(DROPDOWN_SURFACE_CLASS, "p-0")
             : "rounded-xl border border-border/60 bg-popover p-0 shadow-lg",
