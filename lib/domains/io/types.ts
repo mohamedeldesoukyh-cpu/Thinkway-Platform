@@ -92,6 +92,8 @@ export type ClientIoVersionSummary = {
 };
 
 export type VendorIoRow = {
+  publishing_dates?: import('@/lib/io/vendor-io-dates').IoPublishingDate[];
+  supplier_invoice_dates?: string[];
   optional_details_missing?: string[];
   required_details_missing?: string[];
     manual_acceptance_undo_eligible?: boolean;

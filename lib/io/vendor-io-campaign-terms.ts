@@ -3,6 +3,8 @@ import { z } from "zod";
 export const VENDOR_IO_PAYMENT_PRESETS = [
   "Due on receipt", "Net 15 Days from Invoice", "Net 30 Days from Invoice",
   "Net 45 Days from Invoice", "Net 60 Days from Invoice", "Net 90 Days from Invoice",
+  "Net 15 Days from Publication", "Net 30 Days from Publication",
+  "Net 45 Days from Publication", "Net 60 Days from Publication",
   "100% advance payment", "50% advance, 50% on completion",
 ] as const;
 
