@@ -1,5 +1,7 @@
 "use client";
 
+import { useSelectedTabVisibility } from "@/lib/hooks/use-selected-tab-visibility";
+
 import Link from "next/link";
 import { DeleteEntityDialog } from "./delete-entity-dialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -151,6 +153,7 @@ export function ClientProfile({
   const currencyOptions = buildCurrencyOptions(masterData.currencies);
 
   const initialTab = isClientProfileTabId(defaultTab) ? defaultTab : "overview";
+  const profileTabsRef = useSelectedTabVisibility();
   const [activeTab, setActiveTab] = useState<ClientProfileTabId>(initialTab);
 
   useEffect(() => {
@@ -393,7 +396,7 @@ export function ClientProfile({
               </div>
             </div>
 
-            <div className="tw-step2" role="tablist" aria-label="Legal entity tabs">
+            <div ref={profileTabsRef} className="tw-step2" role="tablist" aria-label="Legal entity tabs">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
