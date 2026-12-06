@@ -1,4 +1,3 @@
-'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { formatDocumentNumberForDisplay as documentNumber } from '@/lib/documents/format-document-number';
 
@@ -58,7 +57,7 @@ export function PrebillingWorkspace({ company, manage, today }: { company: strin
     <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-slate-50 text-left"><tr>{['Select', 'Invoice / assignment', 'Currency', 'Prebilling amount', 'Corrections', 'Achieved', 'Recognized', 'Remaining', 'Available to post', 'Amount to post'].map(label => <th key={label} className="whitespace-nowrap p-2">{label}</th>)}</tr></thead>
       <tbody>{visible.map(row => <tr key={row.id} className="border-b align-top">
         <td className="p-2"><input type="checkbox" aria-label={`Select ${documentNumber(row.assignment)} ${row.account}`} checked={!!selection[row.id]} disabled={busy || !manage || row.pending || Number(row.available) <= 0} onChange={e => { const checked = e.target.checked; setSelection(previous => { const next = { ...previous }; if (checked) next[row.id] = { amount: row.available, request: crypto.randomUUID() }; else delete next[row.id]; return next; }); }} /></td>
-        <td className="min-w-72 p-2"><strong>{row.campaign}</strong><div>{documentNumber(row.assignment)} · {row.name}</div><div className="text-xs text-slate-500">{row.account}</div>
+        <td className="p-2" style={{minWidth:288}}><strong>{row.campaign}</strong><div>{documentNumber(row.assignment)} · {row.name}</div><div className="text-xs text-slate-500">{row.account}</div>
           <a className="text-blue-700 underline" href={journalLink(row.journal, row.year)} target="_blank" rel="noreferrer">{documentNumber(row.number)}</a>
           {row.sources.map(source => <div key={source.journal}><a className="text-blue-700 underline" href={source.invoice ? `/billing/invoices/${source.invoice}` : journalLink(source.journal, source.year)} target="_blank" rel="noreferrer">{documentNumber(source.invoiceNumber || source.number)}</a> · <a className="text-blue-700 underline" href={journalLink(source.journal, source.year)} target="_blank" rel="noreferrer">{documentNumber(source.number)}</a>{source.pending && ' · Pending'}</div>)}
           {row.pending && <p className="text-amber-800">Pending correction. Repost the source invoice above to continue.</p>}

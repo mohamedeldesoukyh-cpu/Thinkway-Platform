@@ -1533,5 +1533,17 @@
   },
   {
     "file": "features/creator-payments/export-selection.tsx"
+  },
+  {
+    "file": "features/accounting/supporting-documents.tsx",
+    "parents": [
+      "features/accounting/journal-desk.tsx"
+    ]
+  },
+  {
+    "file": "features/finance/posting-center/components/prebilling-workspace.tsx",
+    "parents": [
+      "features/finance/posting-center/components/accounting-posting-queue.tsx"
+    ]
   }
 ]

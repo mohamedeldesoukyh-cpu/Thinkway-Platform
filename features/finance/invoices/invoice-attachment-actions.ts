@@ -1,5 +1,4 @@
 "use server";
-import { requirePermission } from '@/lib/auth/permissions-server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -64,7 +63,13 @@ export async function viewInvoiceAttachment(invoiceId: string, attachmentId: str
     z.string().uuid().parse(attachmentId);
     const { db } = await invoiceAccess(invoiceId);
     const { data: proof, error } = await db.from('invoice_tax_attachments').select('storage_path').eq('id', attachmentId).eq('invoice_id', invoiceId).is('removed_at', null).not('uploaded_at', 'is', null).single();
-    if (error || !proof) throw new Error('This attachment is unavailable or has been removed.');
+    if (error || !proof) {
+      const legacy = await db.from('tw_accounting_attachments').select('storage_path,journal:tw_accounting_journals!inner(source_invoice_id)').eq('id',attachmentId).eq('journal.source_invoice_id',invoiceId).is('removed_at',null).not('uploaded_at','is',null).maybeSingle();
+      if (legacy.error || !legacy.data) throw new Error('This attachment is unavailable or has been removed.');
+      const signed = await db.storage.from('tw-accounting-attachments').createSignedUrl(legacy.data.storage_path,60);
+      if (signed.error) throw Error(signed.error.message);
+      return {ok:true as const,url:signed.data.signedUrl};
+    }
     const signed = await db.storage.from(INVOICE_ATTACHMENT_BUCKET).createSignedUrl(proof.storage_path, 60);
     if (signed.error) throw new Error(signed.error.message);
     return { ok: true as const, url: signed.data.signedUrl };
@@ -74,7 +79,17 @@ export async function removeInvoiceAttachment(invoiceId: string, attachmentId: s
   try {
     z.string().uuid().parse(attachmentId);
     const { db } = await invoiceAccess(invoiceId, true);
-    // Soft removal preserves the audit record and never changes the payment.
+    // Resolve old JV uploads through the same invoice, retaining their audit trail.
+    const existing = await db.from('invoice_tax_attachments').select('id').eq('id',attachmentId).eq('invoice_id',invoiceId).maybeSingle();
+    if (existing.error) throw Error(existing.error.message);
+    if (!existing.data) {
+      const legacy = await db.from('tw_accounting_attachments').select('id,journal:tw_accounting_journals!inner(source_invoice_id)').eq('id',attachmentId).eq('journal.source_invoice_id',invoiceId).maybeSingle();
+      if (legacy.error || !legacy.data) throw Error('This attachment is unavailable.');
+      const removed = await db.from('tw_accounting_attachments').update({removed_at:new Date().toISOString()}).eq('id',legacy.data.id).select('id').single();
+      if (removed.error) throw Error(removed.error.message);
+      return {ok:true as const};
+    }
+    // Soft removal preserves the audit record and never changes invoice amounts.
     const result = await db.from('invoice_tax_attachments').update({ removed_at: new Date().toISOString() }).eq('id', attachmentId).eq('invoice_id', invoiceId);
     if (result.error) throw new Error(result.error.message);
     return { ok: true as const };
