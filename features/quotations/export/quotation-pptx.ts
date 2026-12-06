@@ -1,3 +1,4 @@
+import { quotationDeliverableScope } from './quotation-deliverable-scope';
 import { isQuotationListTemplate } from "./quotation-template";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -2263,11 +2264,13 @@ function addCollabPackageCard(
     });
   }
 
+  const scope = quotationDeliverableScope(pkg.serviceDescription, pkg.deliverables);
+  const distinctType = quotationDeliverableScope([scope.description, ...scope.missing].join(" + "), pkg.type).missing.join(" + ");
   const fields = [
-    ["SERVICE", pkg.serviceDescription],
-    ["TYPE", pkg.type],
+    ["SERVICE", scope.description],
+    ...(distinctType ? [["TYPE", distinctType]] : []),
     ["PLATFORMS", pkg.platforms],
-    ["DELIVERABLES", pkg.deliverables],
+    ...(scope.missing.length ? [["DELIVERABLES", scope.missing.join(" + ")]] : []),
   ] as const;
   let fieldY = y + 0.95;
   const fieldBottom = y + h - 0.2 - Math.min(pkg.creators.length, 4) * 0.42 - 0.35;

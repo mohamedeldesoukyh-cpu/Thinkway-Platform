@@ -1,6 +1,7 @@
+import { quotationDeliverableScope } from './quotation-deliverable-scope';
 import { CREATOR_CARD_FIT_SCRIPT } from './creator-card-fit';
 import { buildQuotationProposalReport } from "./quotation-proposal-report";
-import { descriptionHtml, descriptionPlainText, descriptionSlice } from "@/lib/quotations/service-description-format";
+import { descriptionHtml } from "@/lib/quotations/service-description-format";
 import { withArabicReportFont } from "@/lib/reports/document/arabic-report-font";
 import { reportCreatorName } from "@/lib/reports/document/report-creator-name";
 import { QUOTATION_LIST_REDESIGN_CSS } from "./quotation-list-redesign-styles";
@@ -95,19 +96,8 @@ const OFFER_PRICING_CSS = `
 .offer-grand-total .offer-price-label{font-size:9px;color:var(--ink-3)}
 `;
 
-function offerScope(offer: Offer) {
-  const plain = descriptionPlainText(offer.description || '');
-  const heading = plain.match(/^\s*Deliverables\s*[·:]\s*/i)?.[0].length ?? 0;
-  const description = descriptionSlice(offer.description || '', heading, plain.length).trim();
-  const key = (value: string) => descriptionPlainText(value).trim().replace(/^[-•]\s*/, '').replace(/(\d)\s*[x×]\s*/gi, '$1×').replace(/\s+/g, ' ').toLowerCase();
-  const parts = (value: string) => value.split(/\s+\+\s+|\r?\n/).filter(part => key(part) && key(part) !== '—');
-  const written = new Set(parts(descriptionPlainText(description)).map(key));
-  const missing = parts(offer.deliverables || '').filter(part => !written.has(key(part)));
-  return { description: key(description) === '—' ? '' : description, missing };
-}
-
 function renderOffer(offer: Offer | undefined, single: boolean, hideFees: boolean, first: boolean, packageOnly = false, priceOnly = false): string {
-  const scope = offer ? offerScope(offer) : null;
+  const scope = offer ? quotationDeliverableScope(offer.description, offer.deliverables) : null;
   const chips = scope && !priceOnly ? creatorListDeliverableChips(scope.description) + creatorListDeliverableChips(scope.missing.join(' + ')) : '';
   if (packageOnly) return offer ? `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(priceOnly && offer.tag === "Deliverables" ? "Package" : offer.tag)}</span></div><div class="chips">${chips}</div></div>` : `<div class="offer offer--empty"><span>${first ? "Scope pending" : single ? "Single package offered" : "—"}</span></div>`;
   if (!offer) return `<div class="offer offer--empty"><span>${first ? "Rates pending" : single ? "Single package offered" : "—"}</span></div>`;
@@ -164,7 +154,7 @@ const HORIZONTAL_LIST_CSS = `
 function renderHorizontalCreator(creator: Creator, offers: Offer[], hideFees: boolean, packageOnly: boolean) {
   const scope = offers.length ? offers.map(offer => {
     const label = offer.tag === "Deliverables" ? "" : `<div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div>`;
-    const { description, missing: selected } = offerScope(offer);
+    const { description, missing: selected } = quotationDeliverableScope(offer.description, offer.deliverables);
     const written = description ? `<div class="creator-list-description">${descriptionHtml(description)}</div>` : "";
     return `<div class="offer offer--${offer.kind}">${label}${written}${selected.length ? `<div class="chips">${creatorListDeliverableChips(selected.join(" + "))}</div>` : ""}</div>`;
   }).join("") : '<p>Scope pending</p>';
