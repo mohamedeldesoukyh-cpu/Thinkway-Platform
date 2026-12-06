@@ -1,15 +1,15 @@
-.summary{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 16px;border:1px solid #dce4ef;border-radius:10px;background:#fff;margin-bottom:12px}
+.summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:6px 12px;border:1px solid #dce4ef;border-radius:10px;background:#fff;margin-bottom:6px}
 .summaryValues{display:flex;flex:1;flex-wrap:wrap;gap:10px 24px;margin:0}
 .summaryItem{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:12px;color:#52647e}
-.summaryItem dd{margin:0;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:#13283f}
+.summaryItem dd{margin:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:#13283f}
 .summaryMore{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 8px;border:1px solid #dce4ef;border-radius:6px;background:#fff;color:#405572;font-size:12px;white-space:nowrap}
 .summaryDetails{display:grid;gap:10px;font-size:12px;margin:0}
 .summaryDetails div{display:flex;justify-content:space-between;gap:20px}.summaryDetails dd{margin:0;font-weight:600}
-.actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:290px;text-align:left}
+.actions{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:270px;text-align:left}
 .toolbar{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px;width:100%}
 .toolbar>button:first-child{min-width:96px}
-.readiness{display:inline-flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;border:0;background:transparent;padding:1px 0;min-height:22px;cursor:pointer;line-height:18px}
-.required,.optional,.ready{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;font-size:11px;line-height:18px;font-weight:500;white-space:nowrap}
+.readiness{display:inline-flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;border:0;background:transparent;padding:1px 0;min-height:18px;cursor:pointer;line-height:16px}
+.required,.optional,.ready{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:4px;font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
 .required{background:#fff4d6;color:#8a4b08}.optional{background:#edf2f7;color:#425671}.ready{background:#e9f8f1;color:#126346}
 .readiness:focus-visible,.summaryMore:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
 .feedback{width:100%;max-width:320px;font-size:12px;line-height:1.4;overflow-wrap:anywhere;margin:0}
@@ -17,3 +17,5 @@
 @media(max-width:640px){.summary{padding:10px 12px;gap:8px}.summaryValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;flex-basis:100%}.summaryItem{justify-content:space-between}.summaryMore{min-height:40px}.readiness{min-height:32px}}
 @media(max-width:860px){.register table thead{display:none!important}.register table td{text-align:left!important}.register table td::before{text-align:left!important}}
 @media(max-width:860px){.register :global(.thinkway-campaign-section-actions){display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;max-width:100%;min-width:0;gap:8px}}
+
+@media(min-width:861px){.register:global(.wr-vio-reference-register) table td{padding:6px 10px!important;font-size:12px;line-height:1.35}.register :global(.thinkway-campaign-section-head){padding:6px 12px!important}.register :global(.thinkway-campaign-cr-name){font-size:12px!important}.register .toolbar>button,.register .toolbar :global(.vio-send-form)>button{height:28px!important;min-height:28px!important;font-size:12px!important}.register .toolbar{gap:6px}.register :global(.thinkway-campaign-section-actions) button{height:28px;min-height:28px;font-size:12px}}
