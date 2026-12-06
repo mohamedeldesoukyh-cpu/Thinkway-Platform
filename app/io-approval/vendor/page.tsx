@@ -1,3 +1,4 @@
+import {formatDocumentNumberForDisplay} from "@/lib/documents/format-document-number";
 import type { Metadata } from "next";
 import { loadVendorSigningSession } from "@/lib/io/vendor-io-signing-session";
 import { createIoDocumentSignedUrl } from "@/lib/io/io-document-storage";
@@ -29,7 +30,7 @@ export default async function VendorIoApprovalPage({ searchParams }: { searchPar
     <div className="mx-auto max-w-4xl space-y-6">
       <header><p className="text-sm font-bold tracking-wide text-blue-700">THINKWAY MEDIA</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">{session.alreadyApproved ? "Your approved IO" : "Review & sign your IO"}</h1>
-        <p className="mt-2 text-slate-600">{io.document_number} · {session.brandName}</p>
+        <p className="mt-2 text-slate-600">{formatDocumentNumberForDisplay(io.document_number)} · {session.brandName}</p>
         {!session.alreadyApproved && <p className="mt-2 text-sm text-slate-500">Review the document and its terms below, then draw your signature or type your name to sign.</p>}</header>
       <iframe title="Your Creator Insertion Order" sandbox="" referrerPolicy="no-referrer"
         srcDoc={applyMobileDocumentLayout(session.alreadyApproved ? html : vendorIoSigningPreview(html))} className="h-[65vh] min-h-[400px] w-full rounded-2xl border border-slate-200 bg-white" />
