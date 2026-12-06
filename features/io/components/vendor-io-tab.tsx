@@ -31,6 +31,7 @@ import { VendorIoDeliveryBadge } from "@/features/io/components/vendor-io-delive
 import { VendorIoRowActions } from "@/features/io/components/vendor-io-row-actions";
 import { VendorIoSpecialPaymentTermsCell } from "@/features/io/components/vendor-io-special-payment-terms-cell";
 import { VendorIoCampaignTermsEditor } from "./vendor-io-campaign-terms-editor";
+import { VendorIoPublishingCell, VendorIoPaymentDateCell } from "./vendor-io-publishing-cell";
 import { VendorIoStatusPill } from "@/features/io/components/vendor-io-status-pill";
 import type { VendorIoRow } from "@/features/io/types";
 import {
@@ -175,6 +176,20 @@ function buildCampaignVendorIoColumns(
       ),
     },
     {
+      id: "publishing_date",
+      label: "Publishing date",
+      colWidth: "150px",
+      cellClassName: "align-middle",
+      renderCell: (row) => <VendorIoPublishingCell row={row} />,
+    },
+    {
+      id: "payment_date",
+      label: "Payment date",
+      colWidth: "150px",
+      cellClassName: "align-middle",
+      renderCell: (row) => <VendorIoPaymentDateCell row={row} />,
+    },
+    {
       id: "current_payment_terms",
       label: "Payment terms",
       colWidth: "12%",
@@ -251,7 +266,7 @@ function buildCampaignVendorIoColumns(
   }
   const widths: Record<string, string> = {
     io_number: "134px", influencer: "220px", amount: "128px", status: "112px",
-    sent: "112px", actions: "390px",
+    publishing_date: "150px", payment_date: "150px", sent: "112px", actions: "390px",
   };
   const primaryIds = Object.keys(widths);
   return [
