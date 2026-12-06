@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from 'react';
 import { listAccountingAttachments, viewAccountingAttachment } from './attachment-actions';
 import { viewInvoiceAttachment } from '../finance/invoices/invoice-attachment-actions';
