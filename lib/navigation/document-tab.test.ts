@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {documentTabDestination,closeDocumentTab} from './document-tab';
+import {documentTabDestination,preserveDocumentTab,closeDocumentTab} from './document-tab';
+
+test('receipt and payment journal redirects retain new-tab context without marking direct opens',()=>{
+  const destination='/accounting?company=c&journal=j#journals';
+  for(const kind of ['mediaReceipt','creatorPayment']) {
+    assert.equal(new URL(preserveDocumentTab(destination,`https://app.test/accounting?${kind}=id&documentTab=1`)).searchParams.get('documentTab'),'1');
+    assert.equal(preserveDocumentTab(destination,`https://app.test/accounting?${kind}=id`),destination);
+  }
+});
 
 test('marks all supported documents while preserving identity and source filters',()=>{
   for(const path of ['/billing/invoices/id/preview?layout=package&returnTo=%2Ffinance%3Fstatus%3Dposted','/accounting?journal=j#journals','/accounting?mediaReceipt=r#receipts','/accounting?creatorPayment=p#payments']) {
