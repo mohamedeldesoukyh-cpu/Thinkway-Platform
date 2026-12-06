@@ -78,7 +78,7 @@ export function JournalDesk({onDraftLoaded,initialDraft,setup,mode,onDirtyChange
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>e.preventDefault();window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
  async function openJournal(id:string,alignRegister=true){
   setBusy(true);setError('');
-  try{const r=await fetch(`/api/accounting/journals?company=${company.id}&mode=detail&id=${id}`,{cache:'no-store'});const data:JournalDetail&{error?:string}=await r.json();if(!r.ok)throw new Error(data.error??'Could not load journal');const j=data.journal;const loaded:Editor={resumeStatus:j.resume_status,workflow:j.workflow,locked:j.control_locked,approval:j.approval_state,controlReason:j.control_reason,kind:j.entry_kind,receipt:j.source_payment_id??j.automatic_source,source:j.source_invoice_id,currency:data.lines.length&&data.lines.every(l=>l.lineCurrency===data.lines[0].lineCurrency)?data.lines[0].lineCurrency??company.base_currency:j.transaction_currency??company.base_currency,rate:j.exchange_rate,rateDate:j.exchange_rate_date,unpostReason:j.unpost_reason,id:j.id,version:j.version,date:j.entry_date,activationDate:j.activation_date??j.entry_date,reference:j.reference,memo:j.memo,lines:data.lines,status:j.status,number:j.voucher_number,reversalOf:j.reversal_of,reversal:data.reversal,postedAt:j.posted_at};setEditor(loaded);
+  try{const r=await fetch(`/api/accounting/journals?company=${company.id}&mode=detail&id=${id}`,{cache:'no-store'});const data:JournalDetail&{error?:string}=await r.json();if(!r.ok)throw new Error(data.error??'Could not load journal');const j=data.journal;const loaded:Editor={resumeStatus:j.resume_status,workflow:j.workflow,locked:j.control_locked,approval:j.approval_state,controlReason:j.control_reason,kind:j.entry_kind,receipt:j.source_payment_id??j.automatic_source,source:j.source_invoice_id,currency:data.lines.length&&data.lines.every(l=>l.lineCurrency===data.lines[0].lineCurrency)?data.lines[0].lineCurrency??company.base_currency:j.transaction_currency??company.base_currency,rate:j.exchange_rate,rateDate:j.exchange_rate_date,unpostReason:j.unpost_reason,id:j.id,version:j.version,date:j.entry_date,activationDate:j.activation_date??j.entry_date,reference:j.reference,memo:j.memo,lines:data.lines,status:j.status,number:j.voucher_number,reversalOf:j.reversal_of,reversal:data.reversal,postedAt:j.posted_at};
    if(alignRegister&&!journals.some(row=>row.id===id)){
     const params=new URLSearchParams({company:company.id,mode:'journals',...applied,page:String(page),anchor:id,kind:expenses?'expense':'manual',...(workflow==='general'?{}:{workflow})});
     const response=await fetch('/api/accounting/journals?'+params,{cache:'no-store'});const register=await response.json();
@@ -86,7 +86,7 @@ export function JournalDesk({onDraftLoaded,initialDraft,setup,mode,onDirtyChange
     setJournals(register.journals);setCount(register.count);setPage(register.page);
     if(register.position===null)setNotice('This JV is outside the current register filters. Return to journals and clear the filters to navigate nearby entries.');
    }
-   savedEditor.current=loaded;undoStack.current=[];redoStack.current=[];setDirty(false);}
+   setEditor(loaded);savedEditor.current=loaded;undoStack.current=[];redoStack.current=[];setDirty(false);}
   catch(e){setError(e instanceof Error?e.message:'Could not load journal');}finally{setBusy(false);}
  }
  async function write(operation:string,value:unknown){

@@ -44,7 +44,7 @@ export async function GET(request:Request){
   if(mode==='trial') {const r=await db.rpc('tw_accounting_trial_balance',{p_company:company,p_from:from,p_to:to});if(r.error)throw new Error(r.error.message);return reply({rows:r.data});}
   if(mode==='ledger') {const account=z.string().regex(/^\d{6}$/).parse(q.get('account'));const r=await db.rpc('tw_accounting_ledger',{p_company:company,p_account:account,p_from:from,p_to:to,p_offset:page*100});if(r.error)throw new Error(r.error.message);return reply(r.data);}
   if(mode!=='journals')return reply({error:'Unknown view'},400);
-  const workflow=q.get('workflow')?z.enum(['transfer','opening']).parse(q.get('workflow')):null;
+  const workflow=q.get('workflow')?z.enum(['transfer','opening','closing']).parse(q.get('workflow')):null;
   const status=q.get('status')&&q.get('status')!=='all'?z.enum(['draft','posted','cancelled','pending']).parse(q.get('status')):null;
   const search=z.string().trim().max(120).parse(q.get('search')??'');
   function filtered(head=false){
