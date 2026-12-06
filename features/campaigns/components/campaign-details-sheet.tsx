@@ -324,6 +324,7 @@ export function CampaignDetailsSheet({
       <OperationalDetailSheet
         open={open}
         onOpenChange={onOpenChange}
+        dismissOnFocusOutside={false}
         title={`${workspace.name} campaign details`}
         description={`Campaign workspace details for ${workspace.document_number}`}
       >

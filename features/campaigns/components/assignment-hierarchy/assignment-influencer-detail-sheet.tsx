@@ -564,7 +564,7 @@ export function AssignmentInfluencerDetailSheet({
             </div>
           </div>
         ) : (
-          <div className="tw-cm__w" role="dialog" aria-label={`${creatorName} assignment details`}>
+          <div className="tw-cm__w">
             <SheetTitle className="sr-only">{creatorName} assignment details</SheetTitle>
             <SheetDescription className="sr-only">
               Assignment participation and activity details for {handle}
