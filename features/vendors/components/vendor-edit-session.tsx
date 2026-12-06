@@ -23,7 +23,7 @@ function serialize(form:HTMLFormElement) {
   return JSON.stringify([...new FormData(form)].filter(([,v])=>typeof v==='string'));
 }
 
-export function VendorEditSession({children,revision}:{children:ReactNode;revision?:string}) {
+export function VendorEditSession({children,revision,creatorId}:{children:ReactNode;revision?:string;creatorId?:string}) {
   const router=useRouter(); const history=useWorkspaceUndo();
   const [editing,setEditing]=useState(false); const [saving,setSaving]=useState(false); const [version,setVersion]=useState(0);
   const root=useRef<HTMLDivElement>(null); const baseline=useRef(new Map<string,string>()); const sections=useRef(new Map<string,Section>()); const busy=useRef(false);
@@ -40,6 +40,7 @@ export function VendorEditSession({children,revision}:{children:ReactNode;revisi
     try {
       for(const item of changed){const result=await item.action({ok:false},item.data);if(!result.ok)throw new Error(result.message||'Could not save creator details.');baseline.current.set(item.id,JSON.stringify([...item.data].filter(([,v])=>typeof v==='string')));}
       for(const section of extraSections){if(section.dirty&&!await section.save())throw new Error('Some payment details could not be saved. Your remaining edits are still open.');}
+      if (creatorId && typeof BroadcastChannel !== 'undefined') { try { const channel = new BroadcastChannel('vendor-profile-saved'); channel.postMessage({ creatorId }); channel.close(); } catch { /* Origin also refreshes when focused. Saving has already succeeded. */ } }
       toast.success('All creator changes saved');history?.clear();setEditing(false);router.refresh();
     }catch(error){toast.error(error instanceof Error?error.message:'Save failed. Your edits are still open.');}
     finally{busy.current=false;setSaving(false);}

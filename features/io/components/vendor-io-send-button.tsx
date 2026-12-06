@@ -13,6 +13,7 @@ import {
 } from "@/lib/document-lifecycle";
 import { vendorIoEmailReadiness } from "@/lib/io/vendor-io-email-readiness";
 
+import { VendorIoReadinessChecklist } from './vendor-io-readiness-checklist';
 import { cn } from "@/lib/utils";
 import { useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 
@@ -70,7 +71,7 @@ export function VendorIoSendButton({
   const pendingLabel = "Sending…";
 
   return (
-    <form action={action} onSubmit={event => {
+    <><form action={action} onSubmit={event => {
       event.preventDefault();
       if (pending) return;
       // Capture the submitter before pending disables the buttons. Otherwise a
@@ -96,9 +97,9 @@ export function VendorIoSendButton({
       {mode !== "email" && canManual && <Button type="submit" name="delivery_method" value="manual" variant="outline" size={size} disabled={pending}>
         {pending ? "Saving…" : compact ? "Mark Delivered" : "Mark delivered manually"}
       </Button>}
-      {showReadiness && mode !== "manual" && !readiness.ready && <p id={readinessId} className="basis-full max-w-sm text-left text-xs text-muted-foreground">{readiness.reason}</p>}
+
       {!onFeedback && pending && <p role="status" className="basis-full text-xs text-muted-foreground">Processing delivery. Preparing the PDF and sending can take a moment. Please wait before trying again.</p>}
       {!onFeedback && !pending && state.message && <p role={state.ok ? 'status' : 'alert'} className={cn('basis-full text-xs', state.ok ? 'text-emerald-700' : 'text-destructive')}>{state.message}</p>}
-    </form>
+    </form>{showReadiness && mode !== "manual" && !readiness.ready && <div id={readinessId} style={{ flexBasis: "100%" }}><VendorIoReadinessChecklist row={row} /></div>}</>
   );
 }

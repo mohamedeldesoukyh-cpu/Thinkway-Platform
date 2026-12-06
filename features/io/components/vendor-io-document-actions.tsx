@@ -35,7 +35,7 @@ export function VendorIoDocumentActions({
   }, [regenState]);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div id={`vendor-io-document-actions-${row.id}`} tabIndex={-1} className="flex flex-wrap items-center gap-2">
       <Button size="sm" variant="outline" asChild>
         <DocumentWindowLink href={`/ios/vendor/${row.id}/preview`} target="_blank" rel="noopener noreferrer">
           View IO
