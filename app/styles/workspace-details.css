@@ -4,6 +4,7 @@ body:has(.twwr) .wr-detail-header { padding: 10px 12px; background: var(--wr-sur
 body:has(.twwr) .wr-detail-header h2 { font-size: 14.5px; }
 body:has(.twwr) .wr-detail-header > div + div { margin-top: 10px; }
 body:has(.twwr) .wr-detail-tabs { padding: 5px 12px; background: var(--wr-surface, #fff); }
+body:has(.twwr) .wr-detail-tabs [role="tab"] { flex:0 0 auto; white-space:nowrap!important; overflow-wrap:normal!important; }
 body:has(.twwr) .wr-detail-field { padding-block: 7px; gap: 12px; }
 body:has(.twwr) .wr-detail-field > :first-child { font-size: 9px; letter-spacing: .5px; color: var(--wr-muted, #64748b); }
 body:has(.twwr) .wr-detail-field > :last-child { font-size: 12.5px; line-height: 1.5; }
@@ -116,3 +117,6 @@ body:has(.twwr) .wr-assignment-form .assignment-platform [data-slot="badge"] { p
 body:has(.twwr) .wr-assignment-form .assignment-platform .assignment-service-choice { padding:4px 7px!important; min-height:28px!important; font-size:11px!important; text-transform:none!important; letter-spacing:0!important; font-weight:500!important; }
 body:has(.twwr) .wr-assignment-form .assignment-platform .assignment-service-choice input { min-height:0!important; width:13px; height:13px; }
 .wr-assignment-po summary { padding:10px 12px; border:1px solid var(--wr-hair, #e7ecf4); border-radius:8px; background:white; cursor:pointer; font-size:12px; font-weight:500; }
+@media (pointer:coarse) and (max-width:1023px) {
+ body:has(.twwr) .wr-assignment-form .assignment-platform .assignment-service-choice { min-height:44px!important; }
+}
