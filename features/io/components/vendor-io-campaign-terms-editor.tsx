@@ -136,22 +136,24 @@ function CampaignTermsForm({ row, field, onSaved }: { row: VendorIoRow; field: F
   );
 }
 
-export function VendorIoCampaignTermsEditor({ row, field = "payment", triggerLabel, onNavigate }: { row: VendorIoRow; field?: Field; triggerLabel?: string; onNavigate?: () => void }) {
-  const [open, setOpen] = useState(false);
+export function VendorIoCampaignTermsEditor({ row, field = "payment", triggerLabel, onNavigate, open: controlledOpen, onOpenChange, hideTrigger = false }: { row: VendorIoRow; field?: Field; triggerLabel?: string; onNavigate?: () => void; open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean }) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = (value: boolean) => { setLocalOpen(value); onOpenChange?.(value); };
   const label = field === "usage" ? usageRightsText(row.usage_rights)
     : field === "boosting" ? row.boosting_terms?.trim() || row.automatic_boosting_terms || "No boosting"
     : field === "exclusivity" ? row.exclusivity?.trim() || "Non-exclusive"
     : field === "country" ? vendorIoCountryLabel(resolveVendorIoCountry(row.compliance_country_code, row.creator_country_code))
     : row.effective_payment_terms_label || "Set payment terms";
   return <Dialog open={open} onOpenChange={value => { setOpen(value); if (value) onNavigate?.(); }}>
-    <DialogTrigger asChild>
+    {!hideTrigger && <DialogTrigger asChild>
       <button type="button" disabled={Boolean(row.is_superseded || row.sent_at || row.delivered_at || row.approved_at)}
         title={row.is_superseded || row.sent_at || row.delivered_at || row.approved_at ? "Issued IO terms are protected. Create a revision to change them." : undefined}
         aria-label={`Edit ${field === "usage" ? "usage rights" : field === "boosting" ? "boosting" : field === "exclusivity" ? "exclusivity" : field === "country" ? "compliance country" : "payment terms"} for ${row.influencer_name}`}
         className="min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-left text-sm leading-snug text-primary hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
         {triggerLabel ?? label}
       </button>
-    </DialogTrigger>
+    </DialogTrigger>}
     <DialogContent style={{ display: "flex", flexDirection: "column" }} className="max-h-[90dvh] overflow-hidden rounded-xl border border-border bg-background p-0 sm:max-w-xl">
       <DialogHeader className="shrink-0 border-b border-border bg-muted/30 px-5 py-4 pr-12">
         <DialogTitle className="text-base font-bold tracking-tight">Campaign IO terms</DialogTitle>
