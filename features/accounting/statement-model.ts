@@ -10,15 +10,17 @@ export function statementPages(s:Statement,consolidate:boolean,splitSubaccounts=
  return s.accounts.flatMap(a=>{
   const rows=s.rows.filter(r=>r.account===a.account&&r.report_currency===a.currency);
   const details=splitSubaccounts?s.auxiliaries?.filter(d=>d.account===a.account&&d.currency===a.currency):undefined;
-  if(!details?.some(d=>d.id))return [{currency:a.currency,heading:a.account+' · '+a.name,subaccount:false,accounts:[a],rows,totals:consolidatedStatement([a])}];
+  if(!details?.some(d=>d.id))return [{currency:a.currency,heading:statementAccountDisplay(a.account)+' · '+a.name,subaccount:false,accounts:[a],rows,totals:consolidatedStatement([a])}];
   return [...details].sort((x,y)=>(x.code??'').localeCompare(y.code??'',undefined,{numeric:true})||(x.name??'').localeCompare(y.name??'')).map(d=>{
    const label=d.id?d.name??'Unnamed subaccount':'No subaccount';
-   const name=d.code&&!label.startsWith(d.code+' · ')?d.code+' · '+label:label;
-   return {currency:a.currency,heading:a.account+' · '+a.name+' / '+name,subaccount:true,
+   const plainLabel=d.code&&label.startsWith(d.code+' · ')?label.slice(d.code.length+3):label;
+   const name=d.code&&!/^CLT-/i.test(d.code)?statementAccountDisplay(d.code)+' · '+plainLabel:plainLabel;
+   return {currency:a.currency,heading:statementAccountDisplay(a.account)+' · '+a.name+' / '+name,subaccount:true,
     accounts:[{...a,...d,name}],rows:rows.filter(r=>(r.subaccount_id??null)===d.id),totals:consolidatedStatement([d])};
   });
  });
 }
+export function statementAccountDisplay(code:string){return code.replace(/(^|-)0+(?=\d)/g,'$1');}
 export function statementAccountCodes(value:string){const codes=value.split(',').map(v=>v.trim()).filter(Boolean);if(codes.length>20||codes.some(c=>!/^\d{1,6}$/.test(c)))throw new Error('Enter up to 20 account codes or prefixes (1–6 digits) separated by commas.');return [...new Set(codes)];}
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export function statementHtml(s:Statement,company:string,period:string,details:boolean,summary:boolean,consolidate:boolean,title="Statement of Account"){const cell=(s:string)=>`<td>${escape(s)}</td>`;return `<!doctype html><html><head><meta charset="utf-8"><title>${escape(title)}</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px Arial;color:#172e35;background:white}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{padding:6px;border-bottom:1px solid #ccd5db;text-align:left}th{background:#eef3f6}section+section{break-before:page;page-break-before:always}thead{display:table-header-group}tr{break-inside:avoid}</style></head><body>${statementPages(s,consolidate).map(g=>`<section><h1>${escape(company)} · ${escape(title)}</h1><h2>${escape(g.heading)}</h2><p>${escape(period)} · ${escape(g.currency)}</p>${consolidate?`<p>Consolidated balance (${escape(g.currency)}): ${escape(money(g.totals.closing))}</p>`:''}${summary?`<table><thead><tr><th>Account</th><th>Opening</th><th>Debit</th><th>Credit</th><th>Closing</th></tr></thead><tbody>${g.accounts.map(a=>`<tr>${[a.account+' · '+a.name,money(a.opening),money(a.debit),money(a.credit),money(a.closing)].map(cell).join('')}</tr>`).join('')}</tbody></table>`:''}${details?`<table><thead><tr><th>Account</th><th>Name</th><th>Date</th><th>JV</th><th>Description</th><th>Debit ${escape(g.currency)}</th><th>Credit ${escape(g.currency)}</th><th>Balance</th></tr></thead><tbody>${g.rows.map(r=>`<tr>${[r.account,r.auxiliary??'',r.date,r.number,r.description,money(r.debit),money(r.credit),money(r.balance)].map(cell).join('')}</tr>`).join('')}</tbody></table>`:''}</section>`).join('')}</body></html>`;}
