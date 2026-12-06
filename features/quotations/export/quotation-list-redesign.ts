@@ -1,6 +1,6 @@
 import { CREATOR_CARD_FIT_SCRIPT } from './creator-card-fit';
 import { buildQuotationProposalReport } from "./quotation-proposal-report";
-import { descriptionHtml, descriptionPlainText } from "@/lib/quotations/service-description-format";
+import { descriptionHtml, descriptionPlainText, descriptionSlice } from "@/lib/quotations/service-description-format";
 import { withArabicReportFont } from "@/lib/reports/document/arabic-report-font";
 import { reportCreatorName } from "@/lib/reports/document/report-creator-name";
 import { QUOTATION_LIST_REDESIGN_CSS } from "./quotation-list-redesign-styles";
@@ -95,16 +95,28 @@ const OFFER_PRICING_CSS = `
 .offer-grand-total .offer-price-label{font-size:9px;color:var(--ink-3)}
 `;
 
+function offerScope(offer: Offer) {
+  const plain = descriptionPlainText(offer.description || '');
+  const heading = plain.match(/^\s*Deliverables\s*[·:]\s*/i)?.[0].length ?? 0;
+  const description = descriptionSlice(offer.description || '', heading, plain.length).trim();
+  const key = (value: string) => descriptionPlainText(value).trim().replace(/^[-•]\s*/, '').replace(/(\d)\s*[x×]\s*/gi, '$1×').replace(/\s+/g, ' ').toLowerCase();
+  const parts = (value: string) => value.split(/\s+\+\s+|\r?\n/).filter(part => key(part) && key(part) !== '—');
+  const written = new Set(parts(descriptionPlainText(description)).map(key));
+  const missing = parts(offer.deliverables || '').filter(part => !written.has(key(part)));
+  return { description: key(description) === '—' ? '' : description, missing };
+}
+
 function renderOffer(offer: Offer | undefined, single: boolean, hideFees: boolean, first: boolean, packageOnly = false, priceOnly = false): string {
-  const chips = offer ? creatorListDeliverableChips(priceOnly ? offer.deliverables : offer.description) + (!priceOnly && offer.deliverables && offer.deliverables !== '—' && descriptionPlainText(offer.description) !== offer.deliverables ? creatorListDeliverableChips(offer.deliverables) : '') : '';
-  if (packageOnly) return offer ? `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div><div class="chips">${chips}</div></div>` : `<div class="offer offer--empty"><span>${first ? "Scope pending" : single ? "Single package offered" : "—"}</span></div>`;
+  const scope = offer ? offerScope(offer) : null;
+  const chips = scope && !priceOnly ? creatorListDeliverableChips(scope.description) + creatorListDeliverableChips(scope.missing.join(' + ')) : '';
+  if (packageOnly) return offer ? `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(priceOnly && offer.tag === "Deliverables" ? "Package" : offer.tag)}</span></div><div class="chips">${chips}</div></div>` : `<div class="offer offer--empty"><span>${first ? "Scope pending" : single ? "Single package offered" : "—"}</span></div>`;
   if (!offer) return `<div class="offer offer--empty"><span>${first ? "Rates pending" : single ? "Single package offered" : "—"}</span></div>`;
-  if (offer.shared) return `<div class="offer offer--${offer.kind}"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span><div class="chips">${chips}</div><span>Included in shared package</span></div>`;
+  if (offer.shared) return `<div class="offer offer--${offer.kind}"><span class="offer-tag offer-tag--${offer.kind}">${e(priceOnly && offer.tag === "Deliverables" ? "Package" : offer.tag)}</span><div class="chips">${chips}</div><span>Included in shared package</span></div>`;
   const pending = !Number.isFinite(number(offer.total)) || number(offer.total) <= 0;
   const amount = (value: string) => e(creatorListWholeMoney(value));
   const baseFees = hideFees || pending ? "" : `<div class="offer-fee-row"><span>Base fee</span><b>${amount(offer.base)} <small>${e(offer.currency)}</small></b></div>${offer.baseOriginal ? `<div class="offer-original-fee">≈ ${amount(offer.baseOriginal)}</div>` : ""}<div class="offer-fee-row"><span>AF ${e(offer.pct)}</span><b>${amount(offer.af)} <small>${e(offer.currency)}</small></b></div>`;
   const total = pending ? "Rates pending" : `${amount(offer.total)}<small>${e(offer.currency)}</small>`;
-  return `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div><div class="chips">${chips}</div><div class="offer-fee-summary">${baseFees}<div class="offer-grand-total"><span class="offer-price-label">${hideFees ? "Total" : "Total incl. AF"}</span><span class="offer-total">${total}</span>${hideFees && offer.original && !pending ? `<span class="offer-original-fee">≈ ${amount(offer.original)}</span>` : ""}</div></div></div>`;
+  return `<div class="offer offer--${offer.kind}"><div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(priceOnly && offer.tag === "Deliverables" ? "Package" : offer.tag)}</span></div><div class="chips">${chips}</div><div class="offer-fee-summary">${baseFees}<div class="offer-grand-total"><span class="offer-price-label">${hideFees ? "Total" : "Total incl. AF"}</span><span class="offer-total">${total}</span>${hideFees && offer.original && !pending ? `<span class="offer-original-fee">≈ ${amount(offer.original)}</span>` : ""}</div></div></div>`;
 
 }
 function platformMark(platform: string) {
@@ -152,11 +164,8 @@ const HORIZONTAL_LIST_CSS = `
 function renderHorizontalCreator(creator: Creator, offers: Offer[], hideFees: boolean, packageOnly: boolean) {
   const scope = offers.length ? offers.map(offer => {
     const label = offer.tag === "Deliverables" ? "" : `<div class="offer-top"><span class="offer-tag offer-tag--${offer.kind}">${e(offer.tag)}</span></div>`;
-    const description = offer.description.replace(/^Deliverables\s*·\s*/, "");
-    const plain = descriptionPlainText(description);
-    // Keep the complete selected scope together, even if the written description mentions one type.
-    const selected = plain === offer.deliverables ? [] : (offer.deliverables || "").split(/\s+\+\s+/).filter(value => value && value !== "—");
-    const written = plain && plain !== "—" ? `<div class="creator-list-description">${descriptionHtml(description)}</div>` : "";
+    const { description, missing: selected } = offerScope(offer);
+    const written = description ? `<div class="creator-list-description">${descriptionHtml(description)}</div>` : "";
     return `<div class="offer offer--${offer.kind}">${label}${written}${selected.length ? `<div class="chips">${creatorListDeliverableChips(selected.join(" + "))}</div>` : ""}</div>`;
   }).join("") : '<p>Scope pending</p>';
   const prices = packageOnly ? '<p>Included in package total</p>' : offers.length ? offers.map(offer => renderOffer(offer, false, hideFees, true, false, true)).join("") : '<p>Rates pending</p>';
