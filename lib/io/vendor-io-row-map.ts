@@ -109,9 +109,9 @@ export function mapVendorIoQueryRow(row: VendorIoQueryRow): VendorIoRow {
   const assignment = unwrap(row.assignment);
   const line = unwrap(assignment?.line ?? null);
   const vendorPaymentTerms = (influencer?.payment_terms as PaymentTerms | null) ?? null;
-  const vendorPaymentTermsLabel = formatPaymentTermsLabel(vendorPaymentTerms);
+  const vendorPaymentTermsLabel = vendorPaymentTerms ? formatPaymentTermsLabel(vendorPaymentTerms) : 'Not set';
   const specialPaymentTerms = row.special_payment_terms ?? null;
-  const effectivePaymentTermsLabel = resolveVendorIoPaymentSchedule({
+  const effectivePaymentTermsLabel = !specialPaymentTerms?.trim() && !vendorPaymentTerms ? 'Not set' : resolveVendorIoPaymentSchedule({
     specialPaymentTerms,
     vendorPaymentTerms,
   });
