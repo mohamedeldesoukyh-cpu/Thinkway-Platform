@@ -416,7 +416,7 @@ function CampaignWorkspaceViewBody({
   );
 
   return (
-    <CampaignAccountingLockProvider locked={Boolean(workspace.accounting_edit_locked)}>
+    <CampaignAccountingLockProvider campaignId={workspace.id} locked={Boolean(workspace.accounting_edit_locked)}>
     <CampaignCurrencyProvider workspace={workspace}>
     <CampaignOperationalRefreshProvider
       reloadOperationalBilling={reloadOperationalBilling}

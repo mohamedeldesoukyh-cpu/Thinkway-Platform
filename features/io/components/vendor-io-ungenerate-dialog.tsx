@@ -1,4 +1,5 @@
 "use client";
+import {AccountingLockReferences} from "@/features/campaigns/components/accounting-lock-references";
 
 import { useActionState, useEffect, useState } from "react";
 import { Undo2Icon } from "lucide-react";
@@ -51,7 +52,7 @@ export function VendorIoUngenerateDialog({
       setReason("");
       router.refresh();
     } else {
-      toast.error(state.message);
+      toast.error(state.message,{description:state.blockingDocuments?.length?<AccountingLockReferences documents={state.blockingDocuments}/>:undefined,duration:state.blockingDocuments?.length?Infinity:5000,closeButton:true});
     }
   }, [state, onOpenChange, router]);
 

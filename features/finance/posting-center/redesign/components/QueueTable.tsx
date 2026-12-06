@@ -64,9 +64,8 @@ export function QueueTable({
                 <td data-label="Select">
                   <span className="pa-check">
                     <input type="checkbox"
-                      /* the accessible name uses the FULL document number,
-                         not the shortened display form */
-                      aria-label={`Select ${r.number}`}
+                      /* Use the same reference in visible and accessible labels. */
+                      aria-label={`Select ${postingDocumentNumber(r.number,r.type)}`}
                       checked={on}
                       disabled={busy || !manage || blocked}
                       onChange={e => onToggle(r, e.target.checked)} />
@@ -78,7 +77,7 @@ export function QueueTable({
                   {postingDocumentDate(r.date)}</td>
 
                 <td data-label="Number" className="pa-no">
-                  <span title={r.number}>
+                  <span title={postingDocumentNumber(r.number,r.type)}>
                     {postingDocumentNumber(r.number, r.type)}</span></td>
 
                 <td data-label="Client / vendor">{r.party}</td>
