@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { DocumentNumber } from "@/components/ui/document-number";
 import { PreviewDownloadMenu } from "@/features/discovery/document-preview/preview-download-menu";
+import { closeDocumentTab } from "@/lib/navigation/document-tab";
 import { DocumentWindowLink } from "@/components/navigation/document-window-link";
 import { X } from "lucide-react";
 import {
@@ -180,7 +181,7 @@ export function InvoiceWorkspaceView({ invoice, returnTo = "/finance/invoices" }
           >
             Send to client
           </DocumentWindowLink>
-          <button type="button" className="tw-b sm" style={{ color: "#c62828" }} aria-label="Close invoice" onClick={() => router.push(returnTo)}><X size={18} /></button>
+          <button type="button" className="tw-b sm" style={{ color: "#c62828" }} aria-label="Close invoice" onClick={() => closeDocumentTab(() => router.push(returnTo))}><X size={18} /></button>
         </div>
         <InvoiceRegenerationPanel invoice={invoice} accountingCorrection={accountingCorrection} />
       </div>
