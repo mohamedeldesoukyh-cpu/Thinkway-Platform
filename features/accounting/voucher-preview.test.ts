@@ -33,3 +33,12 @@ test('receipt and linked JV have distinct framed numbers and only one final sign
  assert.ok(html.lastIndexOf('Entered by')>html.lastIndexOf('</table>'));
  assert.ok(html.lastIndexOf('Entered by')<html.lastIndexOf('<footer'));
 });
+test('journal header separates metadata and does not repeat the document title or number',()=>{
+ const report=voucherReport({...voucher,number:'JV 28 · Year 2026',activationDate:'2026-11-23',reference:'Cost / TW-2026-0004-E'});
+ assert.equal(report.sections[0].heading,'Journal entries · EGP');
+ assert.deepEqual(report.details?.slice(0,3),[{label:'Financial year',value:'2026'},{label:'Journal date',value:'22/11/2026'},{label:'Activation date',value:'23/11/2026'}]);
+ const html=formattedReportHtml(report);
+ assert.match(html,/<dt>Supporting reference<\/dt><dd>Cost \/ Camp#26-4-E<\/dd>/);
+ assert.doesNotMatch(html,/<h2>Journal voucher|JV 28 · Year 2026<\/h2>/);
+ assert.equal((html.match(/>JV 28</g)??[]).length,1);
+});
