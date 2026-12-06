@@ -6,7 +6,7 @@ import { loadInternalInvoiceAttachment } from './internal-invoice-attachment-ser
 const invoice={number:'IC-2026-000028',document_date:'2026-07-26',vendor_code:'INF-009260',vendor_name:'Coach Ghofran',currency:'EGP',net:'20000',tax:'0',description:'Creator costs',supporting_reference:''};
 function database(source:string|null, reversal:string|null, costResults:unknown[]) {
   const calls:{table:string;filters:Record<string,string>}[]=[];
-  const db={from(table:string){
+  const db={async rpc(name:string,args:Record<string,string>){assert.equal(name,'tw_accounting_party_lookup');assert.equal(args.p_company,'company');return {error:null,data:[{id:'creator',name:'Agency Legal Name',is_agency:true}]};},from(table:string){
     const call={table,filters:{} as Record<string,string>};calls.push(call);
     const query={select(){return query;},eq(key:string,value:string){call.filters[key]=value;return query;},
       async single(){return {error:null,data:table==='tw_accounting_journals'?{company_id:'company',automatic_source:source,reference:invoice.number,reversal_of:reversal}:{name:'Thinkway'}};},
@@ -33,4 +33,10 @@ test('unrelated transactions do not get invented internal invoices',async()=>{
   const {db,calls}=database(null,null,[null]);
   assert.equal(await loadInternalInvoiceAttachment(db,'manual'),null);
   assert.equal(calls.length,2);
+});
+
+test('internal invoice uses the represented agency from the authorized directory',async()=>{
+  const {db}=database(null,null,[{...invoice,vendor_id:'creator'}]);
+  const report=await loadInternalInvoiceAttachment(db,'journal');
+  assert.deepEqual(report?.sections[0].rows[0],['Agency / vendor','9260 · Agency Legal Name']);
 });

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { partyCode } from './party-code';
+import { partyCode, accountingDocumentText } from './party-code';
+
+test('scraped creator titles display only the name while preserving the campaign and stored text', () => {
+  const raw='Proposed internal cost / TW-2026-0004-E / Coach Ghofran foad (@coach_ghofran) • Instagram photos and videos / TUNA DOLPHIN – DELTA CAMPAIGN';
+  assert.equal(accountingDocumentText(raw),'Proposed internal cost / Camp#26-4-E / Coach Ghofran foad / TUNA DOLPHIN – DELTA CAMPAIGN');
+  assert.equal(partyCode('211052 · Coach Ghofran foad (@coach_ghofran) • Instagram photos and videos'),'211052 · Coach Ghofran foad');
+  assert.ok(raw.includes('Instagram photos and videos'));
+  assert.equal(accountingDocumentText('Instagram photos and videos production / Campaign'),'Instagram photos and videos production / Campaign');
+});
 
 test('Accounting omits party prefixes while preserving the code and name', () => {
   assert.equal(partyCode('CLT-000001'), '1');

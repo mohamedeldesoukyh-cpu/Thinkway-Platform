@@ -1,5 +1,5 @@
 import { VoucherIdentity } from './voucher-identity';
-import { formatDocumentReferences } from '@/lib/documents/format-document-number';
+import { accountingDocumentText as formatDocumentReferences } from './party-code';
 import { partyCode } from './party-code';
 import {TransactionStamp} from './transaction-stamp';
 import type {ClosingDraft} from './pl-closing-model';
