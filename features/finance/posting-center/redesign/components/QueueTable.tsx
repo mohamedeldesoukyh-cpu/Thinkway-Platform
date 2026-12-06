@@ -94,7 +94,7 @@ export function QueueTable({
                       ? 'pa-pill--posted' : 'pa-pill--unposted')}>{r.status}</span>
 
                     {r.journal && (
-                      <a className="pa-jv"
+                      <a target="_blank" rel="noopener noreferrer" className="pa-jv"
                         href={`/accounting?company=${company}&journal=${r.journal}#journals`}>
                         View JV <External /></a>)}
 

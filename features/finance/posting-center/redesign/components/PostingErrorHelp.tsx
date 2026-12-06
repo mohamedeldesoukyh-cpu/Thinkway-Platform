@@ -21,8 +21,8 @@ export function PostingErrorHelp({ error, posted, company, journal }: {
         <li>Return here, choose Browse to refresh, reselect the document and retry only after the restriction has been resolved.</li>
       </ol>}
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        {released && <a className="pa-jv" href={`/accounting?company=${encodeURIComponent(company)}#costs`}>Open cost invoices</a>}
-        {journal && <a className="pa-jv" href={`/accounting?company=${encodeURIComponent(company)}&journal=${encodeURIComponent(journal)}#journals`}>Review linked JV</a>}
+        {released && <a target="_blank" rel="noopener noreferrer" className="pa-jv" href={`/accounting?company=${encodeURIComponent(company)}#costs`}>Open cost invoices</a>}
+        {journal && <a target="_blank" rel="noopener noreferrer" className="pa-jv" href={`/accounting?company=${encodeURIComponent(company)}&journal=${encodeURIComponent(journal)}#journals`}>Review linked JV</a>}
       </div>
     </div>
   </details>;
