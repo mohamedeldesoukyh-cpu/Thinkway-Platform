@@ -80,15 +80,15 @@ console.log('quotation-list-redesign tests passed');
  assert.ok(!scope.includes('offer-tag'));
  const price=labeled.match(/class="creator-list-panel creator-list-price">([\s\S]*?)<footer>/)?.[1] ?? '';
  assert.ok(price.includes('115<small>EGP</small>'));
- assert.ok(price.includes('Deliverables')); 
+ assert.ok(price.includes('Package'));
  const described=buildRedesignedQuotationCreatorList({...list,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',formattedServiceDescription:'Deliverables · [b]Film the factory[/b]\nPublish to the client accounts.',deliverables:'1× IG Reel + 1× TT Video',totalInvestment:'115 EGP'}]}]} as QuotationDocument);
  const describedScope=described.match(/class="creator-list-panel creator-list-scope">([\s\S]*?)<div class="creator-list-panel creator-list-price"/)?.[1] ?? '';
  assert.ok(describedScope.includes('<strong>Film the factory</strong><br>Publish to the client accounts.'));
  assert.ok(describedScope.includes('1× IG Reel'));
  assert.ok(describedScope.includes('1× TT Video'));
  const describedPrice=described.match(/class="creator-list-panel creator-list-price">([\s\S]*?)<footer>/)?.[1] ?? '';
- assert.ok(describedPrice.includes('Deliverables'));
- assert.ok(describedPrice.includes('1× IG Reel') && describedPrice.includes('1× TT Video'));
+ assert.ok(describedPrice.includes('Package'));
+ assert.ok(!describedPrice.includes('1× IG Reel') && !describedPrice.includes('1× TT Video'), 'Price panel does not repeat scope from Description');
  assert.ok(!describedPrice.includes('Film the factory'), 'Price card shows selected deliverables without repeating the full description');
  for (const listView of [false,true]) {
   const selectedTypes='1× IG Reel + 1× TT Video + 1× YT Short + 1× FB Reel';
@@ -211,4 +211,22 @@ assert.equal((groupIdentityReport.match(/<article class="creator-card">/g)||[]).
  assert.ok(output.includes('<strong>'+'W'.repeat(390)+'<br>W'));
  assert.ok(!output.includes('[b]'));
  assert.ok(output.includes('115') && output.includes('230'));
+}
+
+// Creator-card scope appears once even when the generated description adds a
+// heading, rich text or line breaks. Additional written terms remain intact.
+{
+ const deliverables='1× IG Reel + 1× IG Story + 1× Mirrored TT';
+ for(const listView of [false,true]) for(const formattedServiceDescription of ['Deliverables · '+deliverables,'[b]Deliverables · 1× IG Reel[/b]\n1× IG Story\n1× Mirrored TT','Deliverables · 1x IG Reel + 1× IG Story + 1× Mirrored TT']) {
+  const result=buildRedesignedQuotationCreatorList({...doc,listView,creatorGroups:[{...group,rows:[{...row,option:'Deliverables',serviceDescription:'Deliverables · '+deliverables,formattedServiceDescription,deliverables,totalInvestment:'363,000 EGP',clientCost:'330,000 EGP',af:'33,000 EGP',afPct:'10%'}]}]} as QuotationDocument);
+  const cards=result.slice(result.indexOf('<article class="creator-card">'),result.indexOf('<div class="glance"'));
+  for(const item of ['IG Reel','IG Story','Mirrored TT']) assert.equal(cards.split(item).length-1,1,`${item} occurs once in ${listView?'horizontal':'card'} scope`);
+  assert.ok(cards.includes('363,000<small>EGP</small>'));
+ }
+ const result=buildRedesignedQuotationCreatorList({...doc,creatorGroups:[{...group,rows:[{...row,formattedServiceDescription:'[b]1× IG Reel[/b]\nPublish on 15 December. No usage rights.',deliverables,totalInvestment:'100 EGP'}]}]} as QuotationDocument);
+ const card=result.match(/<article class="creator-card">[\s\S]*?<\/article>/)?.[0]??'';
+ assert.equal(card.split('IG Reel').length-1,1);
+ assert.ok(card.includes('<strong>1× IG Reel</strong>'));
+ assert.ok(card.includes('Publish on 15 December. No usage rights.'));
+ assert.ok(card.includes('IG Story')&&card.includes('Mirrored TT'));
 }
