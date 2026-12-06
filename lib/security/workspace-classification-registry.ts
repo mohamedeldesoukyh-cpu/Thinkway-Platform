@@ -121,6 +121,8 @@ export const API_ROUTE_CLASSIFICATIONS: Record<string, WorkspaceClass> = {
   "/api/operations/campaigns": "internal_workspace",
   "/api/operations/vendors/[id]/assignments": "internal_workspace",
 
+  "/api/campaigns/accounting-locks": "internal_workspace",
+  "/api/accounting/prebilling": "internal_workspace",
   "/api/campaigns/influencers": "internal_workspace",
   "/api/campaigns/[id]/performance/document": "internal_workspace",
   "/api/campaigns/[id]/publications": "internal_workspace",
