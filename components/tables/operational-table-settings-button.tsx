@@ -29,6 +29,7 @@ export function OperationalTableSettingsButton({
       </PopoverTrigger>
       <PopoverContent
         align="end"
+        style={{ maxHeight: "min(80dvh, var(--radix-popover-content-available-height))", overflowY: "auto" }}
         className={cn(
           operationalTableChrome.panelShell,
           "w-[min(20rem,calc(100vw-2rem))] overflow-hidden p-0"

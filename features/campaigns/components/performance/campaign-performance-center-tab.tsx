@@ -531,13 +531,13 @@ export function CampaignPerformanceCenterTab({
           {
             key: "reach",
             label: "Reach",
-            value: String(summary.total_reach),
+            value: summary.total_reach.toLocaleString("en-US"),
             tone: "blue",
           },
           {
             key: "eng",
             label: "Engagement",
-            value: String(summary.total_engagements),
+            value: summary.total_engagements.toLocaleString("en-US"),
             tone: "pos",
           },
           {
