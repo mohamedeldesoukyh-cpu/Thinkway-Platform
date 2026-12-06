@@ -1,3 +1,4 @@
+import { consolidateAssignmentLines } from '@/features/accounting/assignment-line-totals';
 import { journalPartyLabels } from '@/features/accounting/journal-party-label';
 import {numberSearch} from '@/features/accounting/fiscal-context';
 import { NextResponse } from 'next/server';
@@ -30,7 +31,7 @@ export async function GET(request:Request){
     if(result.error)throw new Error(result.error.message);
     return result.data??[];
    });
-   return reply({journal:j.data,lines:(l.data??[]).map((x,index)=>({clientId:x.client_id,vendorId:x.vendor_id,partyLabel:labels[index],enteredAmount:x.entered_amount==null?null:String(x.entered_amount),enteredSide:x.entered_side,auxiliaryId:x.auxiliary_id,auxiliaryNumber:(x.auxiliary as unknown as {number:number}|null)?.number,auxiliaryName:(x.auxiliary as unknown as {name:string}|null)?.name,lineCurrency:x.line_currency,lineRate:x.line_rate==null?null:String(x.line_rate),parentAccount:x.parent_account,account:x.account_code,name:x.account_name,description:x.description,debit:String(x.debit),credit:String(x.credit),foreignDebit:x.foreign_debit==null?null:String(x.foreign_debit),foreignCredit:x.foreign_credit==null?null:String(x.foreign_credit)})),reversal:r.data});
+   return reply({journal:j.data,lines:consolidateAssignmentLines((l.data??[]).map((x,index)=>({clientId:x.client_id,vendorId:x.vendor_id,partyLabel:labels[index],enteredAmount:x.entered_amount==null?null:String(x.entered_amount),enteredSide:x.entered_side,auxiliaryId:x.auxiliary_id,auxiliaryNumber:(x.auxiliary as unknown as {number:number}|null)?.number,auxiliaryName:(x.auxiliary as unknown as {name:string}|null)?.name,lineCurrency:x.line_currency,lineRate:x.line_rate==null?null:String(x.line_rate),parentAccount:x.parent_account,account:x.account_code,name:x.account_name,description:x.description,debit:String(x.debit),credit:String(x.credit),foreignDebit:x.foreign_debit==null?null:String(x.foreign_debit),foreignCredit:x.foreign_credit==null?null:String(x.foreign_credit)})),Boolean(j.data.source_invoice_id||j.data.source_payment_id||j.data.automatic_source)),reversal:r.data});
   }
   if(mode==='periods'){
    const years=await db.from('tw_accounting_years').select('id').eq('company_id',company);if(years.error)throw new Error(years.error.message);

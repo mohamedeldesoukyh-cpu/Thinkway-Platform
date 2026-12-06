@@ -1,5 +1,10 @@
 -- Dev only: all fixture documents, accounts and serials roll back.
 BEGIN;
+-- Reproduce historical revenue-first invoices; this temporary definition rolls back.
+CREATE OR REPLACE FUNCTION tw_accounting_invoice_mapping_preview(p_invoice uuid,p_company uuid,p_receivable text,p_revenue text,p_vat text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT tw_accounting_invoice_mapping_preview_before_mixed(p_invoice,p_company,p_receivable,p_revenue,p_vat);
+$$;
+
 DO $$
 DECLARE historic_offset uuid:=gen_random_uuid();historic_snapshot jsonb;other_inv uuid:=gen_random_uuid();other_j uuid;source_j uuid;template jsonb;n integer;other_before jsonb;actor uuid;c uuid;client uuid;inv uuid:=gen_random_uuid();supplier uuid:=gen_random_uuid();cost uuid;note uuid;j uuid;j2 uuid;v integer;serial text;q jsonb;r jsonb;blocked boolean;k text;t text;l campaign_lines%ROWTYPE;a campaign_influencers%ROWTYPE; h campaign_headers%ROWTYPE; before_journals jsonb; before_lines jsonb; receipt_jv uuid; receipt_id uuid; receipt_before jsonb; receipt_jv_before jsonb;
 BEGIN
@@ -10,7 +15,7 @@ BEGIN
  RESET ROLE;
  SELECT * INTO STRICT l FROM campaign_lines WHERE NOT cost_locked AND vendor_io_id IS NULL AND EXISTS(SELECT 1 FROM campaign_influencers WHERE campaign_line_id=campaign_lines.id) LIMIT 1;
  SELECT * INTO STRICT a FROM campaign_influencers WHERE campaign_line_id=l.id LIMIT 1;
- l:=jsonb_populate_record(l,jsonb_build_object('id',gen_random_uuid(),'document_number','QA-ACCRUAL-'||inv,'name','Isolated accrual fixture','invoice_id',NULL,'vendor_io_id',NULL,'cost_locked',false,'revenue_locked',false,'vat_locked',false,'vendor_assignment_locked',false,'cost',600,'cost_before_vat',600,'cost_received',600,'cost_received_currency','EGP','usage_rights_cost',0,'currency_code','EGP','cost_vat_percent',0,'cost_vat_exempt',true,'fx_rate',1,'fx_cost_revenue_cross_rate',NULL,'pricing_mode','package','metadata','{}'::jsonb));
+ l:=jsonb_populate_record(l,jsonb_build_object('id',gen_random_uuid(),'document_number','TW-2026-987654321-A','name','Isolated accrual fixture','invoice_id',NULL,'vendor_io_id',NULL,'cost_locked',false,'revenue_locked',false,'vat_locked',false,'vendor_assignment_locked',false,'cost',600,'cost_before_vat',600,'cost_received',600,'cost_received_currency','EGP','usage_rights_cost',0,'currency_code','EGP','cost_vat_percent',0,'cost_vat_exempt',true,'fx_rate',1,'fx_cost_revenue_cross_rate',NULL,'pricing_mode','package','metadata','{}'::jsonb));
  SELECT * INTO h FROM campaign_headers WHERE id=l.campaign_header_id;
  h:=jsonb_populate_record(h,jsonb_build_object('id',gen_random_uuid(),'document_number','QA-CYCLE-'||inv,'name','Rollback campaign cycle'));
  INSERT INTO campaign_headers(id,document_number,name,client_id,brand_id,currency_code,status,created_by,start_date,end_date)
@@ -84,6 +89,9 @@ BEGIN
 
  SELECT jsonb_agg(to_jsonb(x) ORDER BY journal_id,line_number) INTO before_lines FROM tw_accounting_journal_lines x WHERE journal_id IN(note,j2,other_j);
  SELECT to_jsonb(x) INTO other_before FROM tw_accounting_journals x WHERE id=other_j;
+ q:=tw_accounting_statement_filtered(c,'2026-01-01',current_date,'411001');
+ IF (SELECT count(*) FROM jsonb_array_elements(q->'rows') row WHERE row->>'id'=j::text)<>1 THEN RAISE EXCEPTION 'Statement did not group four deliverables into one assignment row';END IF;
+ IF (SELECT sum((row->>'credit')::numeric) FROM jsonb_array_elements(q->'rows') row WHERE row->>'id'=j::text)<>1000 THEN RAISE EXCEPTION 'Statement grouping changed amount';END IF;
  -- Locked-source failure rolls back the offset AND reconstructed remainder.
  BEGIN
   PERFORM tw_accounting_control_action(c,'lock',(SELECT jsonb_build_array(jsonb_build_object('id',id,'version',version)) FROM tw_accounting_journals WHERE id=j),'QA shared source lock');

@@ -68,6 +68,7 @@ export function InvoiceAttachmentContents({ invoiceId, canWrite }: { invoiceId: 
         setPercent(100);
         setProofs(current => [...current, { id: prepared.id, file_name: file.name, mime_type: file.type, byte_size: file.size }]);
       }
+      window.dispatchEvent(new Event('invoice-attachments-changed'));
       id = null;
     } catch (e) {
       if (id) await removeInvoiceAttachment(invoiceId, id).catch(() => undefined);
@@ -82,7 +83,7 @@ export function InvoiceAttachmentContents({ invoiceId, canWrite }: { invoiceId: 
   }
   async function remove(id: string) {
     setBusy(true); setError('');
-    try { const r = await removeInvoiceAttachment(invoiceId, id); if (!r.ok) throw new Error(r.message); setProofs(current => current.filter(p => p.id !== id)); setRemoving(null); }
+    try { const r = await removeInvoiceAttachment(invoiceId, id); if (!r.ok) throw new Error(r.message); setProofs(current => current.filter(p => p.id !== id)); setRemoving(null); window.dispatchEvent(new Event('invoice-attachments-changed')); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not remove attachment.'); }
     finally { setBusy(false); }
   }

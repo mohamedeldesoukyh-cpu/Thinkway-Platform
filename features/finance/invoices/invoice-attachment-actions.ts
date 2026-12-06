@@ -10,10 +10,8 @@ async function invoiceAccess(invoiceId: string, write = false) {
   z.string().uuid().parse(invoiceId);
   const { supabase } = await requireRequestUser();
   const db = supabase as SupabaseClient;
-  const permission = await requirePermission(db, write ? 'invoices.write' : 'invoices.read');
-  if ('error' in permission) throw new Error(permission.error);
-  const access = await db.rpc(write ? 'can_write_invoice_line_items' : 'can_read_invoice_line_items', { p_invoice_id: invoiceId });
-  if (access.error || !access.data) throw new Error('Invoice access is required.');
+  const access = await db.rpc('can_access_invoice_support', { p_invoice: invoiceId, p_write: write });
+  if (access.error || !access.data) throw new Error('Invoice attachment access is required.');
   return { db };
 }
 const failure = (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : 'Could not update invoice attachment.' });
@@ -22,7 +20,9 @@ export async function listInvoiceAttachments(invoiceId: string) {
     const { db } = await invoiceAccess(invoiceId);
     const { data, error } = await db.from('invoice_tax_attachments').select('id,file_name,mime_type,byte_size').eq('invoice_id', invoiceId).is('removed_at', null).not('uploaded_at', 'is', null).order('created_at');
     if (error) throw new Error(error.message);
-    return { ok: true as const, proofs: (data ?? []) as InvoiceAttachment[] };
+    const legacy = await db.from('tw_accounting_attachments').select('id,file_name,mime_type,byte_size,journal:tw_accounting_journals!inner(source_invoice_id)').eq('journal.source_invoice_id',invoiceId).is('removed_at',null).not('uploaded_at','is',null).order('created_at');
+    if (legacy.error) throw Error(legacy.error.message);
+    return { ok: true as const, proofs: [...(data ?? []), ...(legacy.data ?? []).map(file => ({id:file.id,file_name:file.file_name,mime_type:file.mime_type,byte_size:file.byte_size}))] as InvoiceAttachment[] };
   } catch (e) { return failure(e); }
 }
 export async function prepareInvoiceAttachment(invoiceId: string, file: { name: string; type: string; size: number }) {
