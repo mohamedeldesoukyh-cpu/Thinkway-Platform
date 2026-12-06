@@ -1937,3 +1937,29 @@ console.log("quotation-document.test.ts passed");
   assert.ok(summary.includes('data-deliverables="true"'));
   assert.ok(summary.includes('data-deliverables="false"'));
 }
+
+// Each package/offer owns its scope; template metadata must not repeat selected deliverables.
+{
+  const scope = '1× IG Reel + 1× IG Story';
+  for (const { id: template } of QUOTATION_TEMPLATE_OPTIONS) {
+    for (const custom of [false, true]) {
+      const items = ['one', 'two'].map((id, index) => mockItem({
+        id, influencer_id: id, creator_name: `Creator ${id}`, handle: `@${id}`,
+        collapse_group_id: 'shared-scope', sort_order: index,
+        service_description: custom ? '1× IG Reel\nPublish 15 Dec; no usage rights' : `Deliverables · ${scope}`,
+        deliverables: [{ platform: 'instagram', type: 'instagram_reel', quantity: 1 }, { platform: 'instagram', type: 'instagram_story', quantity: 1 }],
+      }));
+      const doc = buildQuotationDocument(mockDetail({ items }), { template, audience: template === 'creator-list-cost' ? 'internal' : 'client' });
+      const html = buildQuotationHtml(doc);
+      assert.ok(html.length > 0, template);
+      const packages = [...html.matchAll(/<article class="collap-package-card[\s\S]*?<\/article>/g)].map(match => match[0]);
+      if (['detailed','lump-sum','pitch','pitch-lump-sum','showcase','showcase-lump-sum'].includes(template)) assert.equal(packages.length, 1, template);
+      for (const card of packages) {
+        assert.equal(card.split('1× IG Reel').length - 1, 1, `${template}: repeated reel`);
+        assert.equal(card.split('1× IG Story').length - 1, 1, `${template}: missing/repeated story`);
+        if (custom) assert.ok(card.includes('Publish 15 Dec; no usage rights'), `${template}: lost terms`);
+        else assert.ok(!card.includes('>Deliverables</span>'), `${template}: empty scope heading`);
+      }
+    }
+  }
+}

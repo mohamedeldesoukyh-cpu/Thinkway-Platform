@@ -1,3 +1,4 @@
+import { quotationDeliverableScope } from '../export/quotation-deliverable-scope';
 import { descriptionHtml } from "@/lib/quotations/service-description-format";
 /**
  * Thinkway quotation HTML — landscape brand template for preview + export.
@@ -1050,6 +1051,8 @@ function renderCollapsePackageCard(
         })()
       : "";
 
+  const scope = quotationDeliverableScope(pkg.formattedServiceDescription || pkg.serviceDescription, pkg.deliverables);
+  const distinctType = quotationDeliverableScope([scope.description, ...scope.missing].join(" + "), pkg.type).missing.join(" + ");
   return `<article class="collap-package-card avoid-break">
         <div class="collap-package-head">
           <div>
@@ -1068,20 +1071,20 @@ function renderCollapsePackageCard(
         <div class="collap-package-meta">
           <div class="collap-package-field">
             <span class="collap-field-label">Service</span>
-            <span class="collap-field-value">${descriptionHtml(pkg.formattedServiceDescription || pkg.serviceDescription)}</span>
+            <span class="collap-field-value">${descriptionHtml(scope.description)}</span>
           </div>
-          <div class="collap-package-field">
+          ${distinctType ? `<div class="collap-package-field">
             <span class="collap-field-label">Type</span>
-            <span class="collap-field-value">${esc(pkg.type)}</span>
-          </div>
+            <span class="collap-field-value">${esc(distinctType)}</span>
+          </div>` : ""}
           <div class="collap-package-field">
             <span class="collap-field-label">Platforms</span>
             <span class="collap-field-value">${packagePlatformIcons || esc(pkg.platforms)}</span>
           </div>
-          <div class="collap-package-field collap-package-field--wide">
+          ${scope.missing.length ? `<div class="collap-package-field collap-package-field--wide">
             <span class="collap-field-label">Deliverables</span>
-            <span class="collap-field-value">${esc(pkg.deliverables)}</span>
-          </div>
+            <span class="collap-field-value">${esc(scope.missing.join(" + "))}</span>
+          </div>` : ""}
         </div>
         <div class="collap-creator-section">
           <p class="collap-creator-section-title">Creators in this package</p>
