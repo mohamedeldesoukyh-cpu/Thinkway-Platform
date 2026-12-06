@@ -43,12 +43,14 @@ BEGIN
   IF (SELECT sum(current_amount) FROM tw_accounting_invoice_basis_lines WHERE journal_id=s.id) IS DISTINCT FROM (SELECT sum(credit) FROM tw_accounting_journal_lines WHERE journal_id=s.id AND account_code='411001') THEN RAISE EXCEPTION 'Unmapped original revenue';END IF;
   plan:=tw_accounting_invoice_mapping_preview(s.source_invoice_id,s.company_id,'121001','411001','231001');
   IF plan->>'mixedPrebilling' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Mixed plan unavailable';END IF;
+  IF (SELECT sum((x->>'debit')::numeric) FROM jsonb_array_elements(plan->'lines') x) IS DISTINCT FROM (SELECT sum(debit) FROM tw_accounting_journal_lines WHERE journal_id=s.id)
+   OR (SELECT sum((x->>'credit')::numeric) FROM jsonb_array_elements(plan->'lines') x WHERE x->>'account'='231001') IS DISTINCT FROM (SELECT sum(credit) FROM tw_accounting_journal_lines WHERE journal_id=s.id AND account_code='231001') THEN RAISE EXCEPTION 'Repost receivable or VAT differs';END IF;
   IF EXISTS(SELECT 1 FROM tw_accounting_invoice_basis_lines b FULL JOIN (
    SELECT (x->>'assignment')::uuid assignment,sum((x->>'credit')::numeric) amount,sum((x->>'foreignCredit')::numeric) native FROM jsonb_array_elements(plan->'lines') x WHERE x->>'component'='assignment_revenue' GROUP BY x->>'assignment'
   ) p ON p.assignment=b.assignment_id WHERE (b.journal_id=s.id OR b.journal_id IS NULL) AND (b.current_amount,b.current_native) IS DISTINCT FROM (p.amount,p.native)) THEN RAISE EXCEPTION 'Repost plan differs from posted assignment amounts';END IF;
   UPDATE tw_accounting_invoice_bases SET original_plan=plan,current_plan=plan WHERE journal_id=s.id;
   UPDATE tw_accounting_journal_lines SET account_code='221001',account_name=(SELECT name FROM tw_accounting_accounts WHERE company_id=s.company_id AND code='221001'),auxiliary_id=NULL,
-   description=(SELECT document_number||' / Prebilling' FROM campaign_lines WHERE id=d.assignment_id)
+   description=(SELECT x->>'description' FROM jsonb_array_elements(plan->'lines') x WHERE x->>'assignment'=d.assignment_id::text AND x->>'account'='221001' LIMIT 1)
   WHERE journal_id=s.id AND journal_id::text||':'||line_number=ANY(d.source_line_ids);
   UPDATE tw_accounting_journals SET version=version+1 WHERE id=s.id;
  END LOOP;
