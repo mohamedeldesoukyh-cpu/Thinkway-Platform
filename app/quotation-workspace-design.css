@@ -245,14 +245,15 @@
    now lives inside it, so the internal/client bands are re-toned for
    a dark ground rather than restyled.
    ================================================================== */
-.tq-redesign .q-head{position:relative;background:var(--q-grad);color:#fff;overflow:hidden;
+.tq-redesign .q-head{container:q-header / inline-size;position:relative;background:var(--q-grad);color:#fff;overflow:hidden;
  margin:0 0 12px}
 .tq-redesign .q-head::after{content:"";position:absolute;inset-inline-end:-80px;top:-120px;
  width:280px;height:280px;border-radius:50%;border:46px solid rgba(255,255,255,.07);
  pointer-events:none;z-index:0}
-.tq-redesign .q-head__in{position:relative;z-index:1;max-width:1560px;margin:0 auto;padding:9px 16px 0}
+.tq-redesign .q-head__in{position:relative;z-index:1;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:9px 16px 0}
 
 /* row 1 — navigation */
+.tq-redesign .q-head__nav .q-crumb{flex-wrap:wrap;overflow-wrap:anywhere}
 .tq-redesign .q-head__nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
  padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.16)}
 .tq-redesign .q-head .q-crumb{color:rgba(255,255,255,.72)}
@@ -316,14 +317,14 @@
 .tq-redesign .q-head .q-finlbl{grid-column:1/-1;padding:4px 10px}
 .tq-redesign .q-head .q-m{min-width:0;padding:6px 10px}
 .tq-redesign .q-head .q-m b{font-size:16px;overflow-wrap:anywhere}
-@media(min-width:1200px){
+@container q-header (min-width:1200px){
  .tq-redesign .q-head .q-fin{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:600px){
+@container q-header (max-width:600px){
  .tq-redesign .q-head .q-fin-group,.tq-redesign .q-head .q-fin-group:first-child{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-@media (max-width:900px){
+@container q-header (max-width:900px){
  .tq-redesign .q-head__in{padding:9px 11px 0}
  .tq-redesign .q-head__t h1{font-size:17px}
 }
