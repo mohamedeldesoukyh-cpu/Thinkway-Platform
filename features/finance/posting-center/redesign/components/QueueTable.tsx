@@ -20,7 +20,7 @@ import React from 'react';
 import type { Row } from '../types';
 import { money, postingDocumentDate, postingDocumentNumber } from '../format';
 import { Check, External, Lock, Warn } from './icons';
-import { PostingErrorHelp } from './PostingErrorHelp';
+import { PostingErrorHelp, postingErrorGuidance } from './PostingErrorHelp';
 
 export const COLUMNS = ['Select', 'Date', 'Number', 'Client / vendor',
   'Campaign', 'Currency', 'Net', 'VAT', 'Total', 'Accounting status'] as const;
@@ -99,8 +99,11 @@ export function QueueTable({
                         View JV <External /></a>)}
 
                     {blocked && (
+                      <React.Fragment>
                       <p className="pa-reason">
-                        <Lock /> <span><b>Cannot post.</b> {r.reason}</span></p>)}
+                        <Lock /> <span><b>Cannot post.</b> {r.reason.startsWith('Select an active') ? postingErrorGuidance(r.reason, posted).title : r.reason}</span></p>
+                      {r.reason.startsWith('Select an active') && <PostingErrorHelp error={r.reason} posted={posted} company={company} journal={null} />}
+                      </React.Fragment>)}
 
                     {r.accruals?.map((a, i) => (
                       <p className="pa-accrual" key={i}>
@@ -114,8 +117,8 @@ export function QueueTable({
 
                     {err && (
                       <React.Fragment>
-                        <p className="pa-rowerr" role="alert" title="Select Why blocked / next steps below for guidance.">
-                          <Warn /> <span>{err}</span></p>
+                        <p className="pa-rowerr" role="alert" title={postingErrorGuidance(err, posted).steps[0]}>
+                          <Warn /> <span>{postingErrorGuidance(err, posted).title}</span></p>
                         <PostingErrorHelp error={err} posted={posted} company={company} journal={r.journal} />
                       </React.Fragment>)}
                   </div>
