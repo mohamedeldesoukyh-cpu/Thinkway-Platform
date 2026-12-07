@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -840,6 +841,7 @@ export function CampaignLineSheet({
     >
       <form
         ref={formRef}
+        aria-busy={isPending}
         action={formAction}
         onInvalidCapture={() => setEditorSection("scope")}
         data-shortcut-save
@@ -1285,7 +1287,7 @@ export function CampaignLineSheet({
             disabled={isPending || !canSubmit}
           >
             {isPending
-              ? "Saving…"
+              ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Saving…</>
               : isEdit
                 ? "Save assignment"
                 : "Create assignment"}

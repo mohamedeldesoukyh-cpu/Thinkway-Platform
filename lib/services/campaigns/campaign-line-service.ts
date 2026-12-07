@@ -589,16 +589,17 @@ export async function updateCampaignLine(
     return { ok: false, message: assignmentResult.message };
   }
 
-  const { data: influencer } = await fetchInfluencerForLine(supabase, parsed.influencer_id);
+  // Independent reads share one network wait; validation still precedes writes.
+  const [{ data: influencer }, { data: platformAccounts }, { data: header }, { vatRate: clientVatRate }] = await Promise.all([
+    fetchInfluencerForLine(supabase, parsed.influencer_id),
+    fetchInfluencerPlatformAccounts(supabase, parsed.influencer_id),
+    fetchCampaignHeaderContext(supabase, parsed.campaign_id),
+    resolveCampaignBillingVatRate(supabase, parsed.campaign_id),
+  ]);
 
   if (!influencer) {
     return { ok: false, message: "Influencer not found." };
   }
-
-  const { data: platformAccounts } = await fetchInfluencerPlatformAccounts(
-    supabase,
-    influencer.id
-  );
 
   let commercialResolved = resolveLineCommercialInput({
     pricing_mode: parsed.pricing_mode,
@@ -641,8 +642,6 @@ export async function updateCampaignLine(
     return { ok: false, message: "The assignment contains an account that does not belong to the replacement creator. Reload the creator and try again." };
   }
 
-  const { data: header } = await fetchCampaignHeaderContext(supabase, parsed.campaign_id);
-
   const currency =
     parsed.currency_code || header?.currency_code || DEFAULT_PLATFORM_CURRENCY;
   const costFx = resolveAssignmentMultiCurrencyCost({
@@ -667,10 +666,6 @@ export async function updateCampaignLine(
     agency_fee_percent: commercialBilling.agency_fee_percent,
   };
 
-  const { vatRate: clientVatRate } = await resolveCampaignBillingVatRate(
-    supabase,
-    parsed.campaign_id
-  );
   const vendorCountryVatRate = await resolveVatRateForCountry(
     supabase,
     influencer.country_code

@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Children, isValidElement, type ComponentProps, type ReactNode } from "react";
 
 import {
   ClientFormLayout,
+  ClientFormField,
   ClientFormPageHeader,
   ClientFormSaveBar,
   ClientFormTopbar,
@@ -16,7 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 
 export {
-  ClientFormField as VendorFormField,
   ClientFormGrid as VendorFormGrid,
   ClientFormSection as VendorFormSection,
   ClientFormKeyboardShortcuts as VendorFormKeyboardShortcuts,
@@ -25,6 +25,16 @@ export {
   CLIENT_FORM_TEXTAREA_CLASS as VENDOR_FORM_TEXTAREA_CLASS,
   CLIENT_FORM_FIELD_LABEL_CLASS as VENDOR_FORM_FIELD_LABEL_CLASS,
 } from "@/features/clients/components/client-form-ui";
+
+function hasRequiredField(children: ReactNode): boolean {
+  return Children.toArray(children).some(child => isValidElement<{ required?: boolean; children?: ReactNode }>(child)
+    && (child.props.required === true || hasRequiredField(child.props.children)));
+}
+
+export function VendorFormField({ label, children, required, ...props }: ComponentProps<typeof ClientFormField> & { required?: boolean }) {
+  const mandatory = required ?? hasRequiredField(children);
+  return <ClientFormField {...props} label={<>{label} <span className={mandatory ? "ml-2 text-xs font-normal normal-case text-red-700" : "ml-2 text-xs font-normal normal-case text-blue-700"}>{mandatory ? "Required" : "Optional"}</span></>}>{children}</ClientFormField>;
+}
 
 export const VENDOR_PROFILE_BREADCRUMBS = [
   { label: "Vendors", href: "/vendors" },

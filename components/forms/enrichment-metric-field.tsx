@@ -47,6 +47,7 @@ type EnrichmentMetricFieldProps = {
   min?: number;
   max?: number;
   step?: string;
+  readOnly?: boolean;
 };
 
 export function EnrichmentMetricField({
@@ -59,6 +60,7 @@ export function EnrichmentMetricField({
   min = 0,
   max,
   step,
+  readOnly = false,
 }: EnrichmentMetricFieldProps) {
   const styles = FIELD_SOURCE_STYLES[fieldSource];
   const placeholder = getMetricPlaceholder({
@@ -66,7 +68,7 @@ export function EnrichmentMetricField({
     fieldSource,
     isManualOverride,
   });
-  const showManualHint = fieldSource === "manual" || isManualOverride;
+  const showManualHint = !readOnly && (fieldSource === "manual" || isManualOverride);
 
   return (
     <div className="grid gap-2">
@@ -81,7 +83,7 @@ export function EnrichmentMetricField({
           {METRICS_SOURCE_LABELS[fieldSource]}
         </Badge>
       </div>
-      <Input
+      {readOnly ? <output id={id} className="text-sm tabular-nums">{value || "Not available"}<span className="ml-2 text-xs text-muted-foreground">Read-only · updates from platform</span></output> : <Input
         id={id}
         type="number"
         min={min}
@@ -91,7 +93,7 @@ export function EnrichmentMetricField({
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         className={cn("transition-colors", styles.input, !value && "text-muted-foreground")}
-      />
+      />}
     </div>
   );
 }
