@@ -448,7 +448,7 @@ export function PlatformAccountsEditor({ vendor }: PlatformAccountsEditorProps) 
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="grid gap-2">
-                  <Label>Platform</Label>
+                  <Label>Platform <span className="text-xs font-normal text-red-700">Required</span></Label>
                   <Select
                     value={account.platform}
                     onValueChange={(value) =>
@@ -474,8 +474,10 @@ export function PlatformAccountsEditor({ vendor }: PlatformAccountsEditorProps) 
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label>Username</Label>
+                  <Label htmlFor={`username-${account.key}`}>Username <span className="text-xs font-normal text-red-700">Required</span></Label>
                   <Input
+                    id={`username-${account.key}`}
+                    required
                     value={account.username}
                     onChange={(e) =>
                       setAccounts((prev) =>
@@ -490,7 +492,7 @@ export function PlatformAccountsEditor({ vendor }: PlatformAccountsEditorProps) 
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label>Display name</Label>
+                  <Label>Display name <span className="text-xs font-normal text-blue-700">Optional</span></Label>
                   <Input
                     value={account.profile_display_name}
                     onChange={(e) =>

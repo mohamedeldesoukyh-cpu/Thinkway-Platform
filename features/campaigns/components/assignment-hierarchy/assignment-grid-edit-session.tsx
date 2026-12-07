@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -63,6 +64,7 @@ export function AssignmentGridEditSessionProvider({
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [discardEpoch, setDiscardEpoch] = useState(0);
+  const saveInFlight = useRef(false);
   const flushesRef = useRef(new Map<string, AssignmentGridFlushFn>());
 
   useEffect(() => {
@@ -92,7 +94,8 @@ export function AssignmentGridEditSessionProvider({
   }, [enabled, isEditing, saving]);
 
   const saveAll = useCallback(async () => {
-    if (!enabled || !isEditing || saving) return;
+    if (!enabled || !isEditing || saveInFlight.current) return;
+    saveInFlight.current = true;
     setSaving(true);
     try {
       const results = await runAssignmentGridFlushes(flushesRef.current.values());
@@ -106,6 +109,7 @@ export function AssignmentGridEditSessionProvider({
       toast.success("Assignments saved.");
       router.refresh();
     } finally {
+      saveInFlight.current = false;
       setSaving(false);
     }
   }, [enabled, isEditing, router, saving]);
@@ -179,9 +183,10 @@ export function AssignmentGridEditSessionToolbar() {
         onClick={() => {
           void saveAll();
         }}
+        aria-busy={saving}
         disabled={!isEditing || saving}
       >
-        {saving ? "Saving…" : "Save"}
+        {saving ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Saving…</> : "Save"}
       </button>
     </>
   );
