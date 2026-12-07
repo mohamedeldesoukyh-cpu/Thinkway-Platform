@@ -144,14 +144,12 @@
 .collections-suite .tw-po i{display:block;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:.6px;
  text-transform:uppercase;color:var(--tw-mut)}
 .collections-suite .tw-po b{display:block;margin-top:3px;font:600 12px 'Geist Mono',monospace}
-.collections-suite .tw-cwin{width:100%;height:30px;padding:0 9px;border:1px solid var(--tw-line);border-radius:8px;
- background:#fff;font:600 12.5px 'Geist Mono',monospace;text-align:right;color:var(--tw-ink)}
-.collections-suite .tw-cwin:focus{outline:none;border-color:var(--tw-blue);box-shadow:0 0 0 3px rgba(0,87,255,.12)}
+
+
 .collections-suite .tw-st b{font-size:20px;letter-spacing:-.6px}
 .collections-suite .tw-ms2 b{font-size:14px;letter-spacing:-.35px}
 .collections-suite .tw-v,
 .collections-suite .tw-po b,
-.collections-suite .tw-cwin,
 .collections-suite .tw-in,
 .collections-suite .tw-adf > *,
 .collections-suite .tw-ft > *{font-size:12.5px}
@@ -159,7 +157,6 @@
 .collections-suite .tw-cc{font-size:9.5px}
 .collections-suite .tw-v,
 .collections-suite .tw-ms2 b,
-.collections-suite .tw-cwin,
 .collections-suite .tw-po b,
 .collections-suite .tw-st b{
  font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}

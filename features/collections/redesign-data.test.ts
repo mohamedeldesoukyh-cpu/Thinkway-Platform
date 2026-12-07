@@ -22,8 +22,8 @@ test("currency groups never combine native balances", () => {
   assert.deepEqual(groups.map(([code, rows]) => [code, rows.length]), [["AED", 1], ["EGP", 1], ["USD", 1]]);
 });
 test("new section links and legacy links resolve explicitly", () => {
-  for (const key of ["dash", "aging", "overdue", "stmt", "fcast", "record"]) assert.equal(collectionTab(key), key);
-  assert.equal(collectionTab("allocation"), "record"); assert.equal(collectionTab("payables"), "dash"); assert.equal(collectionTab("pay"), "dash"); assert.equal(collectionTab("unknown"), "dash");
+  for (const key of ["dash", "aging", "overdue", "stmt", "record"]) assert.equal(collectionTab(key), key);
+  assert.equal(collectionTab("fcast"), "dash"); assert.equal(collectionTab(null), "record"); assert.equal(collectionTab("allocation"), "record"); assert.equal(collectionTab("payables"), "record"); assert.equal(collectionTab("pay"), "record"); assert.equal(collectionTab("unknown"), "record");
   assert.equal(dateLabel("2026-09-24"), "24 Sep 26"); assert.equal(dateLabel(null), "not set");
 });
 

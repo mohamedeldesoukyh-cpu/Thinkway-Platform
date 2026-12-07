@@ -10,6 +10,7 @@ export type CollectionInvoiceRow = AgedInvoiceInput & {
   days_past_due: number;
   status: string;
   collection_status: string;
+  brand_name?: string | null;
 };
 
 export async function loadCollectionInvoices(
@@ -23,7 +24,7 @@ export async function loadCollectionInvoices(
       id, document_number, client_id, campaign_header_id, status, collection_status,
       issue_date, due_date, total, amount_paid, currency,
       client:clients(id, name),
-      campaign:campaign_headers(id, name)
+      campaign:campaign_headers(id, name, brand:brands(name))
     `
     )
     .neq("status", "void")
@@ -51,7 +52,7 @@ export async function loadCollectionInvoices(
       due_date: string | null;
       issue_date: string;
       client: { name: string } | { name: string }[] | null;
-      campaign: { name: string } | { name: string }[] | null;
+      campaign: { name: string; brand: { name: string } | { name: string }[] | null } | { name: string; brand: { name: string } | { name: string }[] | null }[] | null;
     };
     const clientRel = Array.isArray(inv.client) ? inv.client[0] : inv.client;
     const campaignRel = Array.isArray(inv.campaign) ? inv.campaign[0] : inv.campaign;
@@ -84,6 +85,7 @@ export async function loadCollectionInvoices(
       ...row,
       status: src?.status ?? "sent",
       collection_status: src?.collection_status ?? "pending",
+      brand_name: (() => { const raw = (data ?? []).find(d => d.id === row.id)?.campaign; const campaign = Array.isArray(raw) ? raw[0] : raw; const brand = campaign?.brand; return (Array.isArray(brand) ? brand[0] : brand)?.name ?? null; })(),
     };
   });
 }
