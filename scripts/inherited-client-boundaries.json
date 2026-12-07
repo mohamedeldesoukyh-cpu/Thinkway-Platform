@@ -1545,5 +1545,17 @@
     "parents": [
       "features/finance/posting-center/components/accounting-posting-queue.tsx"
     ]
+  },
+  {
+    "file": "features/accounting/receipt-allocation-correction.tsx",
+    "parents": [
+      "features/accounting/settlement-desk.tsx"
+    ]
+  },
+  {
+    "file": "features/accounting/unsettled-invoice-results.tsx",
+    "parents": [
+      "features/accounting/statement-desk.tsx"
+    ]
   }
 ]
