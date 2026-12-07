@@ -47,7 +47,10 @@ function declarationContract(text) {
     const parents = [];
     for (let parent = rule.parent; parent?.type === 'atrule'; parent = parent.parent)
       parents.unshift('@' + parent.name + ' ' + parent.params);
-    rules.push({ selectors: rule.selectors, parents,
+    // The inline allocation input was retired when receipts moved to Accounting.
+    const selectors = rule.selectors.filter(selector => !/\.tw-cwin(?:\b|:)/.test(selector));
+    if (!selectors.length) return;
+    rules.push({ selectors, parents,
       declarations: rule.nodes.filter(node => node.type !== 'comment').map(node =>
         node.type === 'decl' ? [node.prop, node.value, Boolean(node.important)] : node.toString()) });
   });
