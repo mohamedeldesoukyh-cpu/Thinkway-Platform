@@ -48,6 +48,9 @@ jobs:
       - name: Accounting party-code display
         run: npx tsx --test features/accounting/party-code.test.ts features/accounting/journal-party-label.test.ts features/accounting/internal-invoice-attachment.test.ts features/accounting/internal-invoice-attachment-server.test.ts
 
+      - name: Payment and receipt allocation regression
+        run: npx tsx --test features/accounting/allocation-model.test.ts features/accounting/settlement-validation.test.ts features/accounting/receipt-model.test.ts
+
       - name: Quotation creator order regression
         run: npm run test:quotation-order
 

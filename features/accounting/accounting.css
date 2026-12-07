@@ -35,3 +35,6 @@
 .tw-accounting .tw-ac-jv-identity{display:inline-block;font-size:24px;line-height:1.2;font-weight:800;color:#15364b;margin:4px 12px 4px 0}
 
 .tw-accounting input:is([type=checkbox],[type=radio]){width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px;padding:0;flex-shrink:0;accent-color:#18796f}
+
+/* Warm ledger for invoice allocations; editable cells retain their white background. */
+.tw-accounting .tw-ac-unsettled-invoices{border:1px solid #edc998;background:#fff7eb}.tw-accounting .tw-ac-unsettled-invoices th{background:#ffe5c2;color:#613c17}.tw-ac-unsettled-invoices tr:nth-child(even){background:#fff0da}.tw-ac-unsettled-invoices tr:focus-within{background:#ffe6bf}

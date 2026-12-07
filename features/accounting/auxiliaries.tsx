@@ -1,6 +1,6 @@
 import {lookupInput} from './lookup-layout';
 // Inherits AccountingConsole's client boundary.
-import { useEffect,useState } from 'react';
+import { useEffect,useState,useRef } from 'react';
 import { accountingRead,accountingWrite } from './allocation-controls';
 import { CodeLookup } from './code-lookup';
 import type { AccountingSetup,SavedAccount } from './setup-types';
@@ -16,10 +16,12 @@ export function AuxiliaryDesk({setup,onBusyChange,onOpenAccount,accountEditorOpe
 }
 export type Auxiliary={id:string;number:number;name:string;active:boolean;version:number;client_id:string|null;vendor_id:string|null;parent_auxiliary_id?:string|null;bank_currency?:string|null};
 export function AuxiliaryFields({company,accounts,codes,value,onChange}:{company:string;accounts:SavedAccount[];codes:string[];value:Record<string,string>;onChange:(value:Record<string,string>)=>void}){return <>{[...new Set(codes)].map(code=>{const a=accounts.find(a=>a.code===code);return a?.hasAuxiliary&&a.kind==='Posting'?<label key={code}>{a.name} auxiliary<AuxiliaryLookup company={company} account={code} value={value[code]??''} onChange={id=>onChange({...value,[code]:id})}/></label>:null;})}</>;}
-export function AuxiliaryLookup({company,account,value,onChange,disabled=false,required=true,compact=false}:{company:string;account:string;value:string;compact?:boolean;onChange:(id:string,currency?:string,name?:string,number?:number)=>void;disabled?:boolean;required?:boolean}){
+export function AuxiliaryLookup({company,account,value,onChange,onResolved,disabled=false,required=true,compact=false}:{onResolved?:(row:Auxiliary)=>void;company:string;account:string;value:string;compact?:boolean;onChange:(id:string,currency?:string,name?:string,number?:number)=>void;disabled?:boolean;required?:boolean}){
  const [rows,setRows]=useState<Auxiliary[]>([]),[typed,setTyped]=useState(''),[error,setError]=useState('');
  useEffect(()=>{const a=new AbortController();void accountingRead({mode:'auxiliaries',company,account},a.signal).then(setRows).catch(e=>{if(!a.signal.aborted)setError(e.message);});return()=>a.abort();},[company,account]);
+ const resolved=useRef(onResolved);useEffect(()=>{resolved.current=onResolved;},[onResolved]);
  const current=rows.find(r=>r.id===value);
+ useEffect(()=>{if(current)resolved.current?.(current);},[current]);
  return <><CodeLookup searchOnEnter hideName={compact} required={required} label={`Auxiliary for ${account}`} value={current?String(current.number):typed} options={rows.filter(r=>r.active||r.id===value).map(r=>({code:String(r.number),name:r.name}))} disabled={disabled} onChange={code=>{setTyped(code);const selected=rows.find(r=>String(r.number)===code);onChange(selected?.id??'',selected?.bank_currency??undefined,selected?.name,selected?.number);}}/>{required&&!value&&<small>Auxiliary required</small>}{error&&<small role="alert">{error}</small>}</>;
 }
 export function AuxiliaryManager({company,account,manage,onBusyChange,draft=false,persisted=true}:{company:string;account:SavedAccount;manage:boolean;draft?:boolean;persisted?:boolean;onBusyChange?:(busy:boolean)=>void}){
