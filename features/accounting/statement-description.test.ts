@@ -47,3 +47,9 @@ test('embedded bank labels are hidden while JV narration and reference remain un
  const report=statementDocument({...fixture,rows:[r]},options);
  assert.equal(report.sections[0].rows[0][3],'Transfer to Basma on behalf of Moustafa / FT26327M1R16');
 });
+
+test('receipt narration includes settled invoice references in screen and preview',()=>{
+ const r={...base,transaction_type:'receipt',entered_description:'Bank ref ABC',settled_invoice_numbers:'INV-2026-00003, INV-2026-00004, INV-2026-00006'};
+ assert.equal(statementDescription(r),'Bank ref ABC / Settles INV-26-3, INV-26-4, INV-26-6');
+ assert.match(String(statementDocument({...fixture,rows:[r]},options).sections[0].rows[0][3]),/Settles INV-26-3, INV-26-4, INV-26-6/);
+});

@@ -1,6 +1,6 @@
 import { cents,decimal } from './journal-model';
 export type Party={id:string;code:string;name:string;legal_name?:string|null;username?:string|null;display_name?:string|null};
-export type OpenItem={id:string;number:string;date:string;journalDate?:string|null;due:string|null;total:string;settled:string;adjustments?:string;outstanding:string;currency:string;account:string;status?:string;supplier_invoice_not_expected?:boolean};
+export type OpenItem={partyName?:string;campaignName?:string;brandName?:string;description?:string;currentAllocation?:string;id:string;number:string;date:string;journalDate?:string|null;due:string|null;total:string;settled:string;adjustments?:string;outstanding:string;currency:string;account:string;status?:string;supplier_invoice_not_expected?:boolean};
 export type Allocation={id:string;amount:string};
 export type AllocationMode='media'|'automatic'|'manual';
 /** Manual allocations are never overwritten by changes to the voucher total. */

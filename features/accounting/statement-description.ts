@@ -28,5 +28,5 @@ export function statementDescription(r:StatementRow,options:StatementDescription
  if(match&&['payment','receipt'].includes(r.transaction_type??'')&&r.reference?.endsWith('/'+match[5])){
   creator=creator||match[2];campaign=campaign||match[3];assignment=match[4];narration='';
  }
- return [withoutBankDetails(narration,r),options.showCreator&&creator,options.showCampaign&&[campaign,assignment].filter(Boolean).join(' / ')].filter(Boolean).map(v=>formatDocumentReferences(String(v))).join(' / ');
+ return [withoutBankDetails(narration,r),r.settled_invoice_numbers&&`Settles ${r.settled_invoice_numbers}`,options.showCreator&&creator,options.showCampaign&&[campaign,assignment].filter(Boolean).join(' / ')].filter(Boolean).map(v=>formatDocumentReferences(String(v))).join(' / ');
 }
