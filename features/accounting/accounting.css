@@ -35,3 +35,16 @@
 .tw-accounting .tw-ac-jv-identity{display:inline-block;font-size:24px;line-height:1.2;font-weight:800;color:#15364b;margin:4px 12px 4px 0}
 
 .tw-accounting input:is([type=checkbox],[type=radio]){width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px;padding:0;flex-shrink:0;accent-color:#18796f}
+
+/* Outstanding invoice allocation: warm, compact ledger with clear editable cells. */
+.tw-accounting .tw-ac-unsettled-invoices {border:1px solid #edc998;border-radius:4px;background:#fff7eb}
+.tw-accounting .tw-ac-unsettled-invoices .tw-ac-journal-table th {background:#ffe5c2;color:#613c17;border-color:#edc998}
+.tw-accounting .tw-ac-unsettled-invoices .tw-ac-journal-table td {background:#fff7eb;border-color:#efddc5}
+.tw-accounting .tw-ac-unsettled-invoices .tw-ac-journal-table tr:nth-child(even) td {background:#fff0da}
+.tw-accounting .tw-ac-unsettled-invoices .tw-ac-journal-table tr:focus-within td {background:#ffe6bf}
+.tw-accounting .tw-ac-unsettled-invoices input {background:#fff;border-color:#c99558;color:#193047}
+
+/* Keep absolute lookup helpers inside the settlement grid scrollport. */
+.tw-accounting .tw-ac-entry .tw-ac-entry-grid {position:relative}
+.tw-accounting .tw-ac-entry .tw-ac-journal-heading .tw-ac-jv-identity {font-size:18px!important;padding:6px 12px!important}
+@media(max-width:650px){.tw-accounting .tw-ac-entry .tw-ac-journal-heading .tw-ac-jv-identity {font-size:16px!important}}
