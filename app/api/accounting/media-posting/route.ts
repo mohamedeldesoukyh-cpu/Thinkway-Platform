@@ -37,6 +37,21 @@ export async function GET(request: Request) {
       if (r.error) throw Error(r.error.message);
       return r.data;
     });
+    // Validate the shared VAT mapping once per page before offering taxed supplier
+    // invoices as ready. The posting transaction remains the final authority.
+    if (q.get('posted') !== 'true' && result.rows.some(r => r.type === 'supplier_invoice' && Number(r.tax) > 0)) {
+      const mappings = await db.rpc('tw_accounting_mappings_read', { p_company: company });
+      if (mappings.error) throw Error('Could not verify VAT posting settings. Refresh to try again.');
+      const mapping = (mappings.data as Array<{ key: string; account: string | null; active: boolean }>).find(m => m.key === 'input_vat');
+      const account = mapping?.account ? await db.from('tw_accounting_accounts')
+        .select('active,kind,account_type,normal_balance,subledger').eq('company_id', company).eq('code', mapping.account).maybeSingle() : null;
+      if (account?.error) throw Error('Could not verify VAT account setup. Refresh to try again.');
+      const a = account?.data;
+      if (!mapping?.active || !a?.active || a.kind !== 'Control' || a.account_type !== 'Asset' || a.normal_balance !== 'Debit' || a.subledger !== 'Supplier / creator') {
+        result.rows = result.rows.map(r => r.type === 'supplier_invoice' && Number(r.tax) > 0 && r.eligible
+          ? { ...r, eligible: false, reason: `Select an active Asset Control account (${mapping?.account ?? 'Input VAT'}).` } : r);
+      }
+    }
     return reply({ ...result, rows: await queueCampaignNames(db, result.rows) });
   } catch (e) { return error(e); }
 }
