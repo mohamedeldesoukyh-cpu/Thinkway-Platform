@@ -137,16 +137,12 @@ export function PlatformMetricsSection({
         <EnrichmentMetricField
           id={`${fieldIdPrefix}-engagement`}
           label="Engagement %"
+          readOnly
           value={engagementRate}
-          fieldSource={
-            metricsIsManualOverride && engagementRate.trim()
-              ? "manual"
-              : metricFieldSources.engagement || metricsSource
-          }
-          isManualOverride={metricsIsManualOverride}
+          fieldSource={metricFieldSources.engagement || metricsSource}
+          isManualOverride={false}
           onChange={onEngagementChange}
           max={100}
-          step="0.01"
         />
         <EnrichmentMetricField
           id={`${fieldIdPrefix}-avg-views`}

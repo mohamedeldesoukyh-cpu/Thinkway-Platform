@@ -165,7 +165,7 @@ export function VendorOverviewTab({
             </VendorFormGrid>
 
             <VendorFormGrid className="lg:grid-cols-3">
-              <VendorFormField label="Status">
+              <VendorFormField label="Status" required>
                 <Select
                   value={status}
                   onValueChange={(v) => setStatus(v as InfluencerStatus)}

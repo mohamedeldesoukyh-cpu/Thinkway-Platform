@@ -131,13 +131,8 @@ export function applyProfileEnrichment<T extends EnrichableProfileFields>(
     next.following_count = String(enrichment.following_count);
   }
 
-  if (
-    hasSyncedMetricValue(
-      enrichment.engagement_rate,
-      account.engagement_rate,
-      manualOverride
-    )
-  ) {
+  // Engagement is platform-owned, including when other metrics are overridden.
+  if (enrichment.engagement_rate != null) {
     next.engagement_rate = String(enrichment.engagement_rate);
     metricFields.engagement = "synced";
   }
@@ -185,9 +180,7 @@ export function applyProfileEnrichment<T extends EnrichableProfileFields>(
       followers: account.follower_count.trim()
         ? account.metric_field_sources.followers
         : metricFields.followers,
-      engagement: account.engagement_rate.trim()
-        ? account.metric_field_sources.engagement
-        : metricFields.engagement,
+      engagement: metricFields.engagement,
       avg_views: account.avg_views.trim()
         ? account.metric_field_sources.avg_views
         : metricFields.avg_views,

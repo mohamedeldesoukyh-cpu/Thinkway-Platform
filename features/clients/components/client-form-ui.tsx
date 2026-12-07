@@ -414,7 +414,7 @@ export function ClientFormField({
   children,
   className,
 }: {
-  label: string;
+  label: ReactNode;
   htmlFor?: string;
   hint?: ReactNode;
   children: ReactNode;
