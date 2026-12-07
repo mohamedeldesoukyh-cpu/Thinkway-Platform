@@ -32,3 +32,22 @@
 .collections-payment-dialog input,.collections-payment-dialog select,.collections-payment-dialog button{min-height:44px}
 @media(max-width:700px){.rec-ui{padding:8px}.rec-ui .tw-mh{flex-wrap:wrap}.rec-ui .tw-form,.rec-ui .tw-deck,.rec-ui .tw-stmt2{grid-template-columns:minmax(0,1fr)}.rec-ui .receiving-account{grid-column:auto}.rec-ui .tw-ms2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.rec-ui .tw-mh .sub{flex-basis:100%;order:1}.rec-ui .rec-tabs,.rec-ui .rec-filters{flex-basis:100%}.rec-ui .rec-filters #collections-client{flex:1;min-width:140px;width:auto}.rec-ui .tw-mast .tw-b,.rec-ui .tw-mast .tw-in,.rec-ui .tw-mb .go,.rec-ui .receiving-account > button{min-height:44px}.rec-ui .tw-mb .lb{display:none}}
+
+.collections-suite .receipt-invoice-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;padding:12px;align-items:end}
+.collections-suite .receipt-invoice-filters .tw-in {width:100%;min-width:0}
+.collections-suite .receipt-invoice-scroll {overflow:auto;max-height:420px}
+.collections-suite .receipt-invoice-table {width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+.collections-suite .receipt-invoice-table th {background:var(--tw-bg,#f4f6f9);position:sticky;top:0;z-index:1;font-size:11px}
+.collections-suite .receipt-invoice-table td,.collections-suite .receipt-invoice-table th {padding:10px 12px;border-bottom:1px solid var(--tw-line,#e2e7ef)}
+.collections-suite .receipt-invoice-table small {display:block;margin-top:3px;color:var(--tw-muted,#52627b)}
+.collections-suite .receipt-invoice-table tr[data-selected="true"] {background:#eef4ff}
+.collections-suite .receipt-invoice-amount {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.collections-suite .receipt-selection-footer {flex-wrap:wrap;gap:10px}
+.collections-suite .tw-ms2 {grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:700px){.collections-suite .receipt-invoice-filters{grid-template-columns:1fr 1fr}.collections-suite .receipt-invoice-table{min-width:640px}.collections-suite .tw-ms2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.collections-suite .receipt-invoice-filters{grid-template-columns:1fr}}
+
+.collections-suite .receipt-check{display:flex;align-items:center;justify-content:center;min-width:32px;min-height:28px;cursor:pointer}
+@media(pointer:coarse){.collections-suite .receipt-check{min-width:44px;min-height:44px}}
+
+.collections-suite .receipt-invoice-table th:first-child{width:52px}

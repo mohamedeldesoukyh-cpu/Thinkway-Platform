@@ -44,6 +44,6 @@ export async function loadCollectionsRedesign(): Promise<CollectionsPageData> {
     receipts: receipts.status === "fulfilled" ? (receipts.value.data ?? []).map(r => ({ ...r, amount: Number(r.amount) })) : [],
     warnings,
     contacts,
-    paymentHistory: paymentHistory.status === "fulfilled" ? (paymentHistory.value.data ?? []).map(r=>({...r,metadata:{...r.metadata, ...(banks.has(r.id) ? {receiving_account:banks.get(r.id)!.account} : {})},bank_revision:banks.get(r.id)?.revision??0,amount:Number(r.amount),can_restore:r.status==="cancelled" && deletedPayments.has(r.id)})) : [],
+    paymentHistory: paymentHistory.status === "fulfilled" ? (paymentHistory.value.data ?? []).map(r=>({...r,settlement_id:r.metadata?.accounting_voucher,settlement_number:r.metadata?.accounting_voucher?r.reference_number:undefined,metadata:{...r.metadata, ...(banks.has(r.id) ? {receiving_account:banks.get(r.id)!.account} : {})},bank_revision:banks.get(r.id)?.revision??0,amount:Number(r.amount),can_restore:r.status==="cancelled" && deletedPayments.has(r.id)})) : [],
   };
 }

@@ -32,6 +32,15 @@ export async function GET(request: Request) {
       if(found.error)throw Error('Voucher not found in this Accounting company. Choose the company where it was posted.');
       return NextResponse.json({voucher:found.data},{headers:{'Cache-Control':'private, no-store'}});
     }
+    if (p.has('invoices')) {
+      if (p.get('kind') !== 'receipt' || p.has('invoice') || p.has('assignment')) throw Error('Choose only client invoices for one receipt.');
+      const ids = z.array(z.string().uuid()).min(1).max(100).parse(p.getAll('invoices'));
+      const { data, error } = await db.rpc('tw_accounting_media_receipt_source', {
+        p_company: z.string().uuid().parse(p.get('company')), p_invoices: [...new Set(ids)],
+      });
+      if (error) throw Error(error.message);
+      return NextResponse.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
+    }
     const { data, error } = await db.rpc('tw_accounting_media_source', {
       p_company: z.string().uuid().parse(p.get('company')),
       p_kind: z.enum(['payment', 'receipt']).parse(p.get('kind')),

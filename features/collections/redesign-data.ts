@@ -13,14 +13,13 @@ export type CollectionsPageData = {
 };
 
 export const COLLECTION_TABS = [
-  ["dash", "Collections dashboard"], ["aging", "A/R aging"],
-  ["overdue", "Overdue management"], ["stmt", "Client statements"],
-  ["fcast", "Collections forecast"], ["record", "Receipts & Accounting"],
+  ["record", "Record receipt"], ["aging", "Invoices & follow-up"],
+  ["stmt", "Client statements"], ["dash", "Overview"],
 ] as const;
-export type CollectionsTab = typeof COLLECTION_TABS[number][0];
+export type CollectionsTab = typeof COLLECTION_TABS[number][0] | "overdue";
 export function collectionTab(value: string | null): CollectionsTab {
-  const aliases: Record<string, CollectionsTab> = { dashboard: "dash", statements: "stmt", forecast: "fcast", allocation: "record" };
-  return COLLECTION_TABS.some(([key]) => key === value) ? value as CollectionsTab : aliases[value ?? ""] ?? "dash";
+  const aliases: Record<string, CollectionsTab> = { dashboard: "dash", statements: "stmt", forecast: "dash", fcast: "dash", allocation: "record", overdue: "overdue" };
+  return COLLECTION_TABS.some(([key]) => key === value) ? value as CollectionsTab : aliases[value ?? ""] ?? "record";
 }
 export const BUCKETS = ["Current", "1–30", "31–60", "61–90", "90+"];
 export const money = (value: number) => value.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -73,4 +72,4 @@ export function statementClientList(clients: CollectionsPageData["clients"], inv
   return { withBalance: rows.filter(r => r.balance).length, visible: rows.filter(r => (all || r.balance) && r.name.toLowerCase().includes(search.trim().toLowerCase())) };
 }
 
-export type CollectionPayment = {bank_revision?: number;metadata?: { receiving_account?: ReceiptAccount; bank_reference?: string; bank?: string };id:string;document_number:string;invoice_id:string|null;advance_campaign_id?:string|null;created_at?:string;advance_source_id?:string|null;client_id:string;amount:number;currency:string;paid_at:string|null;payment_method:string;reference_number:string|null;notes:string|null;status:string;revision:number;can_restore?:boolean};
+export type CollectionPayment = {settlement_id?:string;settlement_number?:string;bank_revision?: number;metadata?: { receiving_account?: ReceiptAccount; bank_reference?: string; bank?: string };id:string;document_number:string;invoice_id:string|null;advance_campaign_id?:string|null;created_at?:string;advance_source_id?:string|null;client_id:string;amount:number;currency:string;paid_at:string|null;payment_method:string;reference_number:string|null;notes:string|null;status:string;revision:number;can_restore?:boolean};

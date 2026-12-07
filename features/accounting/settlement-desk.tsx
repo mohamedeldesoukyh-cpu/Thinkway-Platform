@@ -64,7 +64,7 @@ export function SettlementDesk({setup,kind,onBusyChange,autoOpen=false,preparati
    if(source.journal){window.location.replace(preserveDocumentTab('/accounting?company='+company.id+'&journal='+source.journal+'#journals',window.location.href));return;}
    mediaDocuments.current=source.documents;
    setMediaSource(source.sourceLabel);
-   setEntry({...empty(),party:source.party,partyLabel:source.partyLabel,allocationMode:'media',currency:source.currency,...(source.control?{control:source.control}:{}),reference:source.reference,mediaAssignment:source.assignment??undefined});
+   setEntry({...empty(),party:source.party,partyLabel:source.partyLabel,allocationMode:'media',currency:source.currency,...(source.control?{control:source.control}:{}),reference:source.reference,mediaAssignment:source.assignment??undefined,...(source.amount?{amount:source.amount,lines:source.allocations}: {})});
    setReview(null);setQuote(null);setConfirmed(false);
   }).catch(error=>{if(!controller.signal.aborted)setError(error.message);}).finally(()=>{if(!controller.signal.aborted)setMediaLoading(false);});
   return()=>controller.abort();
@@ -82,7 +82,7 @@ export function SettlementDesk({setup,kind,onBusyChange,autoOpen=false,preparati
   try{if(operation==='reverse'){await accountingWrite('reverse',{id:review!.id,company:company.id,date:reverseDate,reason});setReview(null);setNotice('Voucher reversed. Open items, advances and journal balances are updated.');}
    else{const value={...entry,company:company.id,kind:refund?`${kind}_refund`:entry!.parent?`${kind}_apply`:kind};const d=await accountingWrite(preparations&&operation==='post'?'preparation-post':operation,value,{id:entry!.id,version:preparationVersion,expected:quote});if(operation==='quote'){setQuote(d);setConfirmed(false);return;}setEntry(null);setQuote(null);setNotice(entry?.parent?'Advance allocated. The existing advance has been applied to the selected invoices; no new bank movement was recorded.':'Voucher posted. View it in JVs and account statements. Allocations and advances have been updated.');}
    notifyMediaSettlementSaved();
-   const url=new URL(window.location.href);for(const key of ['prepare','assignment','invoice','client'])url.searchParams.delete(key);window.history.replaceState(window.history.state,'',url);
+   const url=new URL(window.location.href);for(const key of ['prepare','assignment','invoice','invoices','client'])url.searchParams.delete(key);window.history.replaceState(window.history.state,'',url);
    mediaDocuments.current=[];setMediaSource('');if(advanceOnly)setPage(0);setLoading(true);setEpoch(n=>n+1);
   }catch(e){setError((e instanceof Error?e.message:'Could not complete voucher')+' Your details are retained. Retry Save & post, or refresh the preview if balances changed.');if(operation!=='post'){setQuote(null);setConfirmed(false);}}finally{setBusy(false);onBusyChange(false);}
  }
