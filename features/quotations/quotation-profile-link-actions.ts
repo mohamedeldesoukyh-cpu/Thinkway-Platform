@@ -40,8 +40,14 @@ export async function previewQuotationProfileLinks(quotationId: string, raw: str
     const keys = await existingKeys(supabase, quotationId);
     const seen = new Set<string>();
     const preview: QuotationLinkPreview = { detected: parsed.profiles.length, duplicates: parsed.duplicates, alreadyInDiscovery: 0, alreadyInQuotation: 0, newCreators: 0, toAdd: 0, invalid: parsed.invalid };
-    for (const profile of parsed.profiles) {
-      const matches = await findDuplicatePlatformAccounts(supabase, profile);
+    // Bound database concurrency while avoiding a serial lookup for every link.
+    const resolved: Awaited<ReturnType<typeof findDuplicatePlatformAccounts>>[] = [];
+    for (let offset = 0; offset < parsed.profiles.length; offset += 5) {
+      resolved.push(...await Promise.all(parsed.profiles.slice(offset, offset + 5)
+        .map(profile => findDuplicatePlatformAccounts(supabase, profile))));
+    }
+    for (const [index, profile] of parsed.profiles.entries()) {
+      const matches = resolved[index];
       const id = matches[0]?.influencer_id;
       const identity = id ? `inf:${id}` : `url:${profile.normalized_profile_url}`;
       if (seen.has(identity)) { preview.duplicates++; continue; }

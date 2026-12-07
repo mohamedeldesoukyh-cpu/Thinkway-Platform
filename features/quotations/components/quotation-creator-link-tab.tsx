@@ -18,21 +18,30 @@ export function QuotationCreatorLinkTab({ quotationId, onAdded, onPendingChange 
   const [outcome, setOutcome] = useState<QuotationLinkOutcome | null>(null);
   const [pending, startTransition] = useTransition();
   const latch = useRef(false);
+  const [retry, setRetry] = useState(0);
   const parsed = parseQuotationProfileLinks(raw);
   const preview = checked?.raw === raw ? checked.preview : undefined;
   const previewError = checked?.raw === raw ? checked.error : undefined;
   const overLimit = parsed.profiles.length > QUOTATION_LINK_LIMIT;
 
   useEffect(() => {
-    if (!raw.trim() || !parseQuotationProfileLinks(raw).profiles.length) return;
+    if (!raw.trim() || !parseQuotationProfileLinks(raw).profiles.length || overLimit) return;
     let cancelled = false;
+    let timeout: number | undefined;
     const timer = window.setTimeout(() => {
+      timeout = window.setTimeout(() => {
+        if (!cancelled) {
+          cancelled = true;
+          setChecked({ raw, error: "The Discovery check took too long. Retry the check; no creators have been added." });
+        }
+      }, 30000);
       void previewQuotationProfileLinks(quotationId, raw).then(result => {
         if (!cancelled) setChecked(result.ok ? { raw, preview: result.preview } : { raw, error: result.message });
-      }).catch(() => { if (!cancelled) setChecked({ raw, error: "Could not check Discovery. Edit the paste to retry." }); });
+      }).catch(() => { if (!cancelled) setChecked({ raw, error: "Could not check Discovery. Retry the check." }); })
+        .finally(() => window.clearTimeout(timeout));
     }, 350);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [raw, quotationId]);
+    return () => { cancelled = true; window.clearTimeout(timer); window.clearTimeout(timeout); };
+  }, [raw, quotationId, retry, overLimit]);
 
   function addCreators() {
     if (latch.current || !preview || !preview.toAdd || overLimit) return;
@@ -91,8 +100,9 @@ export function QuotationCreatorLinkTab({ quotationId, onAdded, onPendingChange 
     </div>}
     {raw.trim() && !parsed.profiles.length && <p role="alert" className="text-sm text-amber-700">No supported profile links found. Paste Instagram, TikTok, YouTube, Facebook, Snapchat, or X profile URLs.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {previewError && <Button type="button" variant="outline" onClick={() => { setChecked(null); setRetry(value => value + 1); }}>Retry check</Button>}
     <Button type="button" disabled={pending || !preview?.toAdd || overLimit} onClick={addCreators}>
-      {pending ? "Adding creators…" : `Add ${preview?.toAdd ?? 0} creators to quotation`}
+      {pending ? "Adding creators…" : !preview && parsed.profiles.length && !overLimit && !previewError ? "Checking creators…" : preview ? `Add ${preview.toAdd} creators to quotation` : "Add creators to quotation"}
     </Button>
     {pending && <p role="status" className="text-xs text-slate-500">Adding creators. Keep this popup open until the batch finishes.</p>}
   </div>;
