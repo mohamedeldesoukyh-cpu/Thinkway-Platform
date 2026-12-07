@@ -12,6 +12,7 @@ type Layer = Box & {
   fill?: string;
   border?: string;
   borderWidth?: number;
+  borders?: Array<{side: string; color: string; width: number; style: string}>;
   radius?: number;
   font?: string;
   size?: number;
@@ -63,14 +64,19 @@ async function captureEditablePage(handle: ElementHandle<Element>, assets: Map<s
         return;
       }
       if (inside) {
+        const borders = ["Top", "Right", "Bottom", "Left"].map(side => ({side,
+          color: style.getPropertyValue(`border-${side.toLowerCase()}-color`),
+          width: parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) || 0,
+          style: style.getPropertyValue(`border-${side.toLowerCase()}-style`),
+        })).filter(border => border.width > 0 && border.style !== "none" && border.style !== "hidden");
         const pseudo = ["::before", "::after"].some(p => {
           const s = getComputedStyle(el, p);
           return s.content !== "none" && s.content !== "normal" && s.display !== "none";
         });
         if (style.backgroundImage !== "none" || pseudo) {
           layers.push({...base, kind: "background"});
-        } else if (visibleColor(style.backgroundColor) || parseFloat(style.borderTopWidth) > 0) {
-          layers.push({...base, kind: "shape", fill: style.backgroundColor,
+        } else if (visibleColor(style.backgroundColor) || borders.length) {
+          layers.push({...base, kind: "shape", fill: style.backgroundColor, borders,
             border: style.borderTopColor, borderWidth: parseFloat(style.borderTopWidth),
             radius: parseFloat(style.borderTopLeftRadius)});
         }
@@ -211,16 +217,29 @@ export async function buildEditableHtmlPptx(
   pptx.title = title;
   const slideGroups: Array<Array<{group?: number; box: Box}>> = [];
   for (const page of rendered.pages) {
-    const slide = pptx.addSlide();
-    slide.background = {color: "FFFFFF"};
     // Office has one slide size per presentation. Fit variable-height preview
     // pages proportionally; never stretch their cards or crop their content.
     const scale = Math.min(width / page.width, height / page.height);
     const dx = (width - page.width * scale) / 2;
     const dy = (height - page.height * scale) / 2;
+    // Put the page surface on its layout, not in the editable slide's hit area.
+    // A normal full-slide picture intercepts drag selection even when sent back.
+    // Keeping it on a master also allows editing it in View > Slide Master.
+    const masterName = `Preview background ${slideGroups.length + 1}`;
+    const surfaces = page.layers.filter(layer => layer.index === 0 && (layer.kind === "background" || layer.kind === "shape"));
+    pptx.defineSlideMaster({title: masterName, background: {color: "FFFFFF"},
+      objects: surfaces.map(layer => {
+        const geometry = {x: dx + layer.x * scale, y: dy + layer.y * scale,
+          w: layer.w * scale, h: layer.h * scale};
+        return layer.data ? {image: {...geometry, data: layer.data}} :
+          {rect: {...geometry, fill: officeColor(layer.fill),
+            line: layer.borderWidth ? {...officeColor(layer.border), width: layer.borderWidth * scale * 72} : {type: "none" as const}}};
+      })});
+    const slide = pptx.addSlide({masterName});
     const objects: Array<{group?: number; box: Box}> = [];
     slideGroups.push(objects);
     for (const layer of page.layers) {
+      if (surfaces.includes(layer)) continue;
       const geometry = {x: dx + layer.x * scale, y: dy + layer.y * scale,
         w: layer.w * scale, h: layer.h * scale, objectName: `${layer.kind}: ${layer.name}`,
         ...(layer.href ? {hyperlink: {url: layer.href}} : {})};
@@ -236,9 +255,23 @@ export async function buildEditableHtmlPptx(
         slide.addImage({...geometry, data: layer.data});
       } else if (layer.kind === "shape") {
         objects.push({group:layer.group,box:geometry});
+        const uniformBorder = layer.borders?.length === 4 && layer.borders.every(border =>
+          border.width === layer.borders![0].width && border.color === layer.borders![0].color && border.style === layer.borders![0].style);
         slide.addShape(layer.radius ? "roundRect" : "rect", {...geometry,
           rectRadius: (layer.radius ?? 0) * scale, fill: officeColor(layer.fill),
-          line: layer.borderWidth ? {...officeColor(layer.border), width: layer.borderWidth * scale * 72} : {type: "none"}});
+          line: uniformBorder ? {...officeColor(layer.border), width: layer.borderWidth! * scale * 72} : {type: "none"}});
+        // Tables commonly draw only a bottom/right border. Export each edge as
+        // a native line rather than losing it or inventing a four-sided outline.
+        if (!uniformBorder) for (const border of layer.borders ?? []) {
+          const horizontal = border.side === "Top" || border.side === "Bottom";
+          const edge = {x: geometry.x + (border.side === "Right" ? geometry.w : 0),
+            y: geometry.y + (border.side === "Bottom" ? geometry.h : 0),
+            w: horizontal ? geometry.w : 0, h: horizontal ? 0 : geometry.h};
+          objects.push({group: layer.group, box: edge});
+          slide.addShape("line", {...edge, objectName: `Border ${border.side}: ${layer.name}`,
+            line: {...officeColor(border.color), width: border.width * scale * 72,
+              ...(border.style === "dashed" ? {dashType: "dash" as const} : border.style === "dotted" ? {dashType: "sysDot" as const} : {})}});
+        }
       }
     }
   }
