@@ -53,11 +53,18 @@ BEGIN
  quote:=tw_accounting_settlement_quote(val);j:=tw_accounting_settlement_post(rv,val,quote);
  IF (quote->>'advance')::numeric<>0 OR (SELECT amount_paid FROM invoices WHERE id=egp)<>100 OR (SELECT amount_paid FROM invoices WHERE id=extra)<>200 THEN RAISE EXCEPTION 'Allocations did not mirror into Media';END IF;
  IF (SELECT count(*) FROM tw_accounting_settlements WHERE id=rv)<>1 OR (SELECT count(*) FROM tw_accounting_settlement_lines WHERE settlement_id=rv)<>2 THEN RAISE EXCEPTION 'Expected one receipt and two allocations';END IF;
+
+ saved:=tw_accounting_statement_filtered(c,'2026-01-01',current_date,'121001','client',customer,'EGP',0,NULL,'{}');
+ IF (SELECT count(*) FROM jsonb_array_elements(saved->'rows') r WHERE r->>'id'=j::text)<>1 THEN RAISE EXCEPTION 'Receipt appears as multiple statement movements';END IF;
+ IF (SELECT (r->>'credit')::numeric FROM jsonb_array_elements(saved->'rows') r WHERE r->>'id'=j::text)<>300 THEN RAISE EXCEPTION 'Consolidated receipt total incorrect';END IF;
+ IF NOT coalesce((SELECT (r->>'settled_invoice_numbers') LIKE '%'||egp::text||'%' AND (r->>'settled_invoice_numbers') LIKE '%'||extra::text||'%' FROM jsonb_array_elements(saved->'rows') r WHERE r->>'id'=j::text),false) THEN RAISE EXCEPTION 'Settled invoice references missing';END IF;
  SELECT count(*) INTO journal_count_before FROM tw_accounting_journals WHERE company_id=c;
  PERFORM tw_accounting_settlement_post(rv,val,quote);
  IF (SELECT count(*) FROM tw_accounting_journals WHERE company_id=c)<>journal_count_before THEN RAISE EXCEPTION 'Retry duplicated journal';END IF;
  blocked:=false;BEGIN PERFORM tw_accounting_media_receipt_source(c,ARRAY[egp,extra]);EXCEPTION WHEN raise_exception THEN blocked:=true;END;IF NOT blocked THEN RAISE EXCEPTION 'Settled invoices accepted';END IF;
  PERFORM tw_accounting_settlement_reverse(rv,c,current_date,'QA restore balances');
+ saved:=tw_accounting_statement_filtered(c,'2026-01-01',current_date,'121001','client',customer,'EGP',0,NULL,'{}');
+ IF (SELECT count(*) FROM jsonb_array_elements(saved->'rows') r WHERE r->>'transaction_type'='receipt')<>2 THEN RAISE EXCEPTION 'Receipt and reversal must remain separate movements';END IF;
  source:=tw_accounting_media_receipt_source(c,ARRAY[egp,extra]);
  IF (source->>'amount')::numeric<>300 THEN RAISE EXCEPTION 'Reversal failed to restore balances';END IF;
  val:=val||jsonb_build_object('amount','150','lines',jsonb_build_array(jsonb_build_object('id',egp,'amount','100'),jsonb_build_object('id',extra,'amount','50')));
