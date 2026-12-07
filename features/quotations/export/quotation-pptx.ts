@@ -3251,16 +3251,12 @@ export async function buildQuotationPptxBuffer(
   if (isQuotationListTemplate(doc.template)) {
     const { buildQuotationHtml } = await import("./quotation-html");
     const { quotationListPdfOptions } = await import("./quotation-creator-list");
-    const { renderHtmlPagesToImages } = await import("@/lib/io/vendor-io-pdf");
-    const { buildPptxFromPageImages } = await import("./quotation-pptx-from-html");
-    const images = await renderHtmlPagesToImages(buildQuotationHtml(doc, { ...options, forPdf: true }), {
-      ...quotationListPdfOptions(doc), pageSelector: ".page", imageType: "jpeg", quality: 90, deviceScaleFactor: 1.5,
+    const { buildEditableHtmlPptx } = await import("@/lib/export/editable-html-pptx");
+    return buildEditableHtmlPptx(buildQuotationHtml(doc, { ...options, forPdf: true }), pptxDeckTitle(doc), {
+      ...quotationListPdfOptions(doc), pageSelector: ".page", deviceScaleFactor: 1.5,
     });
-    if (!images.ok) throw new Error(images.error);
-    return buildPptxFromPageImages(images.pages, doc.name, { widescreen: doc.source === "shortlist" });
   }
-  // Creator decks (Showcase / Pitch / lump-sum variants): pixel-parity with Preview + PDF.
-  // Rebuild slides from the same HTML pages so PPTX cannot drift from the redesign.
+  // Keep the selected preview's layout, but export separate Office objects.
   if (isCreatorDeckTemplate(doc.template) || (doc.otherServiceRows?.length ?? 0) > 0) {
     const { buildQuotationHtmlParityPptxBuffer } = await import(
       "@/features/quotations/export/quotation-pptx-from-html"
@@ -3268,6 +3264,7 @@ export async function buildQuotationPptxBuffer(
     const result = await buildQuotationHtmlParityPptxBuffer(doc, {
       siteOrigin: options?.siteOrigin,
       logoSrcs: options?.logoSrcs,
+      excludedPages: options?.excludedPages,
       title: pptxDeckTitle(doc),
     });
     if (!result.ok) {
