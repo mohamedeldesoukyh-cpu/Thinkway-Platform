@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {loadSupplierInvoiceAttachment} from './supplier-invoice-attachment-server';
+function fixture(options:{reversal?:string;adjustment?:boolean;missing?:boolean;noFile?:boolean;denied?:boolean}={}){
+ const calls:{table:string;filters:Record<string,string>}[]=[];let signed='';
+ const db={from(table:string){const filters:Record<string,string>={};calls.push({table,filters});const query={select(){return query;},eq(k:string,v:string){filters[k]=v;return query;},single:async()=>table==='tw_accounting_journals'?{data:{company_id:'company',reversal_of:options.reversal,automatic_source:options.adjustment?'cost_adjustment':null,reference:'CI-1'},error:null}:{data:{id:'invoice',invoice_number:'44-2026',storage_path:options.noFile?null:'owner/invoice.pdf'},error:options.denied?{message:'denied'}:null},maybeSingle:async()=>({error:null,data:options.missing?null:table==='tw_accounting_cost_invoices'?{id:'cost'}:options.adjustment&&filters.journal_id?null:{source_id:'invoice'}})};return query;},storage:{from(bucket:string){assert.equal(bucket,'creator-invoices');return {async createSignedUrl(path:string){signed=path;return {data:{signedUrl:'https://example.test/signed'},error:null};}};}}} as unknown as SupabaseClient;
+ return {db,calls,get signed(){return signed;}};
+}
+test('posted supplier JV exposes original uploaded invoice without a copy',async()=>{const f=fixture();const result=await loadSupplierInvoiceAttachment(f.db,'jv');assert.equal(result?.label,'Supplier invoice 44-2026');assert.equal(f.signed,'owner/invoice.pdf');assert.deepEqual(f.calls[1].filters,{company_id:'company',source_type:'supplier_invoice',journal_id:'jv'});});
+test('reversal and VAT adjustment follow persisted company-scoped source',async()=>{const f=fixture({reversal:'original'});await loadSupplierInvoiceAttachment(f.db,'reverse');assert.equal(f.calls[1].filters.journal_id,'original');const a=fixture({adjustment:true});assert.ok(await loadSupplierInvoiceAttachment(a.db,'adjustment'));assert.deepEqual(a.calls[3].filters,{company_id:'company',source_type:'supplier_invoice',cost_id:'cost'});});
+test('missing file or unrelated journal adds no attachment',async()=>{assert.equal(await loadSupplierInvoiceAttachment(fixture({missing:true}).db,'jv'),null);assert.equal(await loadSupplierInvoiceAttachment(fixture({noFile:true}).db,'jv'),null);});
+test('source access errors are not concealed as missing files',async()=>{await assert.rejects(loadSupplierInvoiceAttachment(fixture({denied:true}).db,'jv'),/denied/);});

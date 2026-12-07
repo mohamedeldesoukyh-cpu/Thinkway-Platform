@@ -51,7 +51,7 @@ async function loadRows(db: SupabaseClient, scope: Scope) {
         paymentRowsByIds(assignmentIds,ids=>db.from('creator_payment_entries').select('*').in('assignment_id', ids).order('created_at', { ascending: false }).order('id')),
         paymentRowsByIds(ios.map(io=>io.campaign_header_id),ids=>db.from('campaign_headers').select('id,name,document_number').in('id', ids).order('id')),
         paymentRowsByIds(assignmentIds,ids=>db.from('creator_payment_plans').select('assignment_id,draft').in('assignment_id', ids).order('assignment_id')),
-        paymentRowsByIds(assignmentIds,ids=>db.from('creator_supplier_invoices').select('assignment_id,invoice_number,invoice_date,country_code,revision,from_payment_register').in('assignment_id',ids).order('assignment_id')),
+        paymentRowsByIds(assignmentIds,ids=>db.from('creator_supplier_invoices').select('assignment_id,invoice_number,invoice_date,country_code,revision,from_payment_register,supplier_name,supplier_address,tax_registration_number,due_date,description,notes,storage_path,confirmed').in('assignment_id',ids).order('assignment_id')),
         paymentRowsByIds(ios.map(io=>io.campaign_header_id),ids=>db.from('campaign_publications').select('id,assignment_deliverable_id,assignment_post_schedule_id,status').in('campaign_header_id',ids).order('id')),
         paymentRowsByIds(ios.map(io=>io.campaign_header_id),ids=>db.from('deliverable_publication_links').select('id,assignment_deliverable_id,assignment_post_schedule_id,publication_id').in('campaign_header_id',ids).order('id')),
     ]);
@@ -86,9 +86,9 @@ async function loadRows(db: SupabaseClient, scope: Scope) {
         const pendingPaid = ledger.filter(e => e.status === 'revision_pending').reduce((s,e)=>s+Number(e.original_amount),0);
         const saved = paymentDraftSchema.safeParse(planByAssignment.get(io.assignment_id)?.draft);
         const invoice=supplierInvoices.data.find(i=>i.assignment_id===io.assignment_id&&i.from_payment_register)??supplierInvoices.data.find(i=>i.assignment_id===io.assignment_id);
-        return {creatorCountry:creator?.country_code??'',creatorInvoice:invoice?{number:invoice.invoice_number??'',date:invoice.invoice_date??'',country:invoice.country_code,revision:invoice.revision}:undefined, nextPaymentSequence: Math.max(0, ...ledger.map(e => Number(e.payment_sequence ?? 0))) + 1, history: ledger.filter(e=>e.status === 'paid' || e.status === 'revision_pending' || e.cleared_at).sort((a,b)=>(a.payment_sequence ?? 0)-(b.payment_sequence ?? 0)) as PaymentEntry[], units: paymentUnits(deliverablesByLine.get(a?.campaign_line_id ?? "") ?? [],posts.data,publications.data,links.data), savedDraft: saved.success ? saved.data : undefined, assignmentId: io.assignment_id, campaignId: io.campaign_header_id, creatorId: io.influencer_id,
+        return {creatorLegalName:creator?.legal_name??'',creatorCountry:creator?.country_code??'',creatorInvoice:invoice?{number:invoice.invoice_number??'',date:invoice.invoice_date??'',country:invoice.country_code,revision:invoice.revision,supplierName:invoice.supplier_name??'',supplierAddress:invoice.supplier_address??'',taxRegistration:invoice.tax_registration_number??'',dueDate:invoice.due_date??'',description:invoice.description??'',notes:invoice.notes??'',hasAttachment:!!invoice.storage_path,confirmed:invoice.confirmed}:undefined, nextPaymentSequence: Math.max(0, ...ledger.map(e => Number(e.payment_sequence ?? 0))) + 1, history: ledger.filter(e=>e.status === 'paid' || e.status === 'revision_pending' || e.cleared_at).sort((a,b)=>(a.payment_sequence ?? 0)-(b.payment_sequence ?? 0)) as PaymentEntry[], units: paymentUnits(deliverablesByLine.get(a?.campaign_line_id ?? "") ?? [],posts.data,publications.data,links.data), savedDraft: saved.success ? saved.data : undefined, assignmentId: io.assignment_id, campaignId: io.campaign_header_id, creatorId: io.influencer_id,
             campaign: campaign?.name ?? campaign?.document_number ?? 'Campaign',
-            creator: account?.profile_display_name || creator?.legal_name || creator?.display_name || 'Creator', username: account?.username || account?.handle || undefined, ioId: io.id, ioNumber: io.document_number ?? 'IO', ioStatus: io.is_superseded ? 'superseded' : io.status,
+            creator: account?.profile_display_name || creator?.display_name || account?.username || account?.handle || 'Creator', username: account?.username || account?.handle || undefined, ioId: io.id, ioNumber: io.document_number ?? 'IO', ioStatus: io.is_superseded ? 'superseded' : io.status,
             revisionPending: pendingPaid>0, pendingPaid: money(pendingPaid),
             payable: pendingPaid<=0 && stateByIo.get(io.id)?.eligible===true,
             paymentDetailsNeedUpdate: stateByIo.get(io.id)?.can_update===true && stateByIo.get(io.id)?.eligible!==true,
@@ -411,8 +411,34 @@ export async function checkCreatorBankDuplicates(creatorId: string, accountId: s
     } catch (e) { return fail(e); }
 }
 
-export async function saveCreatorPaymentInvoice(input:{assignmentId:string;number:string;date:string;country:string;vat:boolean;revision:number;expectedVat:number;overrideReason?:string}){
- try{const db=await access(true);const v=z.object({assignmentId:z.string().uuid(),number:z.string().trim().max(100),date:z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/),z.literal('')]),country:z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),vat:z.boolean(),revision:z.number().int().nonnegative(),expectedVat:z.number().min(0).max(100),overrideReason:z.string().trim().max(1000).optional()}).parse(input);
- const r=await db.rpc('save_creator_payment_invoice',{p_assignment:v.assignmentId,p_number:v.number,p_date:v.date||null,p_country:v.country,p_vat:v.vat,p_revision:v.revision,p_expected_vat:v.expectedVat,p_override_reason:v.overrideReason||null});if(r.error)throw new Error(r.error.code==='23505'?'This creator invoice is already registered. Open Creator invoices to review it.':r.error.message);
- for(const path of ['/campaigns','/vendors','/billing','/billing/creator-invoices','/finance/vat','/'])revalidatePath(path,'layout');return {ok:true as const};}catch(error){return fail(error);}
+export async function saveCreatorPaymentInvoice(input:{assignmentId:string;number:string;date:string;country:string;vat:boolean;revision:number;expectedVat:number;overrideReason?:string},detailsForm?:FormData){
+ let uploadedPath:string|null=null;let uploadDb:SupabaseClient|undefined;
+ try{const db=await access(true);uploadDb=db;const v=z.object({assignmentId:z.string().uuid(),number:z.string().trim().max(100),date:z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/),z.literal('')]),country:z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),vat:z.boolean(),revision:z.number().int().nonnegative(),expectedVat:z.number().min(0).max(100),overrideReason:z.string().trim().max(1000).optional()}).parse(input);
+ let details:null|Record<string,string|null>=null;
+ if(detailsForm){
+  const parsed=z.object({supplier_name:z.string().trim().min(1).max(200),supplier_address:z.string().max(1000),tax_registration_number:z.string().max(100),due_date:z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/),z.literal('')]),description:z.string().max(2000),notes:z.string().max(2000)}).safeParse(Object.fromEntries(detailsForm));
+  if(!parsed.success)throw Error('Check the supplier legal name and invoice details.');
+  details={...parsed.data};
+  if(details.due_date&&v.date&&details.due_date<v.date)throw Error('Due date cannot be earlier than invoice date.');
+  const file=detailsForm.get('file');
+  if(file instanceof File&&file.size){
+   if(!v.number||!v.date)throw Error('Enter the invoice number and date before attaching the invoice.');
+   if(file.size>4194304||!['application/pdf','image/jpeg','image/png'].includes(file.type))throw Error('Attach a PDF, JPG or PNG up to 4 MB.');
+   const {data:{user}}=await db.auth.getUser();if(!user)throw Error('Sign in before uploading an invoice.');
+   uploadedPath=`${user.id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+   const uploaded=await db.storage.from('creator-invoices').upload(uploadedPath,file,{contentType:file.type,upsert:false});
+   if(uploaded.error){uploadedPath=null;throw Error('Invoice upload failed. Nothing was saved. Please retry.');}
+   details.storage_path=uploadedPath;
+  }
+ }
+ const r=await db.rpc('save_creator_payment_invoice_complete',{p_assignment:v.assignmentId,p_number:v.number,p_date:v.date||null,p_country:v.country,p_vat:v.vat,p_revision:v.revision,p_expected_vat:v.expectedVat,p_override_reason:v.overrideReason||null,p_details:details});if(r.error)throw new Error(r.error.code==='23505'?'This creator invoice is already registered. Open Creator invoices to review it.':r.error.message);
+ uploadedPath=null;
+ for(const path of ['/campaigns','/vendors','/billing','/billing/creator-invoices','/finance','/accounting','/'])revalidatePath(path,'layout');return {ok:true as const};}catch(error){
+  if(uploadedPath&&uploadDb){
+   // A transport failure can arrive after commit. Never delete a linked file.
+   const linked=await uploadDb.from('creator_supplier_invoices').select('id').eq('storage_path',uploadedPath).limit(1);
+   if(!linked.error&&linked.data?.length===0)await uploadDb.storage.from('creator-invoices').remove([uploadedPath]);
+  }
+  return fail(error);
+ }
 }

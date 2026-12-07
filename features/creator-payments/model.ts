@@ -23,8 +23,9 @@ export type PaymentRow = {
     paymentDetailsConfirmed?: boolean;
     revisionPending?: boolean;
     pendingPaid?: number;
-    creatorInvoice?: {number:string;date:string;country:string;revision:number};
+    creatorInvoice?: {number:string;date:string;country:string;revision:number;supplierName?:string;supplierAddress?:string;taxRegistration?:string;dueDate?:string;description?:string;notes?:string;hasAttachment?:boolean;confirmed?:boolean};
     creatorCountry?: string;
+      creatorLegalName?: string;
     costFxOverride?: string | null;
     currencyRates?: Record<string, number>;
     nextPaymentSequence?: number;
