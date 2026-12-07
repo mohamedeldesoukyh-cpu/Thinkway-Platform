@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useWorkspaceUndo } from '@/lib/productivity/workspace-undo';
@@ -54,7 +54,15 @@ export function VendorEditSession({children,revision,creatorId}:{children:ReactN
   }, [validationError]);
   const register=(key:string,section:Section)=>{sections.current.set(key,section);return ()=>{sections.current.delete(key);};};
   function discard(){if(busy.current)return;for(const section of sections.current.values())section.discard?.();history?.clear();setEditing(false);setVersion(v=>v+1);baseline.current.clear();}
-  function start(){history?.clear();setEditing(true);requestAnimationFrame(()=>{for(const id of Object.keys(actions)){const form=root.current?.querySelector<HTMLFormElement>(`#${id}`);if(form)baseline.current.set(id,serialize(form));}});}
+  function start(){history?.clear();setEditing(true);}
+  // Capture enabled form values before the browser allows the first edit.
+  useLayoutEffect(() => {
+    if (!editing) return;
+    for (const id of Object.keys(actions)) {
+      const form = root.current?.querySelector<HTMLFormElement>(`#${id}`);
+      if (form) baseline.current.set(id, serialize(form));
+    }
+  }, [editing]);
   async function save(){
     if(!editing||busy.current)return;
     const changed=Object.entries(actions).flatMap(([id,action])=>{const form=root.current?.querySelector<HTMLFormElement>(`#${id}`);return form&&serialize(form)!==baseline.current.get(id)?[{id,form,action,data:new FormData(form)}]:[];});
