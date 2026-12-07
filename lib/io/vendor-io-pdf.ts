@@ -448,10 +448,17 @@ export async function renderHtmlPagesToImages(
   html: string,
   options: HtmlPagesToImagesOptions = PDF_OPTIONS
 ): Promise<HtmlPagesRenderResult> {
+  return renderHtmlPages(html, options, capturePageImage);
+}
+
+/** Reuse asset loading and pagination without forcing consumers to flatten pages. */
+export async function renderHtmlPages<T>(
+  html: string,
+  options: HtmlPagesToImagesOptions,
+  capture: (handle: import("puppeteer-core").ElementHandle<Element>, options: HtmlPagesToImagesOptions) => Promise<T>,
+): Promise<{ ok: true; pages: T[] } | { ok: false; error: string }> {
   let browser: Awaited<ReturnType<typeof launchBrowser>> | null = null;
   const pageSelector = options.pageSelector ?? ".cpage, .cover, .page";
-  const imageType = options.imageType ?? "jpeg";
-  const quality = options.quality ?? 88;
   const deviceScaleFactor =
     options.deviceScaleFactor ?? options.viewport?.deviceScaleFactor ?? 1.5;
 
@@ -545,11 +552,33 @@ export async function renderHtmlPagesToImages(
       return { ok: false, error: `No pages matched selector ${pageSelector}` };
     }
 
-    const pages: HtmlPageImage[] = [];
+    // tsx/esbuild name-preservation helper for serialized browser callbacks.
+    await page.evaluate("globalThis.__name = (target) => target");
+    const pages: T[] = [];
     for (const handle of handles) {
       await handle.evaluate((el) => {
         el.scrollIntoView({ block: "start", inline: "nearest" });
       });
+      pages.push(await capture(handle, options));
+    }
+    return { ok: true, pages };
+  } catch (error) {
+    const message = formatError(error);
+    console.error("[vendor-io-pdf] HTML page rendering failed:", error);
+    return { ok: false, error: message };
+  } finally {
+    if (browser) {
+      await browser.close().catch(() => {});
+    }
+  }
+}
+
+async function capturePageImage(
+  handle: import("puppeteer-core").ElementHandle<Element>,
+  options: HtmlPagesToImagesOptions,
+): Promise<HtmlPageImage> {
+      const imageType = options.imageType ?? "jpeg";
+      const quality = options.quality ?? 88;
       const links = (await handle.evaluate((el) => {
         const pageRect = el.getBoundingClientRect();
         if (pageRect.width <= 0 || pageRect.height <= 0) return [];
@@ -585,18 +614,7 @@ export async function renderHtmlPagesToImages(
           ...(imageType === "jpeg" ? { quality } : {}),
         })
       );
-      pages.push({ buffer, contentType: imageType, links });
-    }
-    return { ok: true, pages };
-  } catch (error) {
-    const message = formatError(error);
-    console.error("[vendor-io-pdf] HTML page screenshots failed:", error);
-    return { ok: false, error: message };
-  } finally {
-    if (browser) {
-      await browser.close().catch(() => {});
-    }
-  }
+      return { buffer, contentType: imageType, links };
 }
 
 export function pdfUnavailableMessage(detail: string): string {

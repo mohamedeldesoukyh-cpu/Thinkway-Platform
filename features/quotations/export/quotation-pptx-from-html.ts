@@ -1,22 +1,19 @@
-import { buildPptxFromPageImages } from "@/lib/export/pptx-page-images";
+import { buildEditableHtmlPptx } from "@/lib/export/editable-html-pptx";
 export { buildPptxFromPageImages, QUOTATION_A4_LANDSCAPE } from "@/lib/export/pptx-page-images";
 /**
  * Quotation Showcase / Pitch PPTX — built from the same HTML pages as Preview + PDF.
- * One full-bleed slide image per `.cpage` / `.cover` so PPTX cannot drift from Preview.
- * Invisible hyperlink hotspots restore avatar + publication click-through.
+ * Separate text, panels, pictures and backgrounds measured from Preview.
  */
 import type { QuotationDocument } from "@/features/quotations/export/quotation-document";
 import { buildQuotationHtml } from "@/features/quotations/export/quotation-html";
 import { QUOTATION_PDF_OPTIONS } from "@/features/quotations/export/quotation-pdf";
-import {
-  renderHtmlPagesToImages,
-} from "@/lib/io/vendor-io-pdf";
 import type { ThinkwayReportLogoSrcs } from "@/lib/reports/document/thinkway-report-logo";
 
 export type BuildQuotationHtmlParityPptxOptions = {
   siteOrigin?: string;
   logoSrcs?: ThinkwayReportLogoSrcs;
   title?: string;
+  excludedPages?: number[];
 };
 
 export type HtmlParityPptxResult =
@@ -25,7 +22,7 @@ export type HtmlParityPptxResult =
 
 /**
  * Showcase / Pitch / Showcase Lump Sum / Pitch Lump Sum PPTX —
- * pixel-parity with Preview (and PDF) via Chromium page screenshots.
+ * Editable elements using the same measured layout as Preview and PDF.
  */
 export async function buildQuotationHtmlParityPptxBuffer(
   doc: QuotationDocument,
@@ -35,23 +32,17 @@ export async function buildQuotationHtmlParityPptxBuffer(
     siteOrigin: options?.siteOrigin,
     logoSrcs: options?.logoSrcs,
     forPdf: true,
+    excludedPages: options?.excludedPages,
   });
-  const shot = await renderHtmlPagesToImages(html, {
-    ...QUOTATION_PDF_OPTIONS,
-    pageSelector: ".cpage, .cover, .page",
-    imageType: "jpeg",
-    quality: 88,
-    deviceScaleFactor: 1.5,
-  });
-  if (!shot.ok) {
-    return { ok: false, error: shot.error };
-  }
-  if (!shot.pages.length) {
-    return { ok: false, error: "No quotation pages found to render into PPTX" };
-  }
-
   const title =
     options?.title ?? `${doc.serial} — ${doc.name} — Quotation Showcase`;
-  const buffer = await buildPptxFromPageImages(shot.pages, title, { widescreen: doc.source === "shortlist" });
-  return { ok: true, buffer, pageCount: shot.pages.length };
+  try {
+    const buffer = await buildEditableHtmlPptx(html, title, {...QUOTATION_PDF_OPTIONS, deviceScaleFactor: 1.5});
+    const JSZip = (await import("jszip")).default;
+    const zip = await JSZip.loadAsync(buffer);
+    const pageCount = Object.keys(zip.files).filter(path => /^ppt\/slides\/slide\d+\.xml$/.test(path)).length;
+    return { ok: true, buffer, pageCount };
+  } catch (error) {
+    return {ok: false, error: error instanceof Error ? error.message : String(error)};
+  }
 }
