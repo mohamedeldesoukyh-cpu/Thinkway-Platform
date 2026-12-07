@@ -236,20 +236,19 @@
   display: grid;
   gap: var(--s4);
   padding: var(--s4) var(--gutter) var(--s7);
-  max-inline-size: 1600px;
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 /* ---- the signature band: asymmetric on purpose ---- */
 .thw-home .thw-band {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
-  align-items: stretch;
+  align-items: start;
 }
 
-/* A column, so the headline sits at the top and the action anchors to the
-   bottom. Stretched-but-top-packed left 160px of empty blue, which is the
-   giant-greeting problem wearing a different hat. */
+/* Content-sized focus panel: never stretch it to the balance stack. */
 .thw-home .thw-focus {
   position: relative;
   overflow: hidden;
@@ -1026,7 +1025,6 @@
    ========================================================================== */
 @media (max-width: 1280px) {
   .thw-home .thw-main, .thw-home .thw-head { --gutter: var(--s5); }
-  .thw-home .thw-band { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   .thw-home .thw-q__r { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 180px) auto; }
 }
 
@@ -1154,7 +1152,7 @@
 .thw-home .thw-bih-values > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
 .thw-home .thw-bih-values dt { color:var(--muted); }
 .thw-home .thw-bih-values dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
-.thw-home .thw-balances { display: grid; gap: var(--s2); align-content: start; }
+.thw-home .thw-balances { display: grid; gap: var(--s2); align-content: start; min-inline-size: 0; }
 .thw-home .thw-balances .thw-bal { position: relative; }
 .thw-home .thw-balances .thw-bal::before {
   content: '';
@@ -1192,3 +1190,10 @@
 }
 
 .thw-home .thw-balances__f { grid-column:1 / -1; }
+
+@media (min-width: 1081px) {
+  .thw-home .thw-balances { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1440px) {
+  .thw-home .thw-band { grid-template-columns: minmax(280px, 1fr) minmax(0, 3fr); }
+}
