@@ -53,8 +53,8 @@ export function VendorEditSession({children,revision,creatorId}:{children:ReactN
     return () => { field.removeAttribute('aria-invalid'); field.removeEventListener('input', clear); field.removeEventListener('change', clear); };
   }, [validationError]);
   const register=(key:string,section:Section)=>{sections.current.set(key,section);return ()=>{sections.current.delete(key);};};
-  function discard(){if(busy.current)return;for(const section of sections.current.values())section.discard?.();history?.clear();setEditing(false);setVersion(v=>v+1);baseline.current.clear();}
-  function start(){history?.clear();setEditing(true);}
+  function discard(){if(busy.current)return;setValidationError(null);for(const section of sections.current.values())section.discard?.();history?.clear();setEditing(false);setVersion(v=>v+1);baseline.current.clear();}
+  function start(){setValidationError(null);history?.clear();setEditing(true);}
   // Capture enabled form values before the browser allows the first edit.
   useLayoutEffect(() => {
     if (!editing) return;
