@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useWorkspaceUndo } from '@/lib/productivity/workspace-undo';
@@ -13,6 +13,12 @@ const actions = {
   'vendor-finance-form': updateVendorFinanceAction,
   'vendor-bank-details-form': updateVendorBankDetailsAction,
   'platform-accounts-form': savePlatformAccountsAction,
+};
+
+const formTabs: Record<string, string> = {
+  'vendor-overview-form': 'overview', 'vendor-legal-form': 'contracts',
+  'vendor-commercial-form': 'commercial', 'vendor-finance-form': 'billing',
+  'vendor-bank-details-form': 'billing', 'platform-accounts-form': 'platforms',
 };
 type Section = { dirty: boolean; save: () => Promise<boolean>; discard?:()=>void };
 type Session = { editing: boolean; saving: boolean; start: () => void; discard: () => void; save: () => Promise<void>; register: (key:string, section:Section) => () => void };
@@ -28,13 +34,49 @@ export function VendorEditSession({children,revision,creatorId}:{children:ReactN
   const [editing,setEditing]=useState(false); const [saving,setSaving]=useState(false); const [version,setVersion]=useState(0);
   const root=useRef<HTMLDivElement>(null); const baseline=useRef(new Map<string,string>()); const sections=useRef(new Map<string,Section>()); const busy=useRef(false);
   const inputValues=useRef(new WeakMap<HTMLInputElement|HTMLTextAreaElement,string>());
+  const [validationError, setValidationError] = useState<{ field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement; message: string } | null>(null);
+  const focusInvalid = (field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => {
+    const tab = formTabs[field.form?.id ?? ''];
+    root.current?.querySelector<HTMLButtonElement>(`[data-vendor-tab="${tab}"]`)?.click();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      field.scrollIntoView({ block: 'center' });
+      field.focus({ preventScroll: true });
+      field.reportValidity();
+    }));
+  };
+  useEffect(() => {
+    if (!validationError) return;
+    const { field } = validationError;
+    field.setAttribute('aria-invalid', 'true');
+    const clear = () => { if (field.validity.valid) setValidationError(null); };
+    field.addEventListener('input', clear); field.addEventListener('change', clear);
+    return () => { field.removeAttribute('aria-invalid'); field.removeEventListener('input', clear); field.removeEventListener('change', clear); };
+  }, [validationError]);
   const register=(key:string,section:Section)=>{sections.current.set(key,section);return ()=>{sections.current.delete(key);};};
-  function discard(){if(busy.current)return;for(const section of sections.current.values())section.discard?.();history?.clear();setEditing(false);setVersion(v=>v+1);baseline.current.clear();}
-  function start(){history?.clear();setEditing(true);requestAnimationFrame(()=>{for(const id of Object.keys(actions)){const form=root.current?.querySelector<HTMLFormElement>(`#${id}`);if(form)baseline.current.set(id,serialize(form));}});}
+  function discard(){if(busy.current)return;setValidationError(null);for(const section of sections.current.values())section.discard?.();history?.clear();setEditing(false);setVersion(v=>v+1);baseline.current.clear();}
+  function start(){setValidationError(null);history?.clear();setEditing(true);}
+  // Capture enabled form values before the browser allows the first edit.
+  useLayoutEffect(() => {
+    if (!editing) return;
+    for (const id of Object.keys(actions)) {
+      const form = root.current?.querySelector<HTMLFormElement>(`#${id}`);
+      if (form) baseline.current.set(id, serialize(form));
+    }
+  }, [editing]);
   async function save(){
     if(!editing||busy.current)return;
     const changed=Object.entries(actions).flatMap(([id,action])=>{const form=root.current?.querySelector<HTMLFormElement>(`#${id}`);return form&&serialize(form)!==baseline.current.get(id)?[{id,form,action,data:new FormData(form)}]:[];});
-    for(const item of changed){if(!item.form.checkValidity()){item.form.reportValidity();toast.error('Please complete the highlighted fields before saving.');return;}}
+    for (const item of changed) {
+      if (item.form.checkValidity()) continue;
+      const field = item.form.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input:invalid, select:invalid, textarea:invalid');
+      if (field) {
+        const label = field.labels?.[0]?.textContent?.trim() || field.getAttribute('aria-label') || field.name || 'Field';
+        const message = `${label}: ${field.validationMessage}`;
+        setValidationError({ field, message }); focusInvalid(field); toast.error(message);
+      }
+      return;
+    }
+    setValidationError(null);
     const extraSections=[...sections.current.values()];
     busy.current=true;setSaving(true);
     try {
@@ -58,5 +100,5 @@ export function VendorEditSession({children,revision,creatorId}:{children:ReactN
     const before=inputValues.current.get(field)??field.defaultValue;const after=field.value;inputValues.current.set(field,after);if(before===after)return;
     const apply=(value:string)=>{field.value=value;inputValues.current.set(field,value);};
     history?.record({owner:field.form?.id+':'+field.name,label:field.name,undo:()=>apply(before),redo:()=>apply(after),available:()=>field.isConnected&&!field.disabled});
-  }} onSubmitCapture={event=>{if(event.target instanceof HTMLFormElement&&event.target.id in actions){event.preventDefault();event.stopPropagation();void save();}}}>{children}</div></Context.Provider>;
+  }} onSubmitCapture={event=>{if(event.target instanceof HTMLFormElement&&event.target.id in actions){event.preventDefault();event.stopPropagation();void save();}}}>{validationError && editing ? <div role="alert" className="flex items-center gap-2 border border-red-200 bg-red-50 p-2 text-sm text-red-700"><span>{validationError.message}</span><button type="button" className="underline" onClick={() => focusInvalid(validationError.field)}>Go to field</button></div> : null}{children}</div></Context.Provider>;
 }

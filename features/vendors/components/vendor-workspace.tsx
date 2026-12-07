@@ -44,6 +44,8 @@ import { VENDOR_STATUS_OPTIONS } from "@/features/vendors/constants";
 import type { VendorWorkspace } from "@/features/vendors/types";
 import { formatCreatorCountryLabels } from "@/lib/creators/creator-display-utils";
 import type { CompletenessBreakdown } from "@/lib/creators/crm/completeness";
+import { vendorIoLegalName } from "@/lib/io/vendor-io-legal-name";
+import { creatorRegistration, hasCreatorManagementAgency } from "@/lib/vendors/creator-registration";
 import { cn } from "@/lib/utils";
 import type { InfluencerStatus } from "@/types/database";
 
@@ -85,10 +87,12 @@ function statusLabel(status: InfluencerStatus): string {
 }
 
 
-function CompletenessPill({completeness,onSelect}:{completeness:CompletenessBreakdown|null;onSelect:(code:string)=>void}) {
+function CompletenessPill({completeness,workspace,onSelect}:{completeness:CompletenessBreakdown|null;workspace:VendorWorkspace;onSelect:(code:string)=>void}) {
  const missing=completeness?.missing??[];
- return <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="tw-cpill" aria-label="Show missing creator details">{Math.round(completeness?.overall??0)}% complete · {missing.length} missing</button></DropdownMenuTrigger>
- <DropdownMenuContent align="end" className="max-h-[60vh] w-80 overflow-y-auto"><div className="px-2 py-2 text-sm font-semibold">Missing details</div>{missing.length ? missing.map((item,index)=><DropdownMenuItem key={item.code} onSelect={()=>onSelect(item.code)} className="whitespace-normal"><span className="mr-2 text-muted-foreground">{index+1}.</span>{item.label.replace(/^Missing /i,"")}</DropdownMenuItem>):<div className="p-2 text-sm">No missing details.</div>}</DropdownMenuContent></DropdownMenu>;
+ const managed=hasCreatorManagementAgency(workspace);
+ const legalName=managed ? creatorRegistration(workspace).agency?.name : vendorIoLegalName(workspace) || workspace.bank_accounts.find(account=>account.beneficiary_name?.trim())?.beneficiary_name;
+ return <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="tw-cpill" aria-label="Review legal details and profile reminders">{legalName ? 'Legal details complete' : 'Legal name missing'}</button></DropdownMenuTrigger>
+ <DropdownMenuContent align="end" className="max-h-[60vh] w-80 overflow-y-auto"><div className="px-2 py-2 text-sm font-semibold">Legal identity</div>{legalName ? <div className="p-2 text-sm text-emerald-700">Legal details complete</div> : <DropdownMenuItem onSelect={()=>onSelect(managed?'agency_name':'legal_name')} className="text-red-700">Required for IO · Legal / registered name</DropdownMenuItem>}<div className="px-2 py-2 text-sm font-semibold">Other profile details</div><p className="px-2 text-xs text-muted-foreground">These do not reduce legal completion. Payment and IO requirements are checked in their own workflows.</p>{missing.length ? missing.map(item=><DropdownMenuItem key={item.code} onSelect={()=>onSelect(item.code)} className="whitespace-normal text-blue-700">{item.label.replace(/^Missing /i,"")}</DropdownMenuItem>):<div className="p-2 text-sm">No other reminders.</div>}</DropdownMenuContent></DropdownMenu>;
 }
 
 const tabPanelClassName =
@@ -309,7 +313,7 @@ function VendorWorkspaceContent({
                   <span className="sub">{metaParts.join(" · ")}</span>
                 ) : null}
                 <span style={{ flex: 1 }} />
-                <CompletenessPill completeness={workspace.crm_completeness} onSelect={jumpToMissing}/>
+                <CompletenessPill completeness={workspace.crm_completeness} workspace={workspace} onSelect={jumpToMissing}/>
                 <DropdownMenu open={actionsOpen} onOpenChange={setActionsOpen}>
                   <DropdownMenuTrigger asChild>
                     <button type="button" className="tw-b sm" aria-label="Actions">
@@ -349,6 +353,7 @@ function VendorWorkspaceContent({
                   type="button"
                   className="tw-sb"
                   aria-pressed={activeTab === tab.id}
+                  data-vendor-tab={tab.id}
                   onClick={() => handleTabChange(tab.id)}
                 >
                   <span className="tw-sb__d" />

@@ -150,7 +150,7 @@ export function VendorOverviewTab({
                 />
                 <FieldError messages={state.fieldErrors?.display_name} />
               </VendorFormField>
-              <VendorFormField label="Legal / registered name" htmlFor="legal_name">
+              <VendorFormField label="Legal / registered name" htmlFor="legal_name" hint="Required for IO. You can save the profile without it; a saved bank beneficiary name is used when this is blank.">
                 <Input
                   id="legal_name"
                   readOnly={managed}
@@ -165,7 +165,7 @@ export function VendorOverviewTab({
             </VendorFormGrid>
 
             <VendorFormGrid className="lg:grid-cols-3">
-              <VendorFormField label="Status">
+              <VendorFormField label="Status" required>
                 <Select
                   value={status}
                   onValueChange={(v) => setStatus(v as InfluencerStatus)}
