@@ -22,27 +22,18 @@
 .collections-suite .tw-stmt2__r{min-width:0}
 .collections-suite .tw-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:13px;
  padding:15px;border-bottom:1px solid var(--tw-hair)}
-.collections-suite .tw-fc{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;padding:18px 15px;
- align-items:end;height:168px;border-bottom:1px solid var(--tw-hair)}
-.collections-suite .tw-fc__b{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
-.collections-suite .tw-fc__b s{display:block;min-height:3px;border-radius:5px 5px 0 0;text-decoration:none;
- background:var(--tw-grad);margin-bottom:7px}
-.collections-suite .tw-fc__b b{font-size:10px;font-weight:600;color:var(--tw-ink2)}
-.collections-suite .tw-fc__b em{display:block;font-style:normal;margin-top:2px;
- font:500 10px 'Geist Mono',monospace;color:var(--tw-mut)}
 .collections-suite .tw-mr .tw-b[data-s]{gap:6px}
 @media(max-width:1000px){.collections-suite .tw-deck{grid-template-columns:1fr}
  .collections-suite .tw-stmt2{grid-template-columns:1fr}
  .collections-suite .tw-stmt2__l{border-right:0;border-bottom:1px solid var(--tw-hair)}
- .collections-suite .tw-stmt2__s{max-height:220px}
- .collections-suite .tw-fc{grid-template-columns:repeat(4,1fr);height:auto;row-gap:16px}}
-@media(max-width:560px){.collections-suite .tw-fc{grid-template-columns:repeat(2,1fr)}}
+ .collections-suite .tw-stmt2__s{max-height:220px}}
+
 
 
 /* Collections typography: consistent body size and left-aligned financial values. */
 .collections-suite .tw-c{font-size:12px;line-height:1.5}
 .collections-suite .tw-g{font-size:12px;line-height:1.5;text-align:left}
-.collections-suite .tw-v,.collections-suite .tw-rr,.collections-suite .tw-cwin,.collections-suite .tw-k,.collections-suite .tw-fc__b{text-align:left}
+.collections-suite .tw-v,.collections-suite .tw-rr,.collections-suite .tw-cwin,.collections-suite .tw-k{text-align:left}
 .collections-suite .tw-v,.collections-suite .tw-code,.collections-suite .tw-ms2 b,.collections-suite .tw-po b,.collections-suite .tw-st b,.collections-suite .tw-k b,.collections-suite .tw-cwin{font-family:var(--font-sans,Geist),sans-serif;font-style:normal;font-variant-numeric:tabular-nums;letter-spacing:0}
 .collections-suite .tw-code{white-space:nowrap;font-size:12px}
 .collections-suite .tw-t{white-space:normal;overflow-wrap:anywhere}

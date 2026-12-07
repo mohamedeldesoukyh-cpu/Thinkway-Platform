@@ -21,17 +21,11 @@
 .rec-ui .tw-b.pri{background:var(--tw-blue);color:white}
 .rec-ui .tw-in{min-height:44px;height:auto!important;border-radius:5px;background:white;max-width:100%;min-width:0}
 .rec-ui .tw-form{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));padding:14px;gap:12px}
-.rec-ui .receiving-account{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px}
-.rec-ui .receiving-account > label,.rec-ui .receiving-account > select,.rec-ui .receiving-account > [role="alert"]{grid-column:1 / -1}
-.rec-ui .receiving-account > button{min-height:30px;padding:4px 8px;font-size:11px}
-.rec-ui .receiving-account > small{line-height:1.4;color:var(--tw-mut)}
 
 .rec-ui table th{background:var(--tw-soft)!important;white-space:nowrap!important}
 .rec-ui table td.tabular-nums{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
-.collections-payment-dialog{border-radius:10px!important;background:white!important;max-height:90dvh;overflow:auto}
-.collections-payment-dialog input,.collections-payment-dialog select,.collections-payment-dialog button{min-height:44px}
-@media(max-width:700px){.rec-ui{padding:8px}.rec-ui .tw-mh{flex-wrap:wrap}.rec-ui .tw-form,.rec-ui .tw-deck,.rec-ui .tw-stmt2{grid-template-columns:minmax(0,1fr)}.rec-ui .receiving-account{grid-column:auto}.rec-ui .tw-ms2{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.rec-ui .tw-mh .sub{flex-basis:100%;order:1}.rec-ui .rec-tabs,.rec-ui .rec-filters{flex-basis:100%}.rec-ui .rec-filters #collections-client{flex:1;min-width:140px;width:auto}.rec-ui .tw-mast .tw-b,.rec-ui .tw-mast .tw-in,.rec-ui .tw-mb .go,.rec-ui .receiving-account > button{min-height:44px}.rec-ui .tw-mb .lb{display:none}}
+@media(max-width:700px){.rec-ui{padding:8px}.rec-ui .tw-mh{flex-wrap:wrap}.rec-ui .tw-form,.rec-ui .tw-deck,.rec-ui .tw-stmt2{grid-template-columns:minmax(0,1fr)}.rec-ui .tw-ms2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.rec-ui .tw-mh .sub{flex-basis:100%;order:1}.rec-ui .rec-tabs,.rec-ui .rec-filters{flex-basis:100%}.rec-ui .rec-filters #collections-client{flex:1;min-width:140px;width:auto}.rec-ui .tw-mast .tw-b,.rec-ui .tw-mast .tw-in,.rec-ui .tw-mb .go{min-height:44px}.rec-ui .tw-mb .lb{display:none}}
 
 .collections-suite .receipt-invoice-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;padding:12px;align-items:end}
 .collections-suite .receipt-invoice-filters .tw-in {width:100%;min-width:0}

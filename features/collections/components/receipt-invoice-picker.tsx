@@ -1,4 +1,4 @@
-"use client";
+// Inherits the client boundary from the Collections workspace.
 import {useState} from 'react';
 import {mediaSettlementUrl} from '@/features/accounting/media-handoff';
 import {formatDocumentNumberForDisplay as documentLabel} from '@/lib/documents/format-document-number';
