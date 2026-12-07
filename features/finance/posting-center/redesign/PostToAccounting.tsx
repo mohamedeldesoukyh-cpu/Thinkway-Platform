@@ -14,7 +14,8 @@
    contract are untouched. Every behaviour change is listed in CHANGES.md
    and marked in the comments below with its section.
    ========================================================================== */
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {INVOICE_CHANGED} from '@/features/billing/invoice-change';
 import type {
   DocType, PageProps, Row,
 } from './types';
@@ -102,7 +103,7 @@ export function PostToAccounting(props: PageProps) {
     setFeedback(INITIAL);
   }, []);
 
-  async function browse(p = 0, o?: { kind?: DocType; posted?: boolean }) {
+  const browse = useCallback(async (p = 0, o?: { kind?: DocType; posted?: boolean }) => {
     if (!company) return undefined;
     const k = o?.kind ?? kind;
     const pv = o?.posted ?? posted;
@@ -129,7 +130,15 @@ export function PostToAccounting(props: PageProps) {
     } finally {
       setBusy(false);
     }
-  }
+  },[api,company,kind,posted,from,to]);
+
+  useEffect(() => {
+    const refresh = () => { if (browsed && kind === 'cost' && !queueBusy && !confirming) void browse(page); };
+    const storage = (event:StorageEvent) => { if(event.key===INVOICE_CHANGED) refresh(); };
+    window.addEventListener(INVOICE_CHANGED,refresh);
+    window.addEventListener('storage',storage);
+    return () => {window.removeEventListener(INVOICE_CHANGED,refresh);window.removeEventListener('storage',storage);};
+  },[browse,browsed,kind,queueBusy,confirming,page]);
 
   /** Select all in period walks every page for the current type, date range
      and view, and combines the retrieved rows into the table. It is not
