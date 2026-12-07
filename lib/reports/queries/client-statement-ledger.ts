@@ -1,3 +1,4 @@
+import {consolidateReceiptLines,type ReceiptLedgerLine} from '@/lib/reports/statements/consolidate-receipts';
 import { loadStatementCampaignLabels } from "@/lib/reports/statements/campaign-label";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -6,7 +7,6 @@ import {
   applyRunningBalance,
   sortLedgerLines,
   summarizeLedger,
-  type RawLedgerLine,
 } from "@/lib/reports/statements/ledger-utils";
 import type { StatementLedgerLine } from "@/lib/reports/statements/statement-types";
 
@@ -51,7 +51,7 @@ export async function loadClientStatementLedger(
     .from("payments")
     .select(
       `
-      id, document_number, amount, paid_at, currency, invoice_id,
+      id, document_number, amount, paid_at, currency, invoice_id, reference_number, metadata, notes,
       invoice:invoices(
         campaign:campaign_headers(name)
       )
@@ -64,7 +64,7 @@ export async function loadClientStatementLedger(
   if (paymentsError) throw new Error(paymentsError.message);
 
   const campaignLabels = await loadStatementCampaignLabels(supabase, invoices);
-  const rawLines: RawLedgerLine[] = [];
+  const rawLines: ReceiptLedgerLine[] = [];
 
   for (const invoice of invoices) {
     const date = resolveInvoiceDate(invoice.issue_date);
@@ -83,6 +83,9 @@ export async function loadClientStatementLedger(
 
   for (const payment of payments ?? []) {
     const row = payment as unknown as {
+      reference_number: string|null;
+      metadata: {accounting_voucher?:string}|null;
+      notes: string|null;
       id: string;
       document_number: string;
       amount: number;
@@ -108,7 +111,10 @@ export async function loadClientStatementLedger(
 
     rawLines.push({
       date,
-      document_number: row.document_number || row.id,
+      document_number: (row.metadata?.accounting_voucher ? row.reference_number : null) || row.document_number || row.id,
+      receipt_id: row.metadata?.accounting_voucher,
+      receipt_description: row.notes,
+      invoice_number: invoices.find(invoice=>invoice.id===row.invoice_id)?.document_number,
       campaign_name: (row.invoice_id ? campaignLabels.get(row.invoice_id) : null) ?? campaign?.name ?? null,
       debit: 0,
       credit: Number(row.amount),
@@ -122,7 +128,7 @@ export async function loadClientStatementLedger(
     (payments?.[0] as { currency?: string } | undefined)?.currency ??
     "USD";
 
-  const sorted = sortLedgerLines(rawLines);
+  const sorted = sortLedgerLines(consolidateReceiptLines(rawLines));
   const history_lines = applyRunningBalance(sorted, "ar");
   const lines = history_lines.filter(line => (!options.fromDate || line.date >= options.fromDate) && (!options.toDate || line.date <= options.toDate));
 
