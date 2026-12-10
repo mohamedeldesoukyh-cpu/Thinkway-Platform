@@ -242,7 +242,7 @@
 }
 .vendors-list-suite .tw-main{
   flex:1 1 auto;min-height:0;overflow:auto;
-  max-width:1420px;margin:0 auto;padding:0 22px 48px;width:100%;
+  max-width:none;margin:0;padding:0 22px 48px;width:100%;
 }
 .vendors-list-suite .tw-frozen{
   flex:0 0 auto;position:sticky;top:0;z-index:60;

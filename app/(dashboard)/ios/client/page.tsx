@@ -1,3 +1,4 @@
+import { DiscoverySuiteMasthead } from "@/features/discovery/components/design-system/discovery-suite-masthead";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { PlatformErrorBoundary } from "@/components/platform/error-boundary";
 import { ClientIosWorkspace } from "@/features/io/components/client-ios-workspace";
@@ -26,10 +27,20 @@ export default async function ClientIosPage({ searchParams }: Props) {
   return (
     <DashboardShell
       title="Client IOs"
-      description="Campaign-level IO tracking for clients. Draft, send, approve — without blocking campaign execution."
+      hidePageHeader
+      platformV6
+      containedMain
       backFallbackHref={backFallbackHref}
       backLabel={campaignId ? "Back to campaign" : "Back to client IOs"}
     >
+      <DiscoverySuiteMasthead
+        title="Client IOs"
+        appearance="campaign"
+        subtitle="Campaign-level IO tracking for clients. Draft, send and approve."
+        hideJump
+        freezeOnScroll={false}
+      />
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4 md:px-[22px]">
       <PlatformErrorBoundary surface="ios">
         <ClientIosWorkspace
           rows={rows}
@@ -53,6 +64,7 @@ export default async function ClientIosPage({ searchParams }: Props) {
           }
         />
       </PlatformErrorBoundary>
+      </div>
     </DashboardShell>
   );
 }
