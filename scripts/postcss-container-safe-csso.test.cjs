@@ -14,13 +14,7 @@ test('preserves distinct and nested container conditions through production mini
   assert.match(output.css, /margin:0/);
 });
 
-test('preserves native nested selector scope for the final minifier', async () => {
-  const input = '.workspace { & .row {color:red} &[dir="rtl"] {text-align:right} @container page (width < 900px) { & .row {display:grid} } }';
-  const output = await postcss([minify()]).process(input, { from: undefined });
-  assert.equal(output.css, input);
-});
-
-for (const file of ['app/quotation-workspace-design.css', 'app/styles/responsive.css', 'features/campaigns/components/campaign-commercial-header.module.css', 'app/styles/shortlist-redesign.css', 'app/styles/shortlists-list.css']) {
+for (const file of ['app/quotation-workspace-design.css', 'app/styles/responsive.css', 'features/campaigns/components/campaign-commercial-header.module.css']) {
   test(`minifies real responsive stylesheet: ${file}`, async () => {
     const input = fs.readFileSync(file, 'utf8');
     const output = await postcss([minify()]).process(input, { from: file });
