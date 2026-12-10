@@ -1,6 +1,6 @@
 /* Bridge existing functional components to the supplied shortlist design.
    Reference geometry lives in shortlist-redesign.css; no preview/sample controls ship. */
-.sl-redesign.shortlist-detail-workspace { background:var(--q-bg); min-height:0; container-type:inline-size; }
+.sl-redesign.shortlist-detail-workspace { background:var(--q-bg); min-height:0; min-width:0; width:100%; max-width:100%; container:shortlist / inline-size; }
 .sl-redesign .sl-head { flex-shrink:0; }
 .sl-redesign .sl-wrap { width:100%; }
 .sl-redesign .sl-secondary { margin-top:11px; }
@@ -71,7 +71,9 @@ body:has(.shortlist-detail-workspace.sl-redesign) [data-slot="dialog-content"]:n
 body:has(.shortlist-detail-workspace.sl-redesign) [data-slot="dialog-content"]:not(.cc-dialog) [data-slot="dialog-header"] { border-radius:0; }
 body:has(.shortlist-detail-workspace.sl-redesign) [data-slot="dialog-content"]:not(.cc-dialog) [data-slot="dialog-title"] { font-size:14.5px;font-weight:700; }
 body:has(.shortlist-detail-workspace.sl-redesign) [data-slot="dialog-content"]:not(.cc-dialog) [data-slot="dialog-description"] { font-size:11.5px;line-height:1.5; }
-@media (max-width:900px) {
+/* Use the workspace width, including sidebar/split-window changes. The desktop
+   tracks need 1232px plus the page gutters, not merely a 900px viewport. */
+@container shortlist (max-width:1280px) {
   .sl-redesign .sl-table .tw-sc > div { min-width:0!important; }
   .sl-redesign .sl-table .tw-hr { display:none; }
   .sl-redesign .sl-table .tw-r { grid-template-columns:24px minmax(0,1fr);gap:9px;padding:11px;margin:9px;border:1px solid var(--q-hair);border-radius:10px; }
@@ -84,6 +86,9 @@ body:has(.shortlist-detail-workspace.sl-redesign) [data-slot="dialog-content"]:n
   .sl-redesign .sl-table .tw-r > :nth-child(8)::before { content:"Quoted"; }
   .sl-redesign .sl-table .tw-r > :nth-child(n+3)::before { color:var(--q-mut);font-size:11px; }
   .sl-redesign .sl-stats { width:100%; }
+  .sl-redesign .tw-gp { flex-wrap:wrap; }
+  .sl-redesign .tw-ch { flex-wrap:wrap; }
+  .sl-redesign .tw-ch .tw-cs { white-space:normal; }
   .sl-redesign .sl-wrap { padding-inline:11px; }
 }
 @media(max-width:600px) {
