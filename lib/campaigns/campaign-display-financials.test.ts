@@ -9,6 +9,26 @@ import {
 } from "./campaign-display-financials";
 
 describe("campaign-display-financials", () => {
+  it("reflects revised assignment revenue and fees in the campaign and Billing summary", () => {
+    const amounts = [50000, 30434.78, 60000, 91304.35, 13043.47, 21739.13];
+    const costs = [25000, 20000, 25000, 65000, 5000, 10000];
+    const calculate = (revenues: number[]) => aggregateCampaignDisplayFinancials({
+      displayCurrency: "EGP", rateToEgpByCurrency: new Map([["EGP", 1]]),
+      lines: revenues.map((revenue_before_vat, i) => ({
+        currency_code: "EGP", revenue_before_vat,
+        agency_fee_percent: 15, cost_before_vat: costs[i],
+      })),
+    });
+    const current = calculate(amounts);
+    assert.equal(current.revenue, 306499.99);
+    assert.equal(current.cost, 150000);
+    assert.equal(current.gp, 156499.99);
+    assert.equal(Math.round((current.gp - 26300) * 100) / 100, 130199.99);
+    // Reductions must also refresh; old deliverable allocations cannot be a floor.
+    const reduced = calculate(amounts.map((amount, i) => i === 4 ? 10000 : amount));
+    assert.equal(reduced.revenue, 303000);
+    assert.equal(calculate(amounts).revenue, current.revenue);
+  });
   it("uses direct pairs for campaign costs, revenue and profit", () => {
     const result = aggregateCampaignDisplayFinancials({
       displayCurrency: "USD", rateToEgpByCurrency: new Map([["USD", 58], ["AED", 15.5]]),

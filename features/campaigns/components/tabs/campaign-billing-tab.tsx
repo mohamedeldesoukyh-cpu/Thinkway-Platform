@@ -30,7 +30,6 @@ import {
   CampaignWorkspaceFrame,
 } from "@/features/campaigns/components/aurora/campaign-workspace-frame";
 import { formatMoneyCompact, formatPercent } from "@/features/campaigns/utils";
-import { sumIoGatedAssignmentBillable } from "@/lib/billing/queue-eligibility";
 import {
   Select,
   SelectContent,
@@ -346,12 +345,10 @@ export function CampaignBillingTab({
     beginInvoiceFlow(payload);
   }
 
-  const operationalRows = operationalBilling?.operational_rows;
-  const ioGatedBillable =
-    operationalRows && operationalRows.length > 0
-      ? sumIoGatedAssignmentBillable(operationalRows)
-      : null;
-  const billingRevenue = ioGatedBillable ?? financials.revenue;
+  // The summary describes current assignment commercials, like the header,
+  // GP and margin. IO eligibility and historical deliverable allocations belong
+  // to the invoice queue and must not replace the campaign's current revenue.
+  const billingRevenue = financials.revenue;
   const billingRemainingPo = financials.remaining_po;
 
   return (
