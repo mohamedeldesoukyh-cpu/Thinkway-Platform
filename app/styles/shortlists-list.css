@@ -7,19 +7,20 @@
 
 /* Keep all fields and actions accessible when the desktop columns cannot fit. */
 @container shortlists (max-width: 1300px) {
-  .shortlists-list-workspace .tw-sc > div { min-width: 0 !important; }
-  .shortlists-list-workspace .tw-hr { display: none; }
-  .shortlists-list-workspace .tw-r {
+  .shortlists-list-workspace {
+  & .tw-sc > div { min-width: 0 !important; }
+  & .tw-hr { display: none; }
+  & .tw-r {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr);
     gap: 8px 10px;
     padding: 14px;
   }
-  .shortlists-list-workspace .tw-r > * { min-width: 0; padding: 0; }
-  .shortlists-list-workspace .tw-r > :first-child { grid-row: 1 / 3; }
-  .shortlists-list-workspace .tw-r > :nth-child(n+2) { grid-column: 2; }
-  .shortlists-list-workspace .tw-r .tw-nm { white-space: normal; overflow-wrap: anywhere; }
-  .shortlists-list-workspace .tw-r > :nth-child(n+4) {
+  & .tw-r > * { min-width: 0; padding: 0; }
+  & .tw-r > :first-child { grid-row: 1 / 3; }
+  & .tw-r > :nth-child(n+2) { grid-column: 2; }
+  & .tw-r .tw-nm { white-space: normal; overflow-wrap: anywhere; }
+  & .tw-r > :nth-child(n+4) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -27,17 +28,19 @@
     gap: 6px;
     text-align: start;
   }
-  .shortlists-list-workspace .tw-r > :nth-child(n+4)::before {
+  & .tw-r > :nth-child(n+4)::before {
     font-size: 11px;
     color: var(--tw-mut);
   }
-  .shortlists-list-workspace .tw-r > :nth-child(4)::before { content: "Brand"; }
-  .shortlists-list-workspace .tw-r > :nth-child(5)::before { content: "Status"; }
-  .shortlists-list-workspace .tw-r > :nth-child(6)::before { content: "Client link"; }
-  .shortlists-list-workspace .tw-r > :nth-child(7)::before { content: "Visibility"; }
-  .shortlists-list-workspace .tw-r > :nth-child(8)::before { content: "Owner"; }
-  .shortlists-list-workspace .tw-r > :nth-child(9)::before { content: "Creators"; }
-  .shortlists-list-workspace .tw-r > :nth-child(10)::before { content: "Updated"; }
-  .shortlists-list-workspace .tw-r > :last-child { justify-content: flex-end; }
-  .shortlists-list-workspace .tw-ft { display: flex; flex-wrap: wrap; gap: 10px; }
+  & .tw-r > :nth-child(4)::before { content: "Brand"; }
+  & .tw-r > :nth-child(5)::before { content: "Status"; }
+  & .tw-r > :nth-child(6)::before { content: "Client link"; }
+  & .tw-r > :nth-child(7)::before { content: "Visibility"; }
+  & .tw-r > :nth-child(8)::before { content: "Owner"; }
+  & .tw-r > :nth-child(9)::before { content: "Creators"; }
+  & .tw-r > :nth-child(10)::before { content: "Updated"; }
+  & .tw-r > :last-child { justify-content: flex-end; }
+  & .tw-ft { display: flex; flex-wrap: wrap; gap: 10px; }
+}
+
 }
