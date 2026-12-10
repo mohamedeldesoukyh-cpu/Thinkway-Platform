@@ -214,7 +214,7 @@ body .tw-mast :is(h1,h2,.tw-mh__t,.tw-mr > div,.tw-ms2 > div) {
 body .tw-mast .tw-ms2 :is(i, b) {
   white-space:normal; overflow-wrap:anywhere;
 }
-body .sl-redesign .sl-head :is(.sl-crumb,.sl-head__nav) { min-width:0; flex-wrap:wrap; overflow-wrap:anywhere; }
+body .sl-ui .sl-head :is(.sl-crumb,.sl-head__nav) { min-width:0; flex-wrap:wrap; overflow-wrap:anywhere; }
 body .thinkway-shell-header { min-width:0; max-width:100%; flex-wrap:wrap; }
 body .thinkway-platform-v6 :is(.platform-v6-page-header-row,.platform-v6-section-actions) { min-width:0; flex-wrap:wrap; }
 body .thinkway-platform-v6 .platform-v6-page-header :is(h1,h2) { min-width:0; overflow-wrap:anywhere; }
