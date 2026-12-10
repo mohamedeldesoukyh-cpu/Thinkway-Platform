@@ -11,6 +11,8 @@ import type { InfluencerStatus } from "@/types/database";
 type VendorsPageProps = {
   searchParams: Promise<{
     page?: string;
+    pageSize?: string;
+    completeness?: string;
     q?: string;
     status?: string;
     platform?: string;
@@ -39,6 +41,7 @@ function parseStatus(value: string | undefined): InfluencerStatus | "" {
 export default async function VendorsPage({ searchParams }: VendorsPageProps) {
   const params = await searchParams;
   const page = Number(params.page) || 1;
+  const completeness = params.completeness === "completed" ? "completed" : "incomplete";
   const search = params.q?.trim() ?? "";
   const status = parseStatus(params.status);
   const platform = params.platform?.trim() ?? "";
@@ -52,6 +55,8 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     const [listResult, masterDataResult] = await Promise.allSettled([
       getVendorsList({
         page,
+        pageSize: Number(params.pageSize) || 10,
+        completeness,
         search,
         status: status || undefined,
         platform: platform || undefined,
@@ -74,6 +79,9 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
       error instanceof Error ? error.message : "Failed to load vendors.";
     list = {
       vendors: [],
+      summaryVendors: [],
+      completedCount: 0,
+      incompleteCount: 0,
       total: 0,
       page: 1,
       pageSize: 10,
@@ -100,6 +108,11 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     >
       <VendorsListSection
         vendors={vendors}
+        summaryVendors={list.summaryVendors}
+        completedCount={list.completedCount}
+        incompleteCount={list.incompleteCount}
+        completeness={completeness}
+        pageSize={list.pageSize}
         total={total}
         meta={meta}
         hasFilters={hasFilters}

@@ -60,7 +60,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
           avatarUrl: vendor.primary_avatar_url,
         })}
         size="sm"
-        showHandle={false}
+        showHandle
         stopPropagation
         nameClassName="tw-nm"
         nameHref={vendorDetailPath({ ...vendor, name: vendor.display_name })}

@@ -338,8 +338,8 @@ body:has(.twwr) :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) { p
 }
 
 /* Directory registers reflow when their workspace becomes narrow. */
-.twwr :is(.clients-list-page,.vendors-list-suite) .tw-main { container: directory / inline-size; }
-.twwr :is(.clients-list-page,.vendors-list-suite) .wr-responsive-table { min-width:0 !important; }
+.twwr :is(.clients-list-page,.crm-list) .tw-main { container: directory / inline-size; }
+.twwr :is(.clients-list-page,.crm-list) .wr-responsive-table { min-width:0 !important; }
 @container directory (max-width:1280px) {
   /* Reflow the same cells into cards: no duplicate inputs or action handlers. */
   .twwr .wr-responsive-table { display: block; min-width: 0 !important; width: 100%; }

@@ -59,10 +59,15 @@ export type VendorsListResult = {
   pageSize: number;
   totalPages: number;
   crmOnly: boolean;
+  summaryVendors: VendorsListResult["vendors"];
+  completedCount: number;
+  incompleteCount: number;
 };
 
 export type VendorListFilters = {
   page?: number;
+  pageSize?: number;
+  completeness?: "completed" | "incomplete";
   search?: string;
   status?: InfluencerStatus;
   platform?: string;
@@ -111,24 +116,23 @@ const VENDOR_LIST_SELECT_PLATFORM_FILTER = VENDOR_LIST_SELECT.replace(
 export async function getVendorsList(
   params: VendorListFilters
 ): Promise<VendorsListResult> {
-  const page = Math.max(1, params.page ?? 1);
+  const requestedPage = Math.max(1, params.page ?? 1);
+  const pageSize = [10,25,50,100].includes(params.pageSize ?? 10) ? params.pageSize ?? 10 : VENDORS_PAGE_SIZE;
   const search = params.search?.trim() ?? "";
   const status = params.status;
   const platform = params.platform?.trim() ?? "";
   const crmOnly = true;
-  const from = (page - 1) * VENDORS_PAGE_SIZE;
-  const to = from + VENDORS_PAGE_SIZE - 1;
+
 
   // Middleware already validates the session; RLS enforces row access.
-  // Pagination total uses vendor_identity_search_total_count (avoids PostgREST exact-count
-  // under per-row RLS, which timed out on ~7k influencers).
+  // Only worked creators are loaded; the larger Discovery inventory stays separate.
   const supabase = await createSupabaseServerClient();
 
   const select = platform ? VENDOR_LIST_SELECT_PLATFORM_FILTER : VENDOR_LIST_SELECT;
   let query = supabase
     .rpc("search_worked_vendors", { p_search: search || null })
     .select(select)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }).order("id", { ascending: false });
 
 
   if (platform) {
@@ -138,33 +142,29 @@ export async function getVendorsList(
     query = query.eq("status", status);
   }
 
-  const [pageResult, countResult] = await Promise.all([
-    query.range(from, to),
-    supabase.rpc("worked_vendor_total_count", {
-      p_search: search || null,
-      p_status: status ?? null,
-      p_platform: platform || null,
-      p_crm_only: crmOnly,
-    }),
-  ]);
-
-  if (pageResult.error) {
-    throw new Error(pageResult.error.message);
+  // Load the filtered CRM directory in bounded batches so tab totals and metrics
+  // cover every matching creator, not only the current page.
+  const allRows: unknown[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const result = await query.range(offset, offset + 499);
+    if (result.error) throw new Error(result.error.message);
+    allRows.push(...(result.data ?? []));
+    if ((result.data?.length ?? 0) < 500) break;
   }
-  if (countResult.error) {
-    throw new Error(countResult.error.message);
+  const allVendors: VendorsListResult["vendors"] = [];
+  for (let offset = 0; offset < allRows.length; offset += 500) {
+    allVendors.push(...await enrichVendorList(supabase, allRows.slice(offset, offset + 500)));
   }
-
-  const total = Number(countResult.data ?? 0);
-  const vendors = await enrichVendorList(supabase, pageResult.data ?? []);
-
+  const completedCount = allVendors.filter(v => (v.completeness_score ?? 0) >= 100).length;
+  const summaryVendors = allVendors.filter(v => params.completeness === "completed"
+    ? (v.completeness_score ?? 0) >= 100 : (v.completeness_score ?? 0) < 100);
+  const total = summaryVendors.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requestedPage, totalPages);
   return {
-    vendors,
-    total,
-    page,
-    pageSize: VENDORS_PAGE_SIZE,
-    totalPages: Math.max(1, Math.ceil(total / VENDORS_PAGE_SIZE)),
-    crmOnly,
+    vendors: summaryVendors.slice((page - 1) * pageSize, page * pageSize),
+    summaryVendors, completedCount, incompleteCount: allVendors.length - completedCount,
+    total, page, pageSize, totalPages, crmOnly,
   };
 }
 
