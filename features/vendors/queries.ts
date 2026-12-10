@@ -13,7 +13,7 @@ import type {
   VendorListItem,
 } from "@/types/database";
 
-import { VENDORS_PAGE_SIZE } from "./constants";
+import { paginateCreatorDirectory } from "./directory-pagination";
 import type {
   VendorActivityItem,
   VendorAssignmentRow,
@@ -116,8 +116,6 @@ const VENDOR_LIST_SELECT_PLATFORM_FILTER = VENDOR_LIST_SELECT.replace(
 export async function getVendorsList(
   params: VendorListFilters
 ): Promise<VendorsListResult> {
-  const requestedPage = Math.max(1, params.page ?? 1);
-  const pageSize = [10,25,50,100].includes(params.pageSize ?? 10) ? params.pageSize ?? 10 : VENDORS_PAGE_SIZE;
   const search = params.search?.trim() ?? "";
   const status = params.status;
   const platform = params.platform?.trim() ?? "";
@@ -155,17 +153,7 @@ export async function getVendorsList(
   for (let offset = 0; offset < allRows.length; offset += 500) {
     allVendors.push(...await enrichVendorList(supabase, allRows.slice(offset, offset + 500)));
   }
-  const completedCount = allVendors.filter(v => (v.completeness_score ?? 0) >= 100).length;
-  const summaryVendors = allVendors.filter(v => params.completeness === "completed"
-    ? (v.completeness_score ?? 0) >= 100 : (v.completeness_score ?? 0) < 100);
-  const total = summaryVendors.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(requestedPage, totalPages);
-  return {
-    vendors: summaryVendors.slice((page - 1) * pageSize, page * pageSize),
-    summaryVendors, completedCount, incompleteCount: allVendors.length - completedCount,
-    total, page, pageSize, totalPages, crmOnly,
-  };
+  return { ...paginateCreatorDirectory(allVendors, params.completeness, params.page, params.pageSize), crmOnly };
 }
 
 type VendorListRow = VendorListItem & {
