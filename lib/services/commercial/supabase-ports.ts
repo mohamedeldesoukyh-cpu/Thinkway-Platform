@@ -135,6 +135,7 @@ export function createSupabaseCommercialSyncPorts(
 
     const mode = String(
       columns.commercial_input_mode ??
+        ("client_revenue" in values ? "cost_revenue" : undefined) ??
         (existing as { commercial_input_mode: string }).commercial_input_mode ??
         "cost_revenue"
     ) as CommercialInputMode;

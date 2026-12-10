@@ -1,4 +1,5 @@
 import { loadClientAcceptedLineIds } from "./client-acceptance";
+import { currentPackageDeliverables, currentDeliverablePosts } from "./current-commercial-allocation";
 import { mapBillingCampaigns } from "./map-billing-campaigns";
 import { projectBillingRows, convertMoney } from "./billing-currency";
 import { createCurrencyRateLoader } from "./billing-currency-server";
@@ -310,7 +311,10 @@ export async function loadCampaignOperationalBilling(
   for (const line of lines) {
     const assignment = parseLineAssignment(line.metadata);
     const otherService = assignment?.platforms.some(platform => platform.deliverables.includes("other_service"));
-    const deliverables = deliverablesByLine.get(line.id) ?? [];
+    const deliverables = currentPackageDeliverables(
+      { ...line, pricing_mode: line.pricing_mode ?? assignment?.pricing_mode ?? "package" },
+      deliverablesByLine.get(line.id) ?? [],
+    );
     const rollups = rollupAssignmentBilling(deliverables);
     const title =
       !otherService && assignment?.influencer_name != null
@@ -358,7 +362,7 @@ export async function loadCampaignOperationalBilling(
     );
 
     for (const deliverable of deliverables) {
-      const posts = postsByDeliverable.get(deliverable.id) ?? [];
+      const posts = currentDeliverablePosts(deliverable, postsByDeliverable.get(deliverable.id) ?? []);
       const postBillableShares = allocateAmountByRevenueShare(
         deliverable.billable_amount,
         posts
