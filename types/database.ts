@@ -507,6 +507,7 @@ export type ClientDocumentType =
   | "sow";
 
 export type InfluencerDocumentType =
+  | "vat_certificate" | "tax_card" | "agency_trade_license" | "agency_vat_certificate" | "agency_tax_card"
   | "trade_license"
   | "passport"
   | "national_id"

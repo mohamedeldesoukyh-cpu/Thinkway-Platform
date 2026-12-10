@@ -100,6 +100,7 @@ export function useRefreshCampaignAfterOperationalMutation() {
   const router = useRouter();
   const reloadOperationalBilling = useCampaignOperationalRefresh();
   const reloadVendorIos = useCampaignVendorIosRefresh();
+  const reloadAssignmentHierarchy = useCampaignAssignmentHierarchyRefresh();
 
   return useCallback(() => {
     // Platform Bulk Runner owns refresh during multi-select jobs.
@@ -114,6 +115,9 @@ export function useRefreshCampaignAfterOperationalMutation() {
       void reloadVendorIos?.().catch((error: unknown) => {
         console.error("[campaign-operational-refresh] vendor IO reload failed", error);
       });
+      void reloadAssignmentHierarchy?.().catch((error: unknown) => {
+        console.error("[campaign-operational-refresh] assignments reload failed", error);
+      });
       // Defer outside the calling startTransition so RSC props actually remount.
       queueMicrotask(() => {
         try {
@@ -125,7 +129,7 @@ export function useRefreshCampaignAfterOperationalMutation() {
     } catch (error) {
       console.error("[campaign-operational-refresh] refresh failed", error);
     }
-  }, [reloadOperationalBilling, reloadVendorIos, router]);
+  }, [reloadOperationalBilling, reloadVendorIos, reloadAssignmentHierarchy, router]);
 }
 
 /**
