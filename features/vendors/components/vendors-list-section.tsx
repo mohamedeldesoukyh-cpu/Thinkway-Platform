@@ -16,7 +16,6 @@ import {
 } from "@/components/platform/platform-v6-layout";
 import { OperationalTableToolbar } from "@/components/tables/operational-table-toolbar";
 import { OperationalTableSuiteProvider } from "@/components/tables/operational-table-suite-provider";
-import { VendorsEmptyState } from "@/features/vendors/components/vendors-empty-state";
 import { VendorsFilters } from "@/features/vendors/components/vendors-filters";
 import { VendorsPagination } from "@/features/vendors/components/vendors-pagination";
 import { VendorsSearch } from "@/features/vendors/components/vendors-search";
@@ -184,7 +183,7 @@ export function VendorsListSection({
               ) : null}
 
               {vendors.length === 0 ? (
-                <VendorsEmptyState hasFilters={hasFilters} crmOnly={crmOnly} />
+                <div className="px-4 py-10 text-center text-sm text-muted-foreground">No {completeness} creators{hasFilters ? " match your filters" : " yet"}. {completeness === "completed" ? "Complete the profile details in the Incomplete tab to move creators here." : "Creators with missing profile details appear here."}</div>
               ) : (
                 <>
                   <VendorsTable vendors={vendors} />
