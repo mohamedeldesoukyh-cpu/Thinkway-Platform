@@ -857,7 +857,7 @@ function ShortlistWorkspaceBody({
 
   return (
     <ShortlistMutationContext.Provider value={{ busy: mutationBusy || isPending, mutate }}>
-    <div data-discovery-workspace-scroll className="sl-redesign shortlist-detail-workspace discovery-suite flex h-full min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
+    <div data-discovery-workspace-scroll className="sl-ui shortlist-detail-workspace discovery-suite flex h-full min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
       <ManualRefreshConfirmDialog
         open={refreshTargets.length > 0}
         onOpenChange={(open) => { if (!open) setRefreshTargets([]); }}
