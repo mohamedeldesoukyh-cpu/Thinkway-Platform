@@ -142,7 +142,7 @@ export function ShortlistEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "sl-redesign sl-dialog sl-form-dialog"
+          "sl-ui sl-dialog sl-form-dialog"
         )}
       >
         <DialogHeader>

@@ -24,7 +24,7 @@ export function SubmitShortlistDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sl-redesign sl-dialog sl-form-dialog">
+      <DialogContent className="sl-ui sl-dialog sl-form-dialog">
         <DialogHeader>
           <DialogTitle>Submit shortlist for internal review?</DialogTitle>
           <DialogDescription>

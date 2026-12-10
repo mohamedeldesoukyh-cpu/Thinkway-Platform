@@ -35,7 +35,7 @@ export function GenerateQuotationShortlistDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sl-redesign sl-dialog sl-form-dialog">
+      <DialogContent className="sl-ui sl-dialog sl-form-dialog">
         <DialogHeader>
           <DialogTitle>Generate quotation for {scope}</DialogTitle>
           <DialogDescription>
