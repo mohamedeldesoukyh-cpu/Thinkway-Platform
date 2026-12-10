@@ -1,4 +1,5 @@
 "use client";
+import "@/app/styles/shortlists-list.css";
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 
 
@@ -295,7 +296,7 @@ export function ShortlistsList({ shortlists, brands = [], clients = [] }: Props)
   );
 
   return (
-    <div className="discovery-suite flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--tw-bg)]">
+    <div className="shortlists-list-workspace discovery-suite flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--tw-bg)]">
       <div className="shrink-0">
         <DiscoverySuiteMasthead
           appearance="campaign"
