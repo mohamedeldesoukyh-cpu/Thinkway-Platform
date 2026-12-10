@@ -145,6 +145,11 @@ export const CLIENT_DOCUMENT_TYPE_OPTIONS = [
 ] as const;
 
 export const INFLUENCER_DOCUMENT_TYPE_OPTIONS = [
+  { value: "vat_certificate", label: "VAT certificate" },
+  { value: "tax_card", label: "Tax card" },
+  { value: "agency_trade_license", label: "Representative CR" },
+  { value: "agency_vat_certificate", label: "Representative VAT certificate" },
+  { value: "agency_tax_card", label: "Representative tax card" },
   { value: "trade_license", label: "Trade License / CR" },
   { value: "passport", label: "Passport" },
   { value: "national_id", label: "National ID" },

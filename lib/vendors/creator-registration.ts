@@ -31,7 +31,7 @@ export function creatorRegistration(source: CreatorRegistrationSource) {
     agency: agencyEnabled ? {
       name: text('agency_name'), contact: text('agency_contact_name') ?? source.management_agency ?? null,
       email: text('agency_email'), phone: text('agency_phone'), address: text('agency_address'),
-      registrationNumber: text('agency_registration_number'), licenseExpiry: text('agency_license_expiry'), taxNumber: text('agency_tax_number'),
+      registrationNumber: text('agency_registration_number'), licenseExpiry: text('agency_license_expiry'), taxNumber: text('agency_tax_number'), vatNumber: text('agency_vat_number'),
     } : null,
   };
 }

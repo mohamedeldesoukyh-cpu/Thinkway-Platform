@@ -23,7 +23,9 @@ export type PaymentRow = {
     paymentDetailsConfirmed?: boolean;
     revisionPending?: boolean;
     pendingPaid?: number;
-    creatorInvoice?: {number:string;date:string;country:string;revision:number;supplierName?:string;supplierAddress?:string;taxRegistration?:string;dueDate?:string;description?:string;notes?:string;hasAttachment?:boolean;confirmed?:boolean};
+    creatorInvoice?: {number:string;date:string;country:string;revision:number;supplierName?:string;supplierAddress?:string;taxRegistration?:string;crNumber?:string;vatNumber?:string;supplierEmail?:string;dueDate?:string;description?:string;notes?:string;hasAttachment?:boolean;confirmed?:boolean};
+    creatorRegistration?: { managed: boolean; email: string; address: string; crNumber: string; vatNumber: string; taxId: string };
+    creatorLegalDocuments?: Array<{ id: string; file_name: string; document_type: import('@/types/database').InfluencerDocumentType }>;
     creatorCountry?: string;
       creatorLegalName?: string;
     costFxOverride?: string | null;

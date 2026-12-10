@@ -239,9 +239,6 @@ export function VendorOverviewTab({
               <VendorFormField label="Email" htmlFor="email">
                 <Input
                   id="email"
-                  readOnly={managed}
-                  aria-disabled={managed}
-                  style={managed ? {opacity:0.5} : undefined}
                   name="email"
                   type="email"
                   className={VENDOR_FORM_INPUT_CLASS}

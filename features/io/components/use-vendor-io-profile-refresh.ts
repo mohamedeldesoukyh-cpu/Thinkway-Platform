@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from 'react';
+import { CREATOR_PROFILE_CHANGED } from '@/features/vendors/profile-change';
 import type { VendorIoRow } from '@/features/io/types';
 import { useRefreshCampaignAfterOperationalMutation } from '@/features/campaigns/hooks/campaign-operational-refresh';
 
@@ -16,7 +17,11 @@ export function useVendorIoProfileRefresh(rows: VendorIoRow[]) {
     if (channel) channel.onmessage = event => {
       if (current.current.rows.some(row => row.influencer_id === event.data?.creatorId)) reload();
     };
+    const sameTab = (event: Event) => {
+      if (current.current.rows.some(row => row.influencer_id === (event as CustomEvent).detail?.creatorId)) reload();
+    };
+    window.addEventListener(CREATOR_PROFILE_CHANGED, sameTab);
     window.addEventListener('focus', reload);
-    return () => { clearTimeout(timer); channel?.close(); window.removeEventListener('focus', reload); };
+    return () => { clearTimeout(timer); channel?.close(); window.removeEventListener('focus', reload); window.removeEventListener(CREATOR_PROFILE_CHANGED, sameTab); };
   }, []);
 }

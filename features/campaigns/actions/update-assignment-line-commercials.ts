@@ -155,26 +155,17 @@ export async function updateAssignmentLineCommercialsAction(
 
   for (const patch of lines) {
     try {
-      // Proven select used by updateCampaignLine (locks / VAT / commercial masters).
-      const { data: existingMeta, error: metaError } = await fetchCampaignLineById(
-        supabase,
-        patch.lineId,
-        campaignId
-      );
+      // Independent snapshots load together; all existing mutation guards still run.
+      const [{ data: existingMeta, error: metaError }, { data: existingOps, error: opsError }] = await Promise.all([
+        fetchCampaignLineById(supabase, patch.lineId, campaignId),
+        supabase.from("campaign_lines")
+          .select("id, name, platform, po_amount, currency_code, start_date, end_date, assignment_status, metadata, document_number, cost_received, cost_received_currency")
+          .eq("id", patch.lineId).eq("campaign_header_id", campaignId).maybeSingle(),
+      ]);
       if (metaError || !existingMeta) {
         errors.push(metaError?.message ?? `Line ${patch.lineId} not found.`);
         continue;
       }
-
-      // Operational fields only — never invent columns (no influencer_id / title_user_edited).
-      const { data: existingOps, error: opsError } = await supabase
-        .from("campaign_lines")
-        .select(
-          "id, name, platform, po_amount, currency_code, start_date, end_date, assignment_status, metadata, document_number, cost_received, cost_received_currency"
-        )
-        .eq("id", patch.lineId)
-        .eq("campaign_header_id", campaignId)
-        .maybeSingle();
 
       if (opsError || !existingOps) {
         errors.push(opsError?.message ?? `Line ${patch.lineId} not found.`);
@@ -429,7 +420,8 @@ export async function updateAssignmentLineCommercialsAction(
 
   if (updated > 0) {
     revalidatePath(`/campaigns/${campaignId}`);
-    revalidatePath("/campaigns", "layout");
+    revalidatePath("/campaigns/[id]", "page");
+    revalidatePath("/campaigns");
     revalidatePath("/quotations");
     revalidatePath("/ios/vendor");
   }

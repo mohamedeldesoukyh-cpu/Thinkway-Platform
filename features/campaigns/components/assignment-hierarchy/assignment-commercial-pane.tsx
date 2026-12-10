@@ -204,7 +204,7 @@ export function AssignmentCommercialPaneProvider({ campaignId, hierarchy, curren
       if (result.ok) {
         if (vendorCorrection) fx.reset();
         setDrafts(previous => { const next = { ...previous }; delete next[selectedKey]; return next; });
-        router.refresh();
+        refreshOperationalBilling();
       }
     } catch { setMessage({ ok: false, text: "Unable to save. Your edits have been kept; please try again." }); }
     finally { setPending(false); }
