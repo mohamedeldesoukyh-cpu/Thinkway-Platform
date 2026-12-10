@@ -390,7 +390,7 @@ export function AssignmentCommercialWorkspaceDialog({
 
         <div
           className="cw-summary-scroll shrink-0 space-y-3 px-5 py-3"
-          style={{ borderBottom: `0.5px solid ${CS.line}`, background: "#fff" }}
+          style={{ borderBottom: `0.5px solid ${CS.line}`, background: "#fff", maxHeight: "42vh", overflowY: "auto" }}
         >
           <div className="grid gap-3">
             <div className="cgroup quotation-creator-card">
@@ -408,7 +408,7 @@ export function AssignmentCommercialWorkspaceDialog({
             <div className="cgroup quotation-creator-card min-w-[148px]">
               <div className="cw-kpi-inner">
                 <p className="cw-kpi-title">Commercial Health</p>
-                <div className="cw-health-stack">
+                <div className="cw-health-stack" style={{ flexDirection: "row", flexWrap: "wrap" }}>
                   {(
                     [
                       ["healthy", "Healthy", health.healthy, "quotation-creator-card--green"],
@@ -423,6 +423,7 @@ export function AssignmentCommercialWorkspaceDialog({
                   ).map(([filter, label, count, cardClass]) => (
                     <button
                       key={filter}
+                      style={{ flex: 1, minWidth: 120 }}
                       type="button"
                       onClick={() =>
                         setHealthFilter((prev) => (prev === filter ? "all" : filter))
@@ -514,7 +515,7 @@ export function AssignmentCommercialWorkspaceDialog({
                       !isSelected && "cw-card-row--dimmed"
                     )}
                   >
-                    <div className="cw-card-row">
+                    <div className="cw-card-row" style={{ display: "grid", gridTemplateColumns: "18px 64px minmax(0, 1fr)", gap: 12 }}>
                       <Checkbox
                         checked={isSelected}
                         onCheckedChange={() => {
@@ -562,10 +563,11 @@ export function AssignmentCommercialWorkspaceDialog({
                         </div>
                       </div>
 
-                      <div className="cw-card-fields">
+                      <div className="cw-card-fields" style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(115px, 1fr))", gap: 12 }}>
                         <div className="cw-field">
                           <span className="cw-field-label">Creator cost</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[120px] text-right text-xs tabular-nums"
                             value={draft.cost_before_vat}
                             disabled={!canManage || costLocked || pending}
@@ -576,6 +578,7 @@ export function AssignmentCommercialWorkspaceDialog({
                         <div className="cw-field">
                           <span className="cw-field-label">Base client price</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[120px] text-right text-xs tabular-nums"
                             value={draft.revenue_before_vat}
                             disabled={!canManage || clientLocked || pending || draft.free_for_client}
@@ -586,6 +589,7 @@ export function AssignmentCommercialWorkspaceDialog({
                         <div className="cw-field">
                           <span className="cw-field-label">Agency fee %</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[72px] text-right text-xs"
                             value={draft.agency_fee_percent}
                             disabled={!canManage || clientLocked || pending || draft.free_for_client}
@@ -596,6 +600,7 @@ export function AssignmentCommercialWorkspaceDialog({
                         <div className="cw-field">
                           <span className="cw-field-label">Usage rights · client</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[100px] text-right text-xs tabular-nums"
                             value={draft.usage_rights_amount}
                             disabled={!canManage || clientLocked || pending || draft.free_for_client}
@@ -606,6 +611,7 @@ export function AssignmentCommercialWorkspaceDialog({
                         <div className="cw-field">
                           <span className="cw-field-label">Usage rights · cost</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[100px] text-right text-xs tabular-nums"
                             value={draft.usage_rights_cost}
                             disabled={!canManage || costLocked || pending}
@@ -614,7 +620,7 @@ export function AssignmentCommercialWorkspaceDialog({
                           />
                         </div>
                       </div>
-                      <div className="cw-line-totals">
+                      <div className="cw-line-totals" style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, paddingTop: 12, borderTop: `1px solid ${CS.line}` }}>
                         {[
                           ["Agency fee amount", fmtStat(af, currency)],
                           ["Client total · ex VAT", fmtStat(billable, currency)],
@@ -624,10 +630,10 @@ export function AssignmentCommercialWorkspaceDialog({
                           ["Markup · GP / total cost", markupPct == null ? "—" : markupPct.toFixed(1) + "%"],
                         ].map(([label, value], index) => <div className="cw-field" key={label}>
                           <span className="cw-field-label">{label}</span>
-                          <span className="cw-field-value" style={{ color: index < 3 ? CS.dark : gp < 0 ? CS.critical : CS.green }}>{value}</span>
+                          <span className="cw-field-value" style={{ overflowWrap: "anywhere", color: index < 3 ? CS.dark : gp < 0 ? CS.critical : CS.green }}>{value}</span>
                         </div>)}
                       </div>
-                          <label className="cw-free-client"><input type="checkbox" checked={draft.free_for_client} disabled={!canManage || clientLocked || pending} onChange={event => { const next = toggleFreeClientPrice(draft, draft.revenue_before_vat, draft.usage_rights_amount, event.target.checked); patchDraft(line.id, { free_for_client: next.free_for_client, client_price_before_free: next.client_price_before_free, revenue_before_vat: next.revenue, usage_rights_amount: next.usage }); }} />Free for the client</label>
+                          <label className="cw-free-client" style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 8, padding: "4px 0" }}><input type="checkbox" checked={draft.free_for_client} disabled={!canManage || clientLocked || pending} onChange={event => { const next = toggleFreeClientPrice(draft, draft.revenue_before_vat, draft.usage_rights_amount, event.target.checked); patchDraft(line.id, { free_for_client: next.free_for_client, client_price_before_free: next.client_price_before_free, revenue_before_vat: next.revenue, usage_rights_amount: next.usage }); }} />Free for the client</label>
                     </div>
                   </div>
                 );
