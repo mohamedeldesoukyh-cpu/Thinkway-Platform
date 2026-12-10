@@ -131,7 +131,7 @@ export function VendorOverviewTab({
           <input type="hidden" name="gender" value={gender} />
           <input type="hidden" name="vendor_io_terms_text" value={vendorIoTermsPayload} />
 
-          <VendorLegalSummary vendor={vendor} />
+          <VendorLegalSummary vendor={vendor} managed={managed} />
           <VendorFormSection
             icon={UserIcon}
             title="Profile"

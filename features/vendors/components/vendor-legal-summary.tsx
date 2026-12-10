@@ -2,8 +2,8 @@ import { creatorRegistration } from "@/lib/vendors/creator-registration";
 import type { VendorDetail } from "@/types/database";
 import { VendorLegalAttachment } from './vendor-legal-attachment';
 
-export function VendorLegalSummary({ vendor }: { vendor: VendorDetail }) {
-  const registration = creatorRegistration(vendor);
+export function VendorLegalSummary({ vendor, managed }: { vendor: VendorDetail; managed?: boolean }) {
+  const registration = creatorRegistration(managed === undefined ? vendor : {...vendor, metadata:{...vendor.metadata,has_management_agency:managed}});
   const rows = [
     ["Creator legal / registered name", vendor.legal_name],
     [registration.documentLabel, registration.documentNumber],
