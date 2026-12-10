@@ -54,6 +54,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   return (
     <DashboardShell
       title="Clients"
+      hideDesktopHeader
       hidePageHeader
       platformV6
       workspaceNavActive="clients"

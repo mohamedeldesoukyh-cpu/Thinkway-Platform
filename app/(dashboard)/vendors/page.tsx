@@ -103,6 +103,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     <WorkspaceRedesign>
     <DashboardShell
       title="Commercial CRM"
+      hideDesktopHeader
       hidePageHeader
       platformV6
       containedMain

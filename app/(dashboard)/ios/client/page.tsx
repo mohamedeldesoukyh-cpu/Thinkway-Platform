@@ -27,6 +27,7 @@ export default async function ClientIosPage({ searchParams }: Props) {
   return (
     <DashboardShell
       title="Client IOs"
+      hideDesktopHeader
       hidePageHeader
       platformV6
       containedMain
