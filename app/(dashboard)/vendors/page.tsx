@@ -1,3 +1,4 @@
+import { WorkspaceRedesign } from "@/components/workspace/workspace-redesign";
 import { PageAlert } from "@/components/ui/page-alert";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { AddFromDiscoveryToCrmDialog } from "@/features/vendors/components/new-commercial-creator-dialog";
@@ -99,6 +100,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     (hasFilters ? " · matching filters" : "");
 
   return (
+    <WorkspaceRedesign>
     <DashboardShell
       title="Commercial CRM"
       hidePageHeader
@@ -141,5 +143,6 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
         }
       />
     </DashboardShell>
+    </WorkspaceRedesign>
   );
 }
