@@ -14,6 +14,9 @@ import { createCommercialRevisionService, buildRevisionLinesFromProposals } from
 import { prepareRevisionAssignmentChange } from "../lib/services/commercial/revision-assignment-change";
 import { parseLineAssignment } from "../lib/campaigns/line-assignment";
 import { fromCampaignRow, toQuotationColumns } from "../lib/services/commercial/field-registry";
+import { loadCampaignOperationalBilling } from "../lib/billing/operational-billing-query";
+import { prepareCampaignCommercialForInvoice } from "../lib/billing/repair-invoice-create-pipeline";
+import { insertPackageAssignmentLineItems } from "../lib/billing/invoice-from-deliverables";
 
 async function main() {
   const env = parse(readFileSync(process.argv[2], "utf8"));
@@ -24,6 +27,7 @@ async function main() {
   const admin = createClient(url, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const db = createClient(url, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const campaign = randomUUID(), quotation = randomUUID(), item = randomUUID();
+  const invoice = randomUUID();
   const oldCreator = randomUUID(), newCreator = randomUUID();
   const tag = `QA replacement revision ${randomUUID().slice(0, 8)}`;
   let actor: string | undefined;
@@ -144,7 +148,7 @@ async function main() {
     assert.equal(Number(priceResult.cost_before_vat), 40000);
     console.log("PASS: revenue-only Approve & apply updates the price with two-decimal rounding and preserves creator cost");
     // Match a fresh worker's persisted token after earlier approvals in a warm worker.
-    for (const nextRevenue of [13636.36, 13043.47]) {
+    for (const nextRevenue of [13636.36, 13043.47, 0, 50434.78]) {
       const persisted = await required(db.from("quotation_items")
         .select("id,cost,revenue,af_pct,cost_currency,fx_rate_to_egp,gp_pct,gp_value").eq("id", item).single());
       const expectedToken = JSON.stringify(persisted);
@@ -152,10 +156,11 @@ async function main() {
       assert.equal(await freshSync.loadConcurrencyToken(item), expectedToken, "Warm and fresh instances must use the saved row");
       const before = await freshSync.loadQuotationMaster(item);
       assert.ok(before);
+      console.log("Testing billing correction", before.client_revenue, "->", nextRevenue);
       const next = await service.createRevision({ actorId: actor!, campaignHeaderId: campaign, quotationId: quotation,
         reason: tag + " sequential price correction", concurrencyTokens: { [item]: expectedToken },
         lines: buildRevisionLinesFromProposals([{ commercialLineId: item, assignmentIds: [lineId], current: before,
-          proposed: { client_revenue: nextRevenue } }]) });
+          proposed: { client_revenue: nextRevenue, agency_fee_percent: 15 } }]) });
       assert.ok(next.ok, next.ok ? undefined : next.message);
       assert.ok((await service.submitRevision(next.data.id, actor!)).ok);
       await required(admin.from("quotation_items").update({ revenue: Number(persisted.revenue) + 1 }).eq("id", item));
@@ -167,8 +172,30 @@ async function main() {
       assert.ok(approved.ok, approved.ok ? undefined : approved.message);
       const savedLine = await required(db.from("campaign_lines").select("revenue_before_vat").eq("id", lineId).single());
       assert.equal(Number(savedLine.revenue_before_vat), nextRevenue);
+      const expectedBillable = Math.round((nextRevenue + Math.round(nextRevenue * 15) / 100) * 100) / 100;
+      // Reads must be correct immediately after approval, before any invoice preparation writes.
+      const billing = await loadCampaignOperationalBilling(db, campaign);
+      assert.equal(billing.error, undefined);
+      assert.equal(billing.operational_rows.find(row => row.id === lineId)?.billable_amount, expectedBillable);
+      assert.equal(billing.groups.find(row => row.line_id === lineId)?.total_value, expectedBillable);
+      await prepareCampaignCommercialForInvoice(db, campaign);
+      const allocations = await required(db.from("assignment_deliverables").select("billable_amount,remaining_amount").eq("campaign_line_id", lineId));
+      assert.equal(Math.round(allocations.reduce((sum: number, row: any) => sum + Number(row.billable_amount), 0) * 100) / 100, expectedBillable);
+      const prepared = await loadCampaignOperationalBilling(db, campaign);
+      assert.equal(prepared.operational_rows.find(row => row.id === lineId)?.billable_amount, expectedBillable);
+      assert.equal(Number((await freshSync.loadQuotationMaster(item))?.client_revenue), nextRevenue, "Quotation and assignment must keep the same revised price");
     }
     console.log("PASS: successive price revisions use persisted tokens; real concurrent changes remain blocked");
+    await required(admin.from("invoices").insert({ id: invoice, document_number: `${tag}-INV`, client_id: template.client_id,
+      issue_date: "2026-12-10", currency: "EGP", subtotal: 0, tax_amount: 0, total: 0, created_by: actor }));
+    const generated = await insertPackageAssignmentLineItems(db, invoice, campaign, [lineId], { defaultVatRate: 14 });
+    assert.equal(generated.error, undefined);
+    assert.equal(generated.inserted, 1, "One total assignment line, not one line per deliverable");
+    const invoiceTotals = await required(db.from("invoices").select("revenue_before_vat,revenue_vat_amount,revenue_after_vat").eq("id", invoice).single());
+    assert.equal(Number(invoiceTotals.revenue_before_vat), 58000);
+    assert.equal(Number(invoiceTotals.revenue_vat_amount), 8120);
+    assert.equal(Number(invoiceTotals.revenue_after_vat), 66120);
+    console.log("PASS: actual invoice generation matches revised assignment + 15% fees + 14% VAT");
 
   } catch (error) {
     console.error("Regression failure:", error instanceof Error ? error.message : error);
@@ -177,6 +204,8 @@ async function main() {
     // Only this run's UUIDs are targeted. No shared fixture or business data is removed.
     const cleanupErrors: string[] = [];
     async function remove(query: PromiseLike<any>) { const r = await query; if (r.error) cleanupErrors.push(r.error.message); }
+    await remove(admin.from("invoice_line_items").delete().eq("invoice_id", invoice));
+    await remove(admin.from("invoices").delete().eq("id", invoice));
     // These tables deliberately do not grant service-role deletion. The dev-only
     // SQL runner verifies the project ref and cleans up just this test campaign.
     execFileSync(process.execPath, [runner, "-v", "ON_ERROR_STOP=1", "-c",
