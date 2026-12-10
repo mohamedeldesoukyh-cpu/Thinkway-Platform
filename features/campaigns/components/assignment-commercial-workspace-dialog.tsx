@@ -30,7 +30,7 @@ import {
 import { useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 import type { CampaignLineWorkspace } from "@/features/campaigns/types";
 import type { AssignmentHierarchy } from "@/features/campaigns/types/assignment-hierarchy";
-import { computeAgencyFeeAmount } from "@/lib/assignments/client-billing-commercial";
+import { commercialWorkspaceLineTotals as lineGp, commercialWorkspaceTotals as sumDrafts } from "@/lib/assignments/commercial-workspace-totals";
 import { resolveAssignmentCreatorIdentity } from "@/lib/campaigns/resolve-assignment-creator-label";
 import { commercialWorkspaceCreatorCardClass } from "@/lib/quotations/commercial-workspace/creator-card-class";
 import {
@@ -69,7 +69,7 @@ type AssignmentCommercialWorkspaceDialogProps = {
 type HealthFilter = "all" | "healthy" | "warning" | "critical";
 
 function money(n: number): string {
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
     Number.isFinite(n) ? n : 0
   );
 }
@@ -99,35 +99,6 @@ function draftsEqual(a: CommercialDraft, b: CommercialDraft): boolean {
     a.usage_rights_amount === b.usage_rights_amount &&
     a.usage_rights_cost === b.usage_rights_cost &&
     a.agency_fee_percent === b.agency_fee_percent
-  );
-}
-
-function lineGp(draft: CommercialDraft) {
-  const af = computeAgencyFeeAmount(
-    draft.revenue_before_vat,
-    draft.usage_rights_amount,
-    draft.agency_fee_percent
-  );
-  const billable = draft.revenue_before_vat + draft.usage_rights_amount + af;
-  const gp =
-    billable - draft.cost_before_vat - draft.usage_rights_cost;
-  const gpPct = billable > 0 ? (gp / billable) * 100 : 0;
-  return { af, billable, gp, gpPct };
-}
-
-function sumDrafts(drafts: CommercialDraft[]) {
-  return drafts.reduce(
-    (acc, draft) => {
-      const { af, billable, gp } = lineGp(draft);
-      acc.revenue += draft.revenue_before_vat;
-      acc.cost += draft.cost_before_vat;
-      acc.af += af;
-      acc.ur += draft.usage_rights_amount;
-      acc.billable += billable;
-      acc.gp += gp;
-      return acc;
-    },
-    { revenue: 0, cost: 0, af: 0, ur: 0, billable: 0, gp: 0 }
   );
 }
 
@@ -162,6 +133,20 @@ function StatCard({
       </p>
     </div>
   );
+}
+
+function CommercialTotals({ totals, currency }: { totals: ReturnType<typeof sumDrafts>; currency: string }) {
+  const tone = totals.gp < 0 ? "critical" : "green";
+  return <div className="cw-stat-grid">
+    <StatCard label="Base client price" value={fmtStat(totals.revenue, currency)} />
+    <StatCard label="Usage rights · client" value={fmtStat(totals.ur, currency)} />
+    <StatCard label="Agency fee amount" value={fmtStat(totals.af, currency)} />
+    <StatCard label="Client total · ex VAT" value={fmtStat(totals.billable, currency)} />
+    <StatCard label="Total cost · incl. rights" value={fmtStat(totals.cost, currency)} />
+    <StatCard label="Gross profit" value={fmtStat(totals.gp, currency)} tone={tone} />
+    <StatCard label="Margin · GP / client total" value={totals.gpPct.toFixed(1) + "%"} tone={tone} />
+    <StatCard label="Markup · GP / total cost" value={totals.markupPct == null ? "—" : totals.markupPct.toFixed(1) + "%"} tone={tone} />
+  </div>;
 }
 
 /**
@@ -222,9 +207,9 @@ export function AssignmentCommercialWorkspaceDialog({
   const enriched = useMemo(() => {
     return lines.map((line) => {
       const draft = drafts[line.id] ?? baseline[line.id]!;
-      const { af, billable, gp, gpPct } = lineGp(draft);
+      const { af, billable, cost, gp, gpPct, markupPct } = lineGp(draft);
       const band = resolveProfitabilityBand(gpPct);
-      return { line, draft, af, billable, gp, gpPct, band };
+      return { line, draft, af, billable, cost, gp, gpPct, markupPct, band };
     });
   }, [lines, drafts, baseline]);
 
@@ -370,15 +355,6 @@ export function AssignmentCommercialWorkspaceDialog({
   }
 
   const currency = (currencyCode || hierarchy.currency_code || "EGP").toUpperCase();
-  const selectionGpPct =
-    selectionTotals.billable > 0
-      ? (selectionTotals.gp / selectionTotals.billable) * 100
-      : 0;
-  const assignmentGpPct =
-    assignmentTotals.billable > 0
-      ? (assignmentTotals.gp / assignmentTotals.billable) * 100
-      : 0;
-
   return (
     <>
     <Dialog open={open} onOpenChange={setOpen}>
@@ -396,7 +372,7 @@ export function AssignmentCommercialWorkspaceDialog({
       </DialogTrigger>
       <DialogContent
         showCloseButton
-        className="commercial-workspace-dialog flex h-[min(92vh,820px)] max-h-[min(92vh,820px)] min-h-0 w-[min(98vw,1280px)] max-w-[min(98vw,1280px)] flex-col gap-0 overflow-hidden rounded-xl border-[0.5px] p-0 sm:max-w-[min(98vw,1280px)]"
+        className="commercial-workspace-dialog assignment-commercial-dialog flex h-[min(92vh,820px)] max-h-[min(92vh,820px)] min-h-0 w-[min(98vw,1280px)] max-w-[min(98vw,1280px)] flex-col gap-0 overflow-hidden rounded-xl border-[0.5px] p-0 sm:max-w-[min(98vw,1280px)]"
         style={{ borderColor: CS.line, backgroundColor: "#fff", color: CS.dark }}
       >
         <div
@@ -407,70 +383,32 @@ export function AssignmentCommercialWorkspaceDialog({
             Commercial Workspace
           </DialogTitle>
           <p className="m-0 mt-0.5 text-xs" style={{ color: CS.gray }}>
-            {lines.length} creator lines · linked to Assignments grid · explicit Save
+            {lines.length} creator lines · all amounts exclude VAT · {currency}
             {!canManage ? " · read-only" : null}
           </p>
         </div>
 
         <div
-          className="shrink-0 space-y-3 px-5 py-3"
-          style={{ borderBottom: `0.5px solid ${CS.line}`, background: "#fff" }}
+          className="cw-summary-scroll shrink-0 space-y-3 px-5 py-3"
+          style={{ borderBottom: `0.5px solid ${CS.line}`, background: "#fff", maxHeight: "42vh", overflowY: "auto" }}
         >
-          <div className="grid gap-3 lg:grid-cols-[1fr_1fr_auto]">
+          <div className="grid gap-3">
             <div className="cgroup quotation-creator-card">
               <div className="cw-kpi-inner">
                 <p className="cw-kpi-title">Selection · {selected.size}</p>
-                <div className="cw-stat-grid">
-                  <StatCard
-                    label="Revenue"
-                    value={fmtStat(selectionTotals.revenue, currency)}
-                  />
-                  <StatCard
-                    label="Cost"
-                    value={fmtStat(selectionTotals.cost, currency)}
-                  />
-                  <StatCard
-                    label="GP"
-                    value={fmtStat(selectionTotals.gp, currency)}
-                    tone="green"
-                  />
-                  <StatCard
-                    label="GP %"
-                    value={`${selectionGpPct.toFixed(1)}%`}
-                    tone="green"
-                  />
-                </div>
+                <CommercialTotals totals={selectionTotals} currency={currency} />
               </div>
             </div>
             <div className="cgroup quotation-creator-card">
               <div className="cw-kpi-inner">
                 <p className="cw-kpi-title">Assignments · {lines.length}</p>
-                <div className="cw-stat-grid">
-                  <StatCard
-                    label="Revenue"
-                    value={fmtStat(assignmentTotals.revenue, currency)}
-                  />
-                  <StatCard
-                    label="Cost"
-                    value={fmtStat(assignmentTotals.cost, currency)}
-                  />
-                  <StatCard
-                    label="GP"
-                    value={fmtStat(assignmentTotals.gp, currency)}
-                    tone="green"
-                  />
-                  <StatCard
-                    label="GP %"
-                    value={`${assignmentGpPct.toFixed(1)}%`}
-                    tone="green"
-                  />
-                </div>
+                <CommercialTotals totals={assignmentTotals} currency={currency} />
               </div>
             </div>
             <div className="cgroup quotation-creator-card min-w-[148px]">
               <div className="cw-kpi-inner">
                 <p className="cw-kpi-title">Commercial Health</p>
-                <div className="cw-health-stack">
+                <div className="cw-health-stack" style={{ flexDirection: "row", flexWrap: "wrap" }}>
                   {(
                     [
                       ["healthy", "Healthy", health.healthy, "quotation-creator-card--green"],
@@ -485,6 +423,7 @@ export function AssignmentCommercialWorkspaceDialog({
                   ).map(([filter, label, count, cardClass]) => (
                     <button
                       key={filter}
+                      style={{ flex: 1, minWidth: 120 }}
                       type="button"
                       onClick={() =>
                         setHealthFilter((prev) => (prev === filter ? "all" : filter))
@@ -556,7 +495,7 @@ export function AssignmentCommercialWorkspaceDialog({
                 </div>
               </div>
             ) : (
-              filtered.map(({ line, draft, gp, gpPct, band }) => {
+              filtered.map(({ line, draft, af, billable, cost, gp, gpPct, markupPct, band }) => {
                 const identity = resolveAssignmentCreatorIdentity(line);
                 const clientLocked = line.commercial_client_locked ?? line.revenue_locked;
                 const costLocked = line.commercial_cost_locked ?? line.cost_locked;
@@ -576,7 +515,7 @@ export function AssignmentCommercialWorkspaceDialog({
                       !isSelected && "cw-card-row--dimmed"
                     )}
                   >
-                    <div className="cw-card-row">
+                    <div className="cw-card-row" style={{ display: "grid", gridTemplateColumns: "18px 64px minmax(0, 1fr)", gap: 12 }}>
                       <Checkbox
                         checked={isSelected}
                         onCheckedChange={() => {
@@ -624,10 +563,11 @@ export function AssignmentCommercialWorkspaceDialog({
                         </div>
                       </div>
 
-                      <div className="cw-card-fields">
+                      <div className="cw-card-fields" style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(115px, 1fr))", gap: 12 }}>
                         <div className="cw-field">
-                          <span className="cw-field-label">Cost</span>
+                          <span className="cw-field-label">Creator cost</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[120px] text-right text-xs tabular-nums"
                             value={draft.cost_before_vat}
                             disabled={!canManage || costLocked || pending}
@@ -636,8 +576,9 @@ export function AssignmentCommercialWorkspaceDialog({
                           />
                         </div>
                         <div className="cw-field">
-                          <span className="cw-field-label">Revenue</span>
+                          <span className="cw-field-label">Base client price</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[120px] text-right text-xs tabular-nums"
                             value={draft.revenue_before_vat}
                             disabled={!canManage || clientLocked || pending || draft.free_for_client}
@@ -646,8 +587,9 @@ export function AssignmentCommercialWorkspaceDialog({
                           />
                         </div>
                         <div className="cw-field">
-                          <span className="cw-field-label">AF %</span>
+                          <span className="cw-field-label">Agency fee %</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[72px] text-right text-xs"
                             value={draft.agency_fee_percent}
                             disabled={!canManage || clientLocked || pending || draft.free_for_client}
@@ -656,8 +598,9 @@ export function AssignmentCommercialWorkspaceDialog({
                           />
                         </div>
                         <div className="cw-field">
-                          <span className="cw-field-label">UR Rev</span>
+                          <span className="cw-field-label">Usage rights · client</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[100px] text-right text-xs tabular-nums"
                             value={draft.usage_rights_amount}
                             disabled={!canManage || clientLocked || pending || draft.free_for_client}
@@ -666,8 +609,9 @@ export function AssignmentCommercialWorkspaceDialog({
                           />
                         </div>
                         <div className="cw-field">
-                          <span className="cw-field-label">UR Cost</span>
+                          <span className="cw-field-label">Usage rights · cost</span>
                           <QuotationDecimalInput
+                            style={{ width: "100%", minWidth: 0 }}
                             className="h-8 w-[100px] text-right text-xs tabular-nums"
                             value={draft.usage_rights_cost}
                             disabled={!canManage || costLocked || pending}
@@ -675,16 +619,21 @@ export function AssignmentCommercialWorkspaceDialog({
                             onCommit={value => patchDraft(line.id, { usage_rights_cost: value })}
                           />
                         </div>
-                        <div className="cw-field">
-                          <span className="cw-field-label">GP</span>
-                          <span className="cw-field-value">{money(gp)}</span>
-                        </div>
-                        <div className="cw-field">
-                          <span className="cw-field-label">GP %</span>
-                          <span className="cw-field-value">{gpPct.toFixed(1)}%</span>
-                        </div>
                       </div>
-                          <label style={{ display: "flex", gap: 8, paddingTop: 20, paddingBottom: 12 }}><input type="checkbox" checked={draft.free_for_client} disabled={!canManage || clientLocked || pending} onChange={event => { const next = toggleFreeClientPrice(draft, draft.revenue_before_vat, draft.usage_rights_amount, event.target.checked); patchDraft(line.id, { free_for_client: next.free_for_client, client_price_before_free: next.client_price_before_free, revenue_before_vat: next.revenue, usage_rights_amount: next.usage }); }} />Free for the client</label>
+                      <div className="cw-line-totals" style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, paddingTop: 12, borderTop: `1px solid ${CS.line}` }}>
+                        {[
+                          ["Agency fee amount", fmtStat(af, currency)],
+                          ["Client total · ex VAT", fmtStat(billable, currency)],
+                          ["Total cost · incl. rights", fmtStat(cost, currency)],
+                          ["Gross profit", fmtStat(gp, currency)],
+                          ["Margin · GP / client total", gpPct.toFixed(1) + "%"],
+                          ["Markup · GP / total cost", markupPct == null ? "—" : markupPct.toFixed(1) + "%"],
+                        ].map(([label, value], index) => <div className="cw-field" key={label}>
+                          <span className="cw-field-label">{label}</span>
+                          <span className="cw-field-value" style={{ overflowWrap: "anywhere", color: index < 3 ? CS.dark : gp < 0 ? CS.critical : CS.green }}>{value}</span>
+                        </div>)}
+                      </div>
+                          <label className="cw-free-client" style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 8, padding: "4px 0" }}><input type="checkbox" checked={draft.free_for_client} disabled={!canManage || clientLocked || pending} onChange={event => { const next = toggleFreeClientPrice(draft, draft.revenue_before_vat, draft.usage_rights_amount, event.target.checked); patchDraft(line.id, { free_for_client: next.free_for_client, client_price_before_free: next.client_price_before_free, revenue_before_vat: next.revenue, usage_rights_amount: next.usage }); }} />Free for the client</label>
                     </div>
                   </div>
                 );
