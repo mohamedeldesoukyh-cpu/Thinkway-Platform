@@ -119,10 +119,7 @@
 
 .crm-list .tw-frozen :is(.tw-mast,.tw-step2,.tw-mh,.tw-mb,.tw-sb),.crm-list .tw-frozen .tw-ms2 > div{transition:padding .2s var(--tw-ez),font-size .2s var(--tw-ez)}
 @media(prefers-reduced-motion:reduce){.crm-list .tw-frozen *{transition:none}}
-@media(max-height:720px){
-  .crm-list .tw-frozen .tw-ms2{display:none}
-  .crm-list .tw-frozen{padding-bottom:4px}
-}
+
 /* ---- assignments toolbar + selection bar ---- */
 .crm-list .tw-b.save{border-color:#BFE6D5;color:var(--tw-ok);background:var(--tw-surface, #fff)}
 .crm-list .tw-b.save:hover{border-color:var(--tw-ok);background:var(--tw-okb, #F4FBF8)}
@@ -209,7 +206,7 @@
 
 /* one pill replaces the whole completeness block */
 
-.crm-list .tw-frozen .tw-ms2{overflow:hidden;max-height:80px;opacity:1;
+.crm-list .tw-frozen .tw-ms2{overflow:hidden;max-height:none;opacity:1;
  transition:max-height .26s var(--tw-ez),opacity .18s var(--tw-ez)}
 .crm-list .tw-frozen .tw-mh{transition:padding .26s var(--tw-ez)}
 @media(prefers-reduced-motion:reduce){
@@ -226,11 +223,9 @@
 .crm-list .tw-rdy2 b{font:600 11px 'Geist Mono',monospace;color:var(--tw-mut)}
 .crm-list .tw-rdy2.z b{color:var(--tw-bad)}
 .crm-list .tw-pg{display:flex;align-items:center;gap:5px;padding:11px 15px;border-top:1px solid var(--tw-hair)}
-.crm-list .tw-pg button{min-width:29px;height:29px;padding:0 8px;border:1px solid var(--tw-line);
- border-radius:8px;background:var(--tw-surface, #fff);cursor:pointer;font:600 11.5px 'Geist Mono',monospace;
- color:var(--tw-ink2)}
-.crm-list .tw-pg button:hover{border-color:rgba(0,87,255,.4);color:var(--tw-bi)}
-.crm-list .tw-pg button.on{background:var(--tw-blue);border-color:var(--tw-blue);color:#fff}
+
+
+
 
 
 /* ===== React shell integration ===== */
