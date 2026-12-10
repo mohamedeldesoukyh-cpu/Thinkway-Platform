@@ -275,7 +275,7 @@ export async function lineHasAssignmentDeliverables(
 }
 
 export const CAMPAIGN_LINE_INVOICE_COMMERCIAL_SELECT =
-  "id, document_number, name, revenue, revenue_before_vat, usage_rights_amount, agency_fee_amount, agency_fee_percent, revenue_vat_percent, revenue_vat_exempt, remaining_amount";
+  "id, document_number, name, revenue, revenue_before_vat, usage_rights_amount, agency_fee_amount, agency_fee_percent, revenue_vat_percent, revenue_vat_exempt";
 
 export function resolveExpectedLineBillable(
   line: {
