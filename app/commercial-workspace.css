@@ -199,3 +199,14 @@
   line-height: 1.2;
 }
 
+/* Assignment pricing: show the full client-to-profit reconciliation. */
+.assignment-commercial-dialog .cw-summary-scroll { max-height: 42vh; overflow-y: auto; }
+.assignment-commercial-dialog .cw-health-stack { flex-direction: row; flex-wrap: wrap; }
+.assignment-commercial-dialog .cw-health-stack > button { flex: 1; min-width: 120px; }
+.assignment-commercial-dialog .cw-card-row { display: grid; grid-template-columns: 18px 64px minmax(0, 1fr); gap: 12px; }
+.assignment-commercial-dialog .cw-card-fields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 12px; }
+.assignment-commercial-dialog .cw-card-fields input { width: 100%; min-width: 0; }
+.assignment-commercial-dialog .cw-line-totals { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding-top: 12px; border-top: 1px solid #e3e8f2; }
+.assignment-commercial-dialog .cw-free-client { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.assignment-commercial-dialog .cw-field-value { overflow-wrap: anywhere; }
+
