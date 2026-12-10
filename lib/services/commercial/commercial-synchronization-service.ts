@@ -340,7 +340,7 @@ export class CommercialSynchronizationService {
               : input.source.side === "campaign"
                 ? ("rates_only" as const)
                 : ("equal_split" as const),
-          concurrencyToken: nextToken,
+          concurrencyToken: (await this.ports.loadConcurrencyToken(registry.commercialLineId)) ?? nextToken,
           recalculated,
         };
       });
