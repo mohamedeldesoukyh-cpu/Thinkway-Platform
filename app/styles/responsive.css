@@ -178,7 +178,7 @@ html[data-companion-window="1"] .mobile-app-navigation { display: none; }
 @media (pointer: coarse) {
   [data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [role="tab"], .discovery-top-nav-tabs a, .cw .tab, .cw .signout, .tw-review .btn { min-height: 44px; }
   [data-slot="button"]:has(> svg:only-child), [data-slot="dialog-close"], [data-slot="sheet-close"] { min-width: 44px; }
-  :is(.finance-suite, .client-detail-suite, .vendor-detail-suite, .vendors-list-suite, .campaigns-list-suite, .twcd, .discovery-suite) .tw-b {
+  :is(.finance-suite, .client-detail-suite, .vendor-detail-suite, .crm-list, .campaigns-list-suite, .twcd, .discovery-suite) .tw-b {
     min-height: 44px;
   }
 }
@@ -193,7 +193,7 @@ html[data-companion-window="1"] .mobile-app-navigation { display: none; }
   .thinkway-platform-v6 .platform-v6-section-actions { flex-wrap: wrap; }
   .thinkway-platform-v6 .platform-v6-page-header { min-width: 0; overflow-wrap: anywhere; }
   /* Frozen suite headers use negative desktop gutters; keep controls in bounds. */
-  :is(.client-detail-suite, .vendor-detail-suite, .vendors-list-suite) > .tw-frozen {
+  :is(.client-detail-suite, .vendor-detail-suite, .crm-list) > .tw-frozen {
     margin-inline: 0;
     padding-inline: 0;
   }
