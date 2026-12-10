@@ -130,6 +130,19 @@ async function main() {
     assert.equal(currentIo.approved_at, null);
     assert.equal(currentIo.status, "draft");
     console.log("PASS: dev revision persisted, reopened, approved; creator, scope and cost applied; client revenue unchanged");
+    // Revenue-only price correction follows the same Approve & apply path.
+    const revenueCurrent = await sync.loadQuotationMaster(item);
+    assert.ok(revenueCurrent);
+    const priceRevision = await service.createRevision({ actorId: actor!, campaignHeaderId: campaign, quotationId: quotation, reason: `${tag} price change`,
+      lines: buildRevisionLinesFromProposals([{ commercialLineId: item, assignmentIds: [lineId], current: revenueCurrent, proposed: { client_revenue: 50434.7826 } }]) });
+    assert.ok(priceRevision.ok, priceRevision.ok ? undefined : priceRevision.message);
+    assert.ok((await service.submitRevision(priceRevision.data.id, actor!)).ok);
+    const priceApplied = await reopened.approveAndApplyRevision(priceRevision.data.id, actor!);
+    assert.ok(priceApplied.ok, priceApplied.ok ? undefined : priceApplied.message);
+    const priceResult = await required(db.from("campaign_lines").select("revenue_before_vat,cost_before_vat").eq("id", lineId).single());
+    assert.equal(Number(priceResult.revenue_before_vat), 50434.78);
+    assert.equal(Number(priceResult.cost_before_vat), 40000);
+    console.log("PASS: revenue-only Approve & apply updates the price with two-decimal rounding and preserves creator cost");
   } catch (error) {
     console.error("Regression failure:", error instanceof Error ? error.message : error);
     throw error;
