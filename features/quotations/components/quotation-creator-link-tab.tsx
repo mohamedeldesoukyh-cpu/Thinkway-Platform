@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { recoverQuotationClipboardLinks, insertQuotationClipboardLinks } from "../quotation-link-paste";
 import { addQuotationProfileLinks, previewQuotationProfileLinks } from "../quotation-profile-link-actions";
 import { parseQuotationProfileLinks, QUOTATION_LINK_LIMIT, type QuotationLinkPreview, type QuotationLinkOutcome } from "../quotation-profile-links";
 
@@ -77,6 +78,20 @@ export function QuotationCreatorLinkTab({ quotationId, onAdded, onPendingChange 
     <Textarea id="quotation-creator-profile-links" value={raw} disabled={pending} rows={7}
       className="min-h-40 resize-y rounded-lg border-slate-200 bg-white font-mono text-sm"
       placeholder={"Paste links or text containing profile links…\nhttps://www.instagram.com/username/\nhttps://www.tiktok.com/@username"}
+      onPaste={event => {
+        const clipboard = event.clipboardData;
+        const html = clipboard.getData("text/html");
+        // Parse clipboard markup in an inert document; never insert it into the page.
+        const hrefs = html ? Array.from(new DOMParser().parseFromString(html, "text/html").querySelectorAll("a[href]"), anchor => anchor.getAttribute("href") ?? "") : [];
+        const links = recoverQuotationClipboardLinks(clipboard.getData("text/plain"), hrefs, clipboard.getData("text/uri-list"));
+        if (!links) return;
+        event.preventDefault();
+        const input = event.currentTarget;
+        const next = insertQuotationClipboardLinks(input.value, input.selectionStart, input.selectionEnd, links);
+        setRaw(next.value);
+        setError(null);
+        requestAnimationFrame(() => input.setSelectionRange(next.caret, next.caret));
+      }}
       onChange={event => { setRaw(event.target.value); setError(null); }} />
     <p className="text-xs leading-relaxed text-slate-500">Only profile links are extracted from pasted text. Up to {QUOTATION_LINK_LIMIT} unique links per batch. Existing Discovery profiles are reused without enrichment; creators already in this quotation are skipped.</p>
     {parsed.profiles.length > 0 && <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm" aria-live="polite">
@@ -98,7 +113,7 @@ export function QuotationCreatorLinkTab({ quotationId, onAdded, onPendingChange 
       <b>{parsed.invalid.length} unsupported or non-profile links will be ignored</b>
       {parsed.invalid.map((url, index) => <p className="break-all" key={`${index}:${url}`}>{url}</p>)}
     </div>}
-    {raw.trim() && !parsed.profiles.length && <p role="alert" className="text-sm text-amber-700">No supported profile links found. Paste Instagram, TikTok, YouTube, Facebook, Snapchat, or X profile URLs.</p>}
+    {raw.trim() && !parsed.profiles.length && <p role="alert" className="text-sm text-amber-700">No profile URLs found. If Google Sheets pasted only names, use Copy link on the cell’s hyperlink, then paste here.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {previewError && <Button type="button" variant="outline" onClick={() => { setChecked(null); setRetry(value => value + 1); }}>Retry check</Button>}
     <Button type="button" disabled={pending || !preview?.toAdd || overLimit} onClick={addCreators}>
