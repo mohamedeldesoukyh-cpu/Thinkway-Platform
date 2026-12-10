@@ -90,6 +90,8 @@ export function VendorLegalTab({
       <fieldset disabled={managed} className={managed ? "min-w-0 opacity-50" : "min-w-0"}>
       <VendorFormSection icon={FileTextIcon} title="Registration & certificates" description="Legal identification and tax details used for creator registration.">
         <VendorFormGrid className="lg:grid-cols-3">
+          <VendorFormField label="Legal name" htmlFor="legal-profile-name"><Input id="legal-profile-name" name="legal_name" defaultValue={vendor.legal_name??''} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/></VendorFormField>
+          <VendorFormField label="Email" htmlFor="legal-profile-email"><Input id="legal-profile-email" name="email" type="email" defaultValue={vendor.email??''} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/></VendorFormField>
           <VendorFormField label="Legal document type" htmlFor="legal_document_type"><select id="legal_document_type" name="legal_document_type" value={documentType} onChange={e=>setDocumentType(e.target.value as 'trade_license'|'national_id')} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}><option value="trade_license">Trade License / CR</option><option value="national_id">ID</option></select></VendorFormField>
           <VendorFormField label={documentType==='trade_license'?'Trade License / CR number':'ID number'} htmlFor={documentType==='trade_license'?'trade_license':'national_id_number'}>
             <Input key={documentType} id={documentType==='trade_license'?'trade_license':'national_id_number'} name={documentType==='trade_license'?'trade_license':'national_id_number'} maxLength={100} value={numbers[documentType]} onChange={e=>setNumbers(current=>({...current,[documentType]:e.target.value}))} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/>
@@ -98,7 +100,7 @@ export function VendorLegalTab({
           {([['vat_number','VAT number'],['tax_id','Tax ID']] as const).map(([key,label])=><VendorFormField key={key} label={label} htmlFor={key}><Input id={key} name={key} maxLength={100} defaultValue={key==='tax_id'?(vendor.tax_registration_number??''):value(key)} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/></VendorFormField>)}
         </VendorFormGrid>
 
-        <div className="mt-4 grid gap-3"><VendorLegalAttachment vendor={vendor} type={documentType} label={documentType==='trade_license'?'Trade License / CR':'ID'}/><VendorLegalAttachment vendor={vendor} type="tax_document" label="tax certificate"/></div>
+        <div className="mt-4 grid gap-3"><VendorLegalAttachment vendor={vendor} type={documentType} label={documentType==='trade_license'?'Trade License / CR':'ID'}/><VendorLegalAttachment vendor={vendor} type="vat_certificate" label="VAT certificate"/><VendorLegalAttachment vendor={vendor} type="tax_card" label="tax card"/><VendorLegalAttachment vendor={vendor} type="tax_document" label="other tax document"/></div>
       </VendorFormSection>
       <VendorFormSection icon={MapPinIcon} title="Registered address" description="Legal address for registration and invoicing."><VendorFormGrid className="lg:grid-cols-3">
         {([['legal_address_line1','Address line 1'],['legal_address_line2','Address line 2'],['legal_address_city','City'],['legal_address_country','Country'],['legal_address_postal_code','Postal code']] as const).map(([key,label])=><VendorFormField key={key} label={label} htmlFor={key}><Input id={key} name={key} defaultValue={value(key)} disabled={isPending} className={VENDOR_FORM_INPUT_CLASS}/></VendorFormField>)}
