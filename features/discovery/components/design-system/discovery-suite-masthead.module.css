@@ -1,6 +1,6 @@
 
 .campaign.campaign.campaign { padding: 0; margin: 0; }
-.campaign.campaign.campaign :global(.tw-mast) { isolation: isolate; background: var(--wr-gradient, linear-gradient(135deg,#0040cc,#0057ff 45%,#1a6fff)); color: #fff; border: 0; border-radius: 0; box-shadow: none; }
+.campaign.campaign.campaign :global(.tw-mast) { position:relative; overflow:hidden; isolation: isolate; background: var(--wr-gradient, linear-gradient(135deg,#0040cc,#0057ff 45%,#1a6fff)); color: #fff; border: 0; border-radius: 0; box-shadow: none; }
 .campaign.campaign.campaign :global(.tw-mast)::before { display: none; }
 .campaign.campaign.campaign :global(.tw-mast)::after { content: ""; position: absolute; inset-inline-start: auto; inset-inline-end: -80px; top: -120px; width: 280px; height: 280px; border: 46px solid rgb(255 255 255 / 7%); border-radius: 50%; background: none; z-index: -1; pointer-events: none; }
 .campaign.campaign.campaign :global(.tw-mh) { padding: 16px; background: transparent; }

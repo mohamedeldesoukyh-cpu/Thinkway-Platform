@@ -1,6 +1,6 @@
 /* Vendors / Commercial CRM list suite.
  * Source: tmp-preview/vendors-list.html
- * Scoped to .vendors-list-suite " do not edit frozen discovery.css.
+ * Scoped to .crm-list " do not edit frozen discovery.css.
  */
 
 
@@ -10,27 +10,27 @@
 /* Thinkway finance suite. Every selector scoped to .tw-*. One grid engine:
    .tw-g sets its own track list per page via --cols, so a header, its rows and
    its footer can never disagree about column count. */
-.vendors-list-suite *,.vendors-list-suite *::before,.vendors-list-suite *::after{box-sizing:border-box}
+.crm-list *,.crm-list *::before,.crm-list *::after{box-sizing:border-box}
 /* ---------- nav ---------- */
-.vendors-list-suite .tw-main{min-width:0}
+.crm-list .tw-main{min-width:0}
 /* ---------- head ---------- */
 /* ---------- kpi ---------- */
 /* ---------- card + universal grid ---------- */
-.vendors-list-suite .tw-c{background:var(--tw-surface, #fff);box-shadow:var(--tw-ring);overflow:hidden}
-.vendors-list-suite .tw-ch{display:flex;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--tw-line)}
-.vendors-list-suite .tw-ct{font-weight:600}
-.vendors-list-suite .tw-cs{font-size:11px;color:var(--tw-mut)}
+.crm-list .tw-c{background:var(--tw-surface, #fff);box-shadow:var(--tw-ring);overflow:hidden}
+.crm-list .tw-ch{display:flex;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--tw-line)}
+.crm-list .tw-ct{font-weight:600}
+.crm-list .tw-cs{font-size:11px;color:var(--tw-mut)}
 /* ---------- cell types ---------- */
-.vendors-list-suite .tw-id{font:600 12px 'Geist Mono',monospace;letter-spacing:-.3px;color:var(--tw-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vendors-list-suite .tw-nm{font-size:13px;font-weight:600;letter-spacing:-.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vendors-list-suite .tw-t{font-size:12px;color:var(--tw-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vendors-list-suite .tw-v{font:600 12.5px 'Geist Mono',monospace;font-variant-numeric:tabular-nums;letter-spacing:-.3px;text-align:right;white-space:nowrap}
-.vendors-list-suite .tw-v.z{color:#B6BECD;font-weight:500}
-.vendors-list-suite .tw-miss{color:#A9B2C3;font-style:italic;font-size:11.5px}
-.vendors-list-suite .tw-act{display:flex;align-items:center;gap:4px;justify-content:flex-end}
-.vendors-list-suite .tw-note{border-radius:9px;background:var(--tw-soft);color:var(--tw-ink2)}
-.vendors-list-suite .tw-note.bad{background:var(--tw-badb);color:var(--tw-bad)}
-@media(prefers-reduced-motion:reduce){.vendors-list-suite :is(.tw-b,.tw-r){transition:none}}
+.crm-list .tw-id{display:block;max-width:100%;font:600 12px 'Geist Mono',monospace;letter-spacing:-.3px;color:var(--tw-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crm-list .tw-nm{font-size:13px;font-weight:600;letter-spacing:-.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm-list .tw-t{display:block;font-size:12px;color:var(--tw-ink2);overflow-wrap:anywhere;white-space:normal}
+.crm-list .tw-v{font:600 12.5px 'Geist Mono',monospace;font-variant-numeric:tabular-nums;letter-spacing:-.3px;text-align:right;white-space:nowrap}
+.crm-list .tw-v.z{color:#B6BECD;font-weight:500}
+.crm-list .tw-miss{color:#A9B2C3;font-style:italic;font-size:11.5px}
+.crm-list .tw-act{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.crm-list .tw-note{border-radius:9px;background:var(--tw-soft);color:var(--tw-ink2)}
+.crm-list .tw-note.bad{background:var(--tw-badb);color:var(--tw-bad)}
+@media(prefers-reduced-motion:reduce){.crm-list :is(.tw-b,.tw-r){transition:none}}
 /* ============ Thinkway identity cards " treasury + reports ============ */
 /* the mark: two overlapping rings, the Thinkway "way" cut, drawn in CSS only */
 /* ===== campaign detail additions ===== */
@@ -50,7 +50,7 @@
 /* activity feed */
 /* jump links */
 /* ===== calmer shell: more air, fewer things at once ===== */
-.vendors-list-suite .tw-note{line-height:1.6}
+.crm-list .tw-note{line-height:1.6}
 /* hero */
 /* metrics: roomier */
 /* status strip */
@@ -64,70 +64,67 @@
 /* expandable detail panels */
 /* ============ compact header + one visual language ============ */
 /* ---- masthead: hero + metrics + status in ONE band ---- */
-.vendors-list-suite .tw-mast{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:var(--tw-surface, #fff);
+.crm-list .tw-mast{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;background:var(--tw-surface, #fff);
  box-shadow:var(--tw-ring)}
-.vendors-list-suite .tw-mast::before{content:"";position:absolute;z-index:-1;inset:0}
-.vendors-list-suite .tw-mast::after{content:"";position:absolute;z-index:-1;
+.crm-list .tw-mast::before{content:"";position:absolute;z-index:-1;inset:0}
+.crm-list .tw-mast::after{content:"";position:absolute;z-index:-1;
  border-radius:50%;border:34px solid rgba(255,255,255,.11)}
-.vendors-list-suite .tw-mh{display:flex;align-items:center;flex-wrap:wrap;color:#fff}
-.vendors-list-suite .tw-mh .id{font:600 10px 'Geist Mono',monospace;letter-spacing:.2px;padding:2px 7px;border-radius:6px;
+.crm-list .tw-mh{display:flex;align-items:center;flex-wrap:wrap;color:#fff}
+.crm-list .tw-mh .id{font:600 10px 'Geist Mono',monospace;letter-spacing:.2px;padding:2px 7px;border-radius:6px;
  background:rgba(255,255,255,.16);color:#fff}
-.vendors-list-suite .tw-mh h1{font:600 19px 'Geist',sans-serif;letter-spacing:-.5px;color:#fff}
-.vendors-list-suite .tw-mh .sub{font-size:11.5px;color:rgba(255,255,255,.74)}
-.vendors-list-suite .tw-mh .st{padding:3px 9px;border-radius:999px;font:600 10px 'Geist',sans-serif;
+.crm-list .tw-mh h1{font:600 19px 'Geist',sans-serif;letter-spacing:-.5px;color:#fff}
+.crm-list .tw-mh .sub{font-size:11.5px;color:rgba(255,255,255,.74)}
+.crm-list .tw-mh .st{padding:3px 9px;border-radius:999px;font:600 10px 'Geist',sans-serif;
  background:rgba(255,255,255,.18);color:#fff}
-.vendors-list-suite .tw-mh .st.r{background:var(--tw-surface, #fff);color:var(--tw-bad)}
+.crm-list .tw-mh .st.r{background:var(--tw-surface, #fff);color:var(--tw-bad)}
 /* blocker line inside masthead */
 /* action row on white */
 /* metric + status: one dense strip */
-.vendors-list-suite .tw-ms2{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:0;background:var(--tw-surface, #fff);
+.crm-list .tw-ms2{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:0;background:var(--tw-surface, #fff);
  border-top:1px solid var(--tw-hair)}
-.vendors-list-suite .tw-ms2 > div{border-right:1px solid var(--tw-hair)}
-.vendors-list-suite .tw-ms2 > div:last-child{border-right:0}
-.vendors-list-suite .tw-ms2 i{display:block;font-style:normal;font-weight:700;letter-spacing:.6px;
+.crm-list .tw-ms2 > div{border-right:1px solid var(--tw-hair)}
+.crm-list .tw-ms2 > div:last-child{border-right:0}
+.crm-list .tw-ms2 i{display:block;font-style:normal;font-weight:700;letter-spacing:.6px;
  text-transform:uppercase;color:var(--tw-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vendors-list-suite .tw-ms2 b{display:block;font:600 14px 'Geist',sans-serif;letter-spacing:-.35px;white-space:nowrap}
-.vendors-list-suite .tw-ms2 b.g{color:var(--tw-ok)}
-.vendors-list-suite .tw-ms2 b.r{color:var(--tw-bad)}
-.vendors-list-suite .tw-ms2 b.s{font-weight:600}
+.crm-list .tw-ms2 b{display:block;font:600 14px 'Geist',sans-serif;letter-spacing:-.35px;white-space:nowrap}
+.crm-list .tw-ms2 b.g{color:var(--tw-ok)}
+.crm-list .tw-ms2 b.r{color:var(--tw-bad)}
+.crm-list .tw-ms2 b.s{font-weight:600}
 /* ---- stepper: shorter ---- */
 /* ---- overview cards: smaller, same identity as masthead ---- */
 /* generic cards a touch tighter */
-.vendors-list-suite .tw-c{margin-bottom:11px;border-radius:12px}
-.vendors-list-suite .tw-ch{padding:11px 14px;gap:9px}
-.vendors-list-suite .tw-ct{font-size:12.5px}
-.vendors-list-suite .tw-note{margin:0 14px 12px;padding:11px 13px;font-size:11.5px}
+.crm-list .tw-c{margin-bottom:11px;border-radius:12px}
+.crm-list .tw-ch{padding:11px 14px;gap:9px}
+.crm-list .tw-ct{font-size:12.5px}
+.crm-list .tw-note{margin:0 14px 12px;padding:11px 13px;font-size:11.5px}
 /* ---- card headers: gradient on the element itself, so it can never clip ---- */
 /* two tones only: brand blue by default, navy for neutral/secondary */
 /* alert state is a thin rail, not a different hue */
 /* masthead ring sits behind text, never over it */
-.vendors-list-suite .tw-mast::after{left:auto;right:34%;top:-96px;width:196px;height:196px;border-width:30px}
-.vendors-list-suite .tw-mh h1,.vendors-list-suite .tw-mh :is(.id,.sub,.st){position:relative;z-index:1}
+.crm-list .tw-mast::after{left:auto;right:34%;top:-96px;width:196px;height:196px;border-width:30px}
+.crm-list .tw-mh h1,.crm-list .tw-mh :is(.id,.sub,.st){position:relative;z-index:1}
 /* ============ lighter cards, wider, frozen header ============ */
 /* wider: 3 across instead of 5 */
 /* light headers " tint + ink text, brand blue only as accent */
 /* roomier rows now the cards are wider */
 /* masthead: lighter too, keeps brand but stops shouting */
-.vendors-list-suite .tw-mast::before{background:linear-gradient(107deg,#0B3DBF 0%,#0F55E8 34%,#3D82FF 62%,#8FB6FF 100%)}
-.vendors-list-suite .tw-mast::after{border-color:rgba(255,255,255,.13)}
+.crm-list .tw-mast::before{background:linear-gradient(107deg,#0B3DBF 0%,#0F55E8 34%,#3D82FF 62%,#8FB6FF 100%)}
+.crm-list .tw-mast::after{border-color:rgba(255,255,255,.13)}
 /* ---- freeze everything above the tabs ---- */
-.vendors-list-suite .tw-frozen{background:var(--tw-bg);
+.crm-list .tw-frozen{background:var(--tw-bg);
  margin:0 -14px;padding:0 14px 6px;box-shadow:0 6px 16px -12px rgba(11,15,26,.28)}
-.vendors-list-suite .tw-frozen :is(.tw-mast,.tw-step2){margin-bottom:8px}
+.crm-list .tw-frozen :is(.tw-mast,.tw-step2){margin-bottom:8px}
 /* compact once scrolled: drop the action row and the blocker detail line */
 
 
-.vendors-list-suite .tw-frozen :is(.tw-mast,.tw-step2,.tw-mh,.tw-mb,.tw-sb),.vendors-list-suite .tw-frozen .tw-ms2 > div{transition:padding .2s var(--tw-ez),font-size .2s var(--tw-ez)}
-@media(prefers-reduced-motion:reduce){.vendors-list-suite .tw-frozen *{transition:none}}
-@media(max-height:720px){
-  .vendors-list-suite .tw-frozen .tw-ms2{display:none}
-  .vendors-list-suite .tw-frozen{padding-bottom:4px}
-}
+.crm-list .tw-frozen :is(.tw-mast,.tw-step2,.tw-mh,.tw-mb,.tw-sb),.crm-list .tw-frozen .tw-ms2 > div{transition:padding .2s var(--tw-ez),font-size .2s var(--tw-ez)}
+@media(prefers-reduced-motion:reduce){.crm-list .tw-frozen *{transition:none}}
+
 /* ---- assignments toolbar + selection bar ---- */
-.vendors-list-suite .tw-b.save{border-color:#BFE6D5;color:var(--tw-ok);background:var(--tw-surface, #fff)}
-.vendors-list-suite .tw-b.save:hover{border-color:var(--tw-ok);background:var(--tw-okb, #F4FBF8)}
-.vendors-list-suite .tw-b.on{background:var(--tw-blue);border-color:var(--tw-blue);color:#fff;box-shadow:none}
-.vendors-list-suite .tw-b.on:hover{background:var(--tw-bdk);border-color:var(--tw-bdk);color:#fff}
+.crm-list .tw-b.save{border-color:#BFE6D5;color:var(--tw-ok);background:var(--tw-surface, #fff)}
+.crm-list .tw-b.save:hover{border-color:var(--tw-ok);background:var(--tw-okb, #F4FBF8)}
+.crm-list .tw-b.on{background:var(--tw-blue);border-color:var(--tw-blue);color:#fff;box-shadow:none}
+.crm-list .tw-b.on:hover{background:var(--tw-bdk);border-color:var(--tw-bdk);color:#fff}
 /* editable cells, shown while in edit mode */
 /* ---- right drawer: new assignment ---- */
 /* ---- creator drawer ---- */
@@ -148,14 +145,14 @@
    ============================================================ */
 /* step 1 " headline */
 /* step 2 " panel stat */
-.vendors-list-suite :is(.tw-ms2,.tw-cm__st,.tw-calcp__f) b,.vendors-list-suite .tw-cin .tw-in{font-size:14px;letter-spacing:-.35px}
+.crm-list :is(.tw-ms2,.tw-cm__st,.tw-calcp__f) b,.crm-list .tw-cin .tw-in{font-size:14px;letter-spacing:-.35px}
 /* step 3 " row value */
-.vendors-list-suite :is(.tw-v,.tw-cwin,.tw-in,.tw-ed),.vendors-list-suite :is(.tw-po,.tw-dl) b,.vendors-list-suite .tw-selbar .sum b,.vendors-list-suite :is(.tw-adf,.tw-ft) > *{font-size:12.5px}
-.vendors-list-suite .tw-ms2 b.s{font-size:12.5px}
+.crm-list :is(.tw-v,.tw-cwin,.tw-in,.tw-ed),.crm-list :is(.tw-po,.tw-dl) b,.crm-list .tw-selbar .sum b,.crm-list :is(.tw-adf,.tw-ft) > *{font-size:12.5px}
+.crm-list .tw-ms2 b.s{font-size:12.5px}
 /* step 4 " micro */
-.vendors-list-suite :is(.tw-d,.tw-delta,.tw-id,.tw-cc,.tw-s){font-size:11.5px}
+.crm-list :is(.tw-d,.tw-delta,.tw-id,.tw-cc,.tw-s){font-size:11.5px}
 /* mono everywhere a number lives, so digits align column to column */
-.vendors-list-suite :is(.tw-v,.tw-cwin,.tw-ed),.vendors-list-suite :is(.tw-dl) b.m,.vendors-list-suite :is(.tw-ms2,.tw-cm__st,.tw-calcp__f,.tw-po,.tw-st,.tw-soc,.tw-k,.tw-mx) b,.vendors-list-suite .tw-selbar .sum b{
+.crm-list :is(.tw-v,.tw-cwin,.tw-ed),.crm-list :is(.tw-dl) b.m,.crm-list :is(.tw-ms2,.tw-cm__st,.tw-calcp__f,.tw-po,.tw-st,.tw-soc,.tw-k,.tw-mx) b,.crm-list .tw-selbar .sum b{
  font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
 /* dates are never mono-bold " they are metadata, not figures */
 
@@ -164,10 +161,10 @@
 /* identity bar (light surface " the mark keeps its own navy square) */
 
 /* avatar in the masthead */
-.vendors-list-suite .tw-vav{position:relative;width:40px;height:40px;flex:0 0 40px;border-radius:12px;
+.crm-list .tw-vav{position:relative;width:40px;height:40px;flex:0 0 40px;border-radius:12px;
  background:linear-gradient(150deg,#5B3FD1,#8B6BF0);color:#fff;display:grid;place-items:center;
  font:700 14px 'Geist',sans-serif;box-shadow:0 2px 10px -2px rgba(6,8,16,.4)}
-.vendors-list-suite .tw-vav em{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;
+.crm-list .tw-vav em{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;
  background:var(--tw-ok);border:2.5px solid #fff;font-style:normal}
 
 /* completeness */
@@ -182,96 +179,94 @@
 
 /* live + misc */
 @keyframes tw-ping{0%{transform:scale(1);opacity:.55}70%{transform:scale(2.6);opacity:0}100%{opacity:0}}
-.vendors-list-suite .tw-vtwo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.8fr);gap:14px;
+.crm-list .tw-vtwo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.8fr);gap:14px;
  align-items:start}
-@media(max-width:1180px){.vendors-list-suite .tw-vtwo{grid-template-columns:1fr}}
+@media(max-width:1180px){.crm-list .tw-vtwo{grid-template-columns:1fr}}
 
 /* ===== compact header =====
    Was 9 stacked rows before any content. Now 3: identity+title, metrics, tabs.
    Completeness and the missing list live behind one pill instead of 16 cells. */
-.vendors-list-suite .tw-mast{margin-bottom:8px}
-.vendors-list-suite .tw-mh{padding:9px 14px;gap:9px}
-.vendors-list-suite .tw-mh h1{font-size:17px}
-.vendors-list-suite .tw-ms2 > div{padding:7px 13px}
-.vendors-list-suite .tw-ms2 i{font-size:8px}
-.vendors-list-suite .tw-ms2 b{font-size:13px;margin-top:2px}
+.crm-list .tw-mast{margin-bottom:8px}
+.crm-list .tw-mh{padding:9px 14px;gap:9px}
+.crm-list .tw-mh h1{font-size:17px}
+.crm-list .tw-ms2 > div{padding:7px 13px}
+.crm-list .tw-ms2 i{font-size:8px}
+.crm-list .tw-ms2 b{font-size:13px;margin-top:2px}
 
 /* logo shrunk into the title row */
-.vendors-list-suite .tw-hmk{position:relative;flex:0 0 24px;width:24px;height:24px;display:block;border-radius:6px;
+.crm-list .tw-hmk{position:relative;flex:0 0 24px;width:24px;height:24px;display:block;border-radius:6px;
  background:var(--tw-surface, #fff)}
-.vendors-list-suite .tw-hmk i{position:absolute;left:5px;top:5px;width:7px;height:7px;border-radius:50%;
+.crm-list .tw-hmk i{position:absolute;left:5px;top:5px;width:7px;height:7px;border-radius:50%;
  background:#060810;font-style:normal}
-.vendors-list-suite .tw-hmk u{position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:3px;
+.crm-list .tw-hmk u{position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:3px;
  background:#0057FF}
-.vendors-list-suite .tw-hwd{font:800 13px 'Geist',sans-serif;letter-spacing:-.3px;color:#fff;white-space:nowrap}
-.vendors-list-suite .tw-hwd em{font-style:normal;color:#9EC2FF}
-.vendors-list-suite .tw-hdv{width:1px;height:16px;background:rgba(255,255,255,.22);flex:0 0 1px}
+.crm-list .tw-hwd{font:800 13px 'Geist',sans-serif;letter-spacing:-.3px;color:#fff;white-space:nowrap}
+.crm-list .tw-hwd em{font-style:normal;color:#9EC2FF}
+.crm-list .tw-hdv{width:1px;height:16px;background:rgba(255,255,255,.22);flex:0 0 1px}
 
 /* one pill replaces the whole completeness block */
 
-.vendors-list-suite .tw-frozen .tw-ms2{overflow:hidden;max-height:80px;opacity:1;
+.crm-list .tw-frozen .tw-ms2{overflow:hidden;max-height:none;opacity:1;
  transition:max-height .26s var(--tw-ez),opacity .18s var(--tw-ez)}
-.vendors-list-suite .tw-frozen .tw-mh{transition:padding .26s var(--tw-ez)}
+.crm-list .tw-frozen .tw-mh{transition:padding .26s var(--tw-ez)}
 @media(prefers-reduced-motion:reduce){
- .vendors-list-suite .tw-frozen :is(.tw-ms2,.tw-mh){transition:none}}
+ .crm-list .tw-frozen :is(.tw-ms2,.tw-mh){transition:none}}
 
 /* ===== vendors list additions ===== */
 /* .tw-search MUST size its svg. A bare <svg viewBox> with no width/height renders at the
    browser default 300x150 and paints solid black " this is the "big black circle" bug. */
-.vendors-list-suite .tw-rdy2{display:flex;align-items:center;gap:7px}
-.vendors-list-suite .tw-rdy2 i{position:relative;display:block;width:44px;height:5px;border-radius:3px;
+.crm-list .tw-rdy2{display:flex;align-items:center;gap:7px}
+.crm-list .tw-rdy2 i{position:relative;display:block;width:44px;height:5px;border-radius:3px;
  background:var(--tw-hair);overflow:hidden;flex:0 0 44px}
-.vendors-list-suite .tw-rdy2 i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);
+.crm-list .tw-rdy2 i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p);
  border-radius:3px;background:var(--tw-grad)}
-.vendors-list-suite .tw-rdy2 b{font:600 11px 'Geist Mono',monospace;color:var(--tw-mut)}
-.vendors-list-suite .tw-rdy2.z b{color:var(--tw-bad)}
-.vendors-list-suite .tw-pg{display:flex;align-items:center;gap:5px;padding:11px 15px;border-top:1px solid var(--tw-hair)}
-.vendors-list-suite .tw-pg button{min-width:29px;height:29px;padding:0 8px;border:1px solid var(--tw-line);
- border-radius:8px;background:var(--tw-surface, #fff);cursor:pointer;font:600 11.5px 'Geist Mono',monospace;
- color:var(--tw-ink2)}
-.vendors-list-suite .tw-pg button:hover{border-color:rgba(0,87,255,.4);color:var(--tw-bi)}
-.vendors-list-suite .tw-pg button.on{background:var(--tw-blue);border-color:var(--tw-blue);color:#fff}
+.crm-list .tw-rdy2 b{font:600 11px 'Geist Mono',monospace;color:var(--tw-mut)}
+.crm-list .tw-rdy2.z b{color:var(--tw-bad)}
+.crm-list .tw-pg{display:flex;align-items:center;gap:5px;padding:11px 15px;border-top:1px solid var(--tw-hair)}
+
+
+
 
 
 /* ===== React shell integration ===== */
-.vendors-list-suite {
+.crm-list {
  display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden;
  font:400 15px/1.5 var(--font-geist-sans), 'Geist', sans-serif;
  -webkit-font-smoothing:antialiased;
  background:var(--tw-bg);color:var(--tw-ink);
 }
-.vendors-list-suite .tw-main{
+.crm-list .tw-main{
   flex:1 1 auto;min-height:0;overflow:auto;
-  max-width:1420px;margin:0 auto;padding:0 22px 48px;width:100%;
+  max-width:none;margin:0;padding:0 22px 48px;width:100%;
 }
-.vendors-list-suite .tw-frozen{
+.crm-list .tw-frozen{
   flex:0 0 auto;position:sticky;top:0;z-index:60;
 }
-.vendors-list-suite .tw-b{font-family:var(--font-geist-sans),'Geist',sans-serif}
-.vendors-list-suite .tw-v,
-.vendors-list-suite :is(.tw-id,.tw-d),
-.vendors-list-suite .tw-ms2 b{
+.crm-list .tw-b{font-family:var(--font-geist-sans),'Geist',sans-serif}
+.crm-list .tw-v,
+.crm-list :is(.tw-id,.tw-d),
+.crm-list .tw-ms2 b{
   font-family:var(--font-geist-mono),'Geist Mono',ui-monospace,monospace;
 }
-.vendors-list-suite .platform-v6-page-header,
-.vendors-list-suite :is(.platform-v6-page-section-title,.platform-v6-page-section-sub){display:none !important}
-.vendors-list-suite .platform-v6-section-wrap{
+.crm-list .platform-v6-page-header,
+.crm-list :is(.platform-v6-page-section-title,.platform-v6-page-section-sub){display:none !important}
+.crm-list .platform-v6-section-wrap{
   background:transparent !important;border:0 !important;box-shadow:none !important;
   margin:0 !important;padding:0 !important;overflow:visible !important;
 }
-.vendors-list-suite .platform-v6-toolbar{
+.crm-list .platform-v6-toolbar{
   padding:10px 14px !important;background:var(--tw-soft);border-bottom:1px solid var(--tw-hair);
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
 }
-.vendors-list-suite .platform-v6-section-meta{display:none !important}
-.vendors-list-suite table{font-size:12.5px;width:100%}
-.vendors-list-suite th{
+.crm-list .platform-v6-section-meta{display:none !important}
+.crm-list table{font-size:12.5px;width:100%}
+.crm-list th{
   font-size:9px !important;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--tw-mut);
   background:var(--tw-soft);border-bottom:1px solid var(--tw-line);padding:9px 8px !important;
 }
-.vendors-list-suite td{padding:11px 8px !important;border-bottom:1px solid var(--tw-hair);vertical-align:middle}
-.vendors-list-suite tbody tr:hover{background:var(--tw-soft, #FBFCFF)}
-.vendors-list-suite .tw-pag,
-.vendors-list-suite .tw-pg{
+.crm-list td{overflow:hidden;overflow-wrap:anywhere;padding:11px 8px !important;border-bottom:1px solid var(--tw-hair);vertical-align:middle}
+.crm-list tbody tr:hover{background:var(--tw-soft, #FBFCFF)}
+.crm-list .tw-pag,
+.crm-list .tw-pg{
   display:flex;align-items:center;gap:7px;padding:11px 14px;border-top:1px solid var(--tw-line);
 }
