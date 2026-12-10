@@ -336,3 +336,32 @@ body:has(.twwr) :is([data-slot="dialog-footer"], [data-slot="sheet-footer"]) { p
 @media(max-width:720px){
  body:has(.twwr) :is([data-slot="dialog-content"],[data-slot="sheet-content"],.tw-cp-root) :is([data-slot="button"],[data-slot="input"],[data-slot="select-trigger"],[data-slot="tabs-trigger"]){min-height:44px!important}
 }
+
+/* Directory registers reflow when their workspace becomes narrow. */
+.twwr :is(.clients-list-page,.vendors-list-suite) .tw-main { container: directory / inline-size; }
+.twwr :is(.clients-list-page,.vendors-list-suite) .wr-responsive-table { min-width:0 !important; }
+@container directory (max-width:1280px) {
+  /* Reflow the same cells into cards: no duplicate inputs or action handlers. */
+  .twwr .wr-responsive-table { display: block; min-width: 0 !important; width: 100%; }
+  .twwr .wr-responsive-table colgroup { display: none; }
+  .twwr .wr-responsive-table thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .twwr .wr-responsive-table tbody { display: grid; gap: 11px; padding: 11px; background: var(--wr-bg); }
+  .twwr .wr-responsive-table tbody tr {
+    display: block; min-width: 0; padding: 5px 12px;
+    background: var(--wr-surface, #fff); border: 1px solid var(--wr-hair); border-radius: 13px;
+  }
+  .twwr .wr-responsive-table [data-label] {
+    display: grid; grid-template-columns: minmax(84px, .7fr) minmax(0, 1.3fr);
+    align-items: start; gap: 10px; width: auto; max-width: none;
+    padding: 8px 0; text-align: start; border-bottom: 1px solid var(--wr-hair);
+  }
+  .twwr .wr-responsive-table [data-label]:last-child { border-bottom: 0; }
+  .twwr .wr-responsive-table [data-label]::before {
+    content: attr(data-label); color: var(--wr-muted); font-size: 10px;
+    font-family: var(--font-sans), sans-serif; font-weight: 600;
+  }
+  .twwr .wr-responsive-table [data-label] > * { min-width: 0; max-width: 100%; grid-column: 2; }
+}
