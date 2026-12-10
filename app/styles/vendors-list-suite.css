@@ -21,9 +21,9 @@
 .crm-list .tw-ct{font-weight:600}
 .crm-list .tw-cs{font-size:11px;color:var(--tw-mut)}
 /* ---------- cell types ---------- */
-.crm-list .tw-id{font:600 12px 'Geist Mono',monospace;letter-spacing:-.3px;color:var(--tw-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crm-list .tw-id{display:block;max-width:100%;font:600 12px 'Geist Mono',monospace;letter-spacing:-.3px;color:var(--tw-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crm-list .tw-nm{font-size:13px;font-weight:600;letter-spacing:-.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crm-list .tw-t{font-size:12px;color:var(--tw-ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm-list .tw-t{display:block;font-size:12px;color:var(--tw-ink2);overflow-wrap:anywhere;white-space:normal}
 .crm-list .tw-v{font:600 12.5px 'Geist Mono',monospace;font-variant-numeric:tabular-nums;letter-spacing:-.3px;text-align:right;white-space:nowrap}
 .crm-list .tw-v.z{color:#B6BECD;font-weight:500}
 .crm-list .tw-miss{color:#A9B2C3;font-style:italic;font-size:11.5px}
@@ -269,7 +269,7 @@
   font-size:9px !important;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--tw-mut);
   background:var(--tw-soft);border-bottom:1px solid var(--tw-line);padding:9px 8px !important;
 }
-.crm-list td{padding:11px 8px !important;border-bottom:1px solid var(--tw-hair);vertical-align:middle}
+.crm-list td{overflow:hidden;overflow-wrap:anywhere;padding:11px 8px !important;border-bottom:1px solid var(--tw-hair);vertical-align:middle}
 .crm-list tbody tr:hover{background:var(--tw-soft, #FBFCFF)}
 .crm-list .tw-pag,
 .crm-list .tw-pg{
