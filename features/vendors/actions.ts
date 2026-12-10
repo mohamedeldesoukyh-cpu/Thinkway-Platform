@@ -811,6 +811,8 @@ export async function updateVendorLegalAction(
     .from("influencers")
     .update({
       ...legalMetadata,
+      ...(parsed.data.legal_name !== undefined ? {legal_name:emptyToNull(parsed.data.legal_name)} : {}),
+      ...(parsed.data.email !== undefined ? {email:emptyToNull(parsed.data.email)} : {}),
       ...(parsed.data.tax_id !== undefined ? {tax_registration_number:emptyToNull(parsed.data.tax_id)} : {}),
       ...(parsed.data.agency_contact_name !== undefined ? {management_agency:emptyToNull(parsed.data.agency_contact_name)} : {}),
       contract_status: parsed.data.contract_status as ContractStatus,
@@ -1162,7 +1164,7 @@ export async function savePlatformAccountsAction(
 export async function uploadInfluencerDocumentAction(
   _prev: FormActionState,
   formData: FormData
-): Promise<FormActionState> {
+): Promise<FormActionState & { legalDocument?: { id: string; file_name: string; document_type: import("@/types/database").InfluencerDocumentType } }> {
   const influencerId = String(
     formData.get("entity_id") ?? formData.get("influencer_id") ?? ""
   );
@@ -1197,6 +1199,7 @@ export async function uploadInfluencerDocumentAction(
     return { ok: false, message: authError ?? "Unauthorized" };
   }
 
+  let document;
   try {
     const uploaded = await uploadEntityDocument({
       supabase,
@@ -1206,7 +1209,7 @@ export async function uploadInfluencerDocumentAction(
       file,
     });
 
-    const { error } = await supabase.from("influencer_documents").insert({
+    const { data: saved, error } = await supabase.from("influencer_documents").insert({
       influencer_id: parsed.data.influencer_id,
       document_type: parsed.data.document_type,
       file_name: file.name,
@@ -1215,7 +1218,8 @@ export async function uploadInfluencerDocumentAction(
       file_size: uploaded.fileSize,
       expires_at: parsed.data.expires_at,
       uploaded_by: user.id,
-    });
+    }).select("id,file_name,document_type").single();
+    document = saved ?? undefined;
 
     if (error) {
       await removeStorageObject({
@@ -1234,7 +1238,7 @@ export async function uploadInfluencerDocumentAction(
 
   revalidatePath(`/vendors/${parsed.data.influencer_id}`);
 
-  return { ok: true, message: "Document uploaded." };
+  return { ok: true, message: "Document uploaded.", legalDocument: document };
 }
 
 export async function deleteInfluencerDocumentAction(

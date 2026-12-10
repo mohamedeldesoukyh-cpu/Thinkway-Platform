@@ -131,7 +131,7 @@ export function VendorOverviewTab({
           <input type="hidden" name="gender" value={gender} />
           <input type="hidden" name="vendor_io_terms_text" value={vendorIoTermsPayload} />
 
-          <VendorLegalSummary vendor={vendor} />
+          <VendorLegalSummary vendor={vendor} managed={managed} />
           <VendorFormSection
             icon={UserIcon}
             title="Profile"
@@ -239,9 +239,6 @@ export function VendorOverviewTab({
               <VendorFormField label="Email" htmlFor="email">
                 <Input
                   id="email"
-                  readOnly={managed}
-                  aria-disabled={managed}
-                  style={managed ? {opacity:0.5} : undefined}
                   name="email"
                   type="email"
                   className={VENDOR_FORM_INPUT_CLASS}

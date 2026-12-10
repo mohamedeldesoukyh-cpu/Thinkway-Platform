@@ -165,6 +165,8 @@ export const updateVendorOverviewSchema = z.object({
 });
 
 export const updateVendorLegalSchema = z.object({
+  legal_name: z.string().trim().max(200).optional(),
+  email: z.union([z.literal(""), z.string().trim().email()]).optional(),
   ...vendorRegistrationShape,
   influencer_id: z.string().uuid(),
   trade_license: z.string().trim().max(100).optional(),
@@ -271,7 +273,7 @@ export const uploadInfluencerDocumentSchema = z.object({
     "media_kit",
     "tax_document",
     "rate_card",
-    "bank_letter",
+    "bank_letter", "vat_certificate", "tax_card", "agency_trade_license", "agency_vat_certificate", "agency_tax_card",
   ]),
   expires_at: optionalDate,
 });
