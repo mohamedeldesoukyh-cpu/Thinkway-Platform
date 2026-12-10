@@ -1,12 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadLineVatForDeliverable, syncDeliverableRollupFromPosts } from "@/lib/assignments/sync-post-schedules";
+import { currentPackageDeliverables, currentDeliverablePosts, hasIssuedAllocation } from "./current-commercial-allocation";
 
 import { syncLineCommercialRollupsFromDeliverables } from "@/lib/assignments/sync-line-rollups";
 import {
-  loadLineVatForDeliverable,
-  syncDeliverableRollupFromPosts,
-} from "@/lib/assignments/sync-post-schedules";
-import {
-  allocateAmountByRevenueShare,
   resolveClientBillableAmount,
   resolveClientRemainingAmount,
 } from "@/lib/billing/client-billable-amount";
@@ -22,6 +19,8 @@ type DeliverableCommercialRow = {
   usage_rights_amount?: number | null;
   agency_fee_amount?: number | null;
   agency_fee_percent?: number | null;
+  revenue_vat_percent?: number | null;
+  revenue_vat_exempt?: boolean | null;
   billable_amount: number | null;
   invoiced_amount?: number | null;
   remaining_amount?: number | null;
@@ -63,42 +62,6 @@ function resolveDeliverableBillable(row: DeliverableCommercialRow): number {
   });
 }
 
-function resolveSyncedPostBillable(
-  post: PostBillingRow,
-  share: number
-): number {
-  return roundMoney(
-    Math.max(
-      share,
-      Number(post.billable_amount ?? 0),
-      Number(post.revenue_before_vat ?? 0)
-    )
-  );
-}
-
-function resolveSyncedPostRemaining(
-  post: PostBillingRow,
-  billable: number,
-  activeLineItemIds: Set<string>
-): number {
-  const linkedLive =
-    Boolean(post.invoice_line_item_id) &&
-    activeLineItemIds.has(post.invoice_line_item_id!);
-
-  if (linkedLive) {
-    const invoiced = Number(post.invoiced_amount ?? 0);
-    return roundMoney(Math.max(0, billable - invoiced));
-  }
-
-  return resolveClientRemainingAmount({
-    revenue_before_vat: Number(post.revenue_before_vat ?? 0),
-    billable_amount: billable,
-    invoiced_amount: Number(post.invoiced_amount ?? 0),
-    remaining_amount: Number(post.remaining_amount ?? 0),
-    locked_at: post.locked_at,
-  });
-}
-
 type LineCommercialRow = {
   id: string;
   revenue: number | null;
@@ -107,6 +70,8 @@ type LineCommercialRow = {
   agency_fee_amount?: number | null;
   agency_fee_percent?: number | null;
   pricing_mode?: string | null;
+  revenue_vat_percent?: number | null;
+  revenue_vat_exempt?: boolean | null;
 };
 
 /** Package lines are commercial source-of-truth on the assignment row, not deliverable rollups. */
@@ -146,12 +111,13 @@ export async function syncCampaignDeliverableBillableFromLines(
   campaignHeaderId: string,
   options?: { lineIds?: string[] }
 ): Promise<{ syncedDeliverables: number }> {
-  const { data: lineRows } = await supabase
+  const { data: lineRows, error: lineError } = await supabase
     .from("campaign_lines")
     .select(
-      "id, revenue, revenue_before_vat, usage_rights_amount, agency_fee_amount, agency_fee_percent, pricing_mode"
+      "id, revenue, revenue_before_vat, usage_rights_amount, agency_fee_amount, agency_fee_percent, pricing_mode, revenue_vat_percent, revenue_vat_exempt"
     )
     .eq("campaign_header_id", campaignHeaderId);
+  if (lineError) throw new Error(lineError.message);
 
   let lines = (lineRows ?? []) as LineCommercialRow[];
   if (options?.lineIds?.length) {
@@ -164,13 +130,14 @@ export async function syncCampaignDeliverableBillableFromLines(
   }
 
   const lineIds = lines.map((row) => row.id);
-  const { data: deliverableRows } = await supabase
+  const { data: deliverableRows, error: deliverableError } = await supabase
     .from("assignment_deliverables")
     .select(
-      "id, campaign_line_id, quantity, revenue_before_vat, usage_rights_amount, agency_fee_amount, agency_fee_percent, billable_amount, invoiced_amount, remaining_amount, locked_at, billing_status"
+      "id, campaign_line_id, quantity, revenue_before_vat, usage_rights_amount, agency_fee_amount, agency_fee_percent, billable_amount, invoiced_amount, remaining_amount, locked_at, billing_status, invoice_line_item_id, revenue_vat_percent, revenue_vat_exempt"
     )
     .in("campaign_line_id", lineIds)
     .order("sort_order");
+  if (deliverableError) throw new Error(deliverableError.message);
 
   const deliverables = (deliverableRows ?? []) as Array<
     DeliverableCommercialRow & {
@@ -194,7 +161,9 @@ export async function syncCampaignDeliverableBillableFromLines(
   let syncedDeliverables = 0;
 
   for (const line of lines) {
-    const lineDeliverables = deliverablesByLine.get(line.id) ?? [];
+    const originalDeliverables = deliverablesByLine.get(line.id) ?? [];
+    if (originalDeliverables.some(hasIssuedAllocation)) continue;
+    const lineDeliverables = currentPackageDeliverables(line, originalDeliverables);
     if (lineDeliverables.length === 0) continue;
 
     const lineRevenue = Number(line.revenue_before_vat ?? line.revenue ?? 0);
@@ -206,7 +175,7 @@ export async function syncCampaignDeliverableBillableFromLines(
       agency_fee_amount: line.agency_fee_amount,
       agency_fee_percent: Number(line.agency_fee_percent ?? 0),
     });
-    if (lineBillable <= 0.01) continue;
+    if (lineBillable <= 0.01 && line.pricing_mode !== "package") continue;
 
     const deliverableRevenueSum = roundMoney(
       lineDeliverables.reduce((sum, row) => sum + Number(row.revenue_before_vat ?? 0), 0)
@@ -227,25 +196,28 @@ export async function syncCampaignDeliverableBillableFromLines(
         continue;
       }
 
-      const revenueBeforeVat = revenueShares[index] ?? 0;
-      const usageRightsAmount = urShares[index] ?? 0;
-      const agencyFeeAmount = afShares[index] ?? 0;
+      const revenueBeforeVat = line.pricing_mode === "package" ? Number(deliverable.revenue_before_vat) : revenueShares[index] ?? 0;
+      const usageRightsAmount = line.pricing_mode === "package" ? Number(deliverable.usage_rights_amount) : urShares[index] ?? 0;
+      const agencyFeeAmount = line.pricing_mode === "package" ? Number(deliverable.agency_fee_amount) : afShares[index] ?? 0;
       const billable = resolveClientBillableAmount({
         revenue_before_vat: revenueBeforeVat,
         usage_rights_amount: usageRightsAmount,
         agency_fee_amount: agencyFeeAmount,
         agency_fee_percent: Number(deliverable.agency_fee_percent ?? line.agency_fee_percent ?? 0),
-        billable_amount: Number(deliverable.billable_amount ?? 0),
       });
       const invoiced = roundMoney(Number(deliverable.invoiced_amount ?? 0));
       const remaining = roundMoney(Math.max(0, billable - invoiced));
 
+      const stored = originalDeliverables[index]!;
       const needsSync =
-        roundMoney(Number(deliverable.billable_amount ?? 0)) !== billable ||
-        roundMoney(Number(deliverable.remaining_amount ?? 0)) !== remaining ||
-        roundMoney(Number(deliverable.revenue_before_vat ?? 0)) !== revenueBeforeVat ||
-        roundMoney(Number(deliverable.usage_rights_amount ?? 0)) !== usageRightsAmount ||
-        roundMoney(Number(deliverable.agency_fee_amount ?? 0)) !== agencyFeeAmount;
+        roundMoney(Number(stored.billable_amount ?? 0)) !== billable ||
+        roundMoney(Number(stored.remaining_amount ?? 0)) !== remaining ||
+        roundMoney(Number(stored.revenue_before_vat ?? 0)) !== revenueBeforeVat ||
+        roundMoney(Number(stored.usage_rights_amount ?? 0)) !== usageRightsAmount ||
+        roundMoney(Number(stored.agency_fee_amount ?? 0)) !== agencyFeeAmount ||
+        stored.agency_fee_percent !== deliverable.agency_fee_percent ||
+        stored.revenue_vat_percent !== deliverable.revenue_vat_percent ||
+        stored.revenue_vat_exempt !== deliverable.revenue_vat_exempt;
 
       if (!needsSync) continue;
 
@@ -257,6 +229,9 @@ export async function syncCampaignDeliverableBillableFromLines(
           revenue_before_vat: revenueBeforeVat,
           usage_rights_amount: usageRightsAmount,
           agency_fee_amount: agencyFeeAmount,
+          agency_fee_percent: deliverable.agency_fee_percent,
+          revenue_vat_percent: deliverable.revenue_vat_percent,
+          revenue_vat_exempt: deliverable.revenue_vat_exempt,
           billing_status:
             remaining > 0.01
               ? invoiced > 0.01
@@ -268,6 +243,7 @@ export async function syncCampaignDeliverableBillableFromLines(
         } as never)
         .eq("id", deliverable.id);
 
+      if (error) throw new Error(`Could not synchronize billing allocation: ${error.message}`);
       if (!error) {
         syncedDeliverables += 1;
         deliverable.billable_amount = billable;
@@ -286,10 +262,11 @@ export async function syncCampaignLineCommercialRollupsFromDeliverables(
   campaignHeaderId: string,
   options?: { lineIds?: string[] }
 ): Promise<{ syncedLines: number }> {
-  const { data: lineRows } = await supabase
+  const { data: lineRows, error: lineError } = await supabase
     .from("campaign_lines")
     .select("id, pricing_mode, revenue_before_vat, revenue")
     .eq("campaign_header_id", campaignHeaderId);
+  if (lineError) throw new Error(lineError.message);
 
   let lines = (lineRows ?? []) as Array<{
     id: string;
@@ -365,22 +342,24 @@ export async function syncCampaignPostBillableForInvoice(
   supabase: SupabaseClient,
   campaignHeaderId: string
 ): Promise<{ syncedPosts: number }> {
-  const { data: lineRows } = await supabase
+  const { data: lineRows, error: lineError } = await supabase
     .from("campaign_lines")
     .select("id")
     .eq("campaign_header_id", campaignHeaderId);
+  if (lineError) throw new Error(lineError.message);
 
   const lineIds = (lineRows ?? []).map((row) => (row as { id: string }).id);
   if (lineIds.length === 0) {
     return { syncedPosts: 0 };
   }
 
-  const { data: deliverableRows } = await supabase
+  const { data: deliverableRows, error: deliverableError } = await supabase
     .from("assignment_deliverables")
     .select(
       "id, campaign_line_id, revenue_before_vat, usage_rights_amount, agency_fee_amount, agency_fee_percent, billable_amount, invoiced_amount, remaining_amount, locked_at"
     )
     .in("campaign_line_id", lineIds);
+  if (deliverableError) throw new Error(deliverableError.message);
 
   const deliverables = (deliverableRows ?? []) as DeliverableCommercialRow[];
   if (deliverables.length === 0) {
@@ -388,13 +367,14 @@ export async function syncCampaignPostBillableForInvoice(
   }
 
   const deliverableIds = deliverables.map((row) => row.id);
-  const { data: postRows } = await supabase
+  const { data: postRows, error: postError } = await supabase
     .from("assignment_post_schedule")
     .select(
       "id, campaign_line_id, assignment_deliverable_id, sequence_number, revenue_before_vat, billable_amount, invoiced_amount, remaining_amount, billing_status, invoice_line_item_id, locked_at"
     )
     .in("assignment_deliverable_id", deliverableIds)
     .order("sequence_number");
+  if (postError) throw new Error(postError.message);
 
   const posts = (postRows ?? []) as PostBillingRow[];
   if (posts.length === 0) {
@@ -418,36 +398,13 @@ export async function syncCampaignPostBillableForInvoice(
   for (const deliverable of deliverables) {
     const deliverablePosts = postsByDeliverable.get(deliverable.id) ?? [];
     if (deliverablePosts.length === 0) continue;
-
-    const deliverableBillable = resolveDeliverableBillable(deliverable);
-    const deliverableRevenue = Number(deliverable.revenue_before_vat ?? 0);
-    const billableShares = allocateAmountByRevenueShare(
-      deliverableBillable,
-      deliverablePosts.map((post) => ({
-        id: post.id,
-        revenue_before_vat: post.revenue_before_vat,
-      }))
-    );
-    const revenueShares = allocateAmountByRevenueShare(
-      deliverableRevenue,
-      deliverablePosts.map((post) => ({
-        id: post.id,
-        revenue_before_vat: post.revenue_before_vat,
-      }))
-    );
+    if (hasIssuedAllocation(deliverable) || deliverablePosts.some(hasIssuedAllocation)) continue;
+    const currentPosts = new Map(currentDeliverablePosts(deliverable, deliverablePosts).map(row => [row.id, row]));
 
     for (const post of deliverablePosts) {
-      const billable = resolveSyncedPostBillable(
-        post,
-        billableShares.get(post.id) ?? 0
-      );
-      const revenueBeforeVat = roundMoney(
-        Math.max(
-          revenueShares.get(post.id) ?? 0,
-          Number(post.revenue_before_vat ?? 0)
-        )
-      );
-      const remaining = resolveSyncedPostRemaining(post, billable, activeLineItemIds);
+      const billable = Number(currentPosts.get(post.id)!.billable_amount);
+      const revenueBeforeVat = Number(currentPosts.get(post.id)!.revenue_before_vat);
+      const remaining = billable;
       const invoiced = roundMoney(Math.max(0, billable - remaining));
       const linkedLive =
         Boolean(post.invoice_line_item_id) &&
@@ -481,6 +438,7 @@ export async function syncCampaignPostBillableForInvoice(
         } as never)
         .eq("id", post.id);
 
+      if (error) throw new Error(`Could not synchronize billing post: ${error.message}`);
       if (!error) {
         syncedPosts += 1;
         post.billable_amount = billable;
@@ -490,21 +448,6 @@ export async function syncCampaignPostBillableForInvoice(
       }
     }
 
-    try {
-      const lineVat = await loadLineVatForDeliverable(
-        supabase,
-        deliverable.campaign_line_id
-      );
-      await syncDeliverableRollupFromPosts(supabase, deliverable.id, lineVat);
-    } catch (error) {
-      if (process.env.NODE_ENV === "development") {
-        devLog("[repair-invoice-create] deliverable rollup sync failed", {
-          campaignHeaderId,
-          deliverableId: deliverable.id,
-          message: error instanceof Error ? error.message : String(error),
-        });
-      }
-    }
   }
 
   return { syncedPosts };
