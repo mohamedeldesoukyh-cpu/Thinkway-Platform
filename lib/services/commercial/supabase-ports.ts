@@ -43,7 +43,7 @@ const idempotentResults = new Map<
   Extract<ApplyMasterChangeResult, { ok: true }>
 >();
 const idempotentInFlight = new Set<string>();
-const concurrencyTokens = new Map<string, string>();
+
 
 export function createSupabaseCommercialSyncPorts(
   supabase: Supabase,
@@ -330,21 +330,19 @@ export function createSupabaseCommercialSyncPorts(
       }
     },
     loadConcurrencyToken: async (commercialLineId: CommercialLineId) => {
-      if (concurrencyTokens.has(commercialLineId)) {
-        return concurrencyTokens.get(commercialLineId) ?? null;
-      }
-      const { data } = await supabase
+      // Always read persisted values: server instances must agree after a revision.
+      const { data, error } = await supabase
         .from("quotation_items")
         .select(
           "id, cost, revenue, af_pct, cost_currency, fx_rate_to_egp, gp_pct, gp_value"
         )
         .eq("id", commercialLineId)
         .maybeSingle();
+      if (error) throw new Error(error.message);
       return data ? JSON.stringify(data) : null;
     },
-    storeConcurrencyToken: async (commercialLineId, token) => {
-      concurrencyTokens.set(commercialLineId, token);
-    },
+    // The persisted row is the token; never replace it with a process-local random value.
+    storeConcurrencyToken: async () => {},
     getIdempotentResult: async (key) => idempotentResults.get(key) ?? null,
     putIdempotentResult: async (key, result) => {
       idempotentResults.set(key, result);

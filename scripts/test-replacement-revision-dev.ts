@@ -143,6 +143,33 @@ async function main() {
     assert.equal(Number(priceResult.revenue_before_vat), 50434.78);
     assert.equal(Number(priceResult.cost_before_vat), 40000);
     console.log("PASS: revenue-only Approve & apply updates the price with two-decimal rounding and preserves creator cost");
+    // Match a fresh worker's persisted token after earlier approvals in a warm worker.
+    for (const nextRevenue of [13636.36, 13043.47]) {
+      const persisted = await required(db.from("quotation_items")
+        .select("id,cost,revenue,af_pct,cost_currency,fx_rate_to_egp,gp_pct,gp_value").eq("id", item).single());
+      const expectedToken = JSON.stringify(persisted);
+      const freshSync = createSupabaseCommercialSyncPorts(db as never);
+      assert.equal(await freshSync.loadConcurrencyToken(item), expectedToken, "Warm and fresh instances must use the saved row");
+      const before = await freshSync.loadQuotationMaster(item);
+      assert.ok(before);
+      const next = await service.createRevision({ actorId: actor!, campaignHeaderId: campaign, quotationId: quotation,
+        reason: tag + " sequential price correction", concurrencyTokens: { [item]: expectedToken },
+        lines: buildRevisionLinesFromProposals([{ commercialLineId: item, assignmentIds: [lineId], current: before,
+          proposed: { client_revenue: nextRevenue } }]) });
+      assert.ok(next.ok, next.ok ? undefined : next.message);
+      assert.ok((await service.submitRevision(next.data.id, actor!)).ok);
+      await required(admin.from("quotation_items").update({ revenue: Number(persisted.revenue) + 1 }).eq("id", item));
+      const conflicted = await reopened.approveAndApplyRevision(next.data.id, actor!);
+      assert.equal(conflicted.ok, false, "A real intervening price edit must remain blocked");
+      if (!conflicted.ok) assert.equal(conflicted.code, "CONCURRENCY_CONFLICT");
+      await required(admin.from("quotation_items").update({ revenue: persisted.revenue }).eq("id", item));
+      const approved = await reopened.approveAndApplyRevision(next.data.id, actor!);
+      assert.ok(approved.ok, approved.ok ? undefined : approved.message);
+      const savedLine = await required(db.from("campaign_lines").select("revenue_before_vat").eq("id", lineId).single());
+      assert.equal(Number(savedLine.revenue_before_vat), nextRevenue);
+    }
+    console.log("PASS: successive price revisions use persisted tokens; real concurrent changes remain blocked");
+
   } catch (error) {
     console.error("Regression failure:", error instanceof Error ? error.message : error);
     throw error;
