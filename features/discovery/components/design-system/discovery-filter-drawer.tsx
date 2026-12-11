@@ -204,7 +204,7 @@ export function DiscoveryFilterDrawer({
   return (
     <div
       className={cn(
-        "discovery-suite discovery-filter-drawer flex h-full min-h-0 flex-col overflow-hidden bg-white",
+        "discovery-suite ds discovery-filter-drawer flex h-full min-h-0 flex-col overflow-hidden bg-white",
         className,
       )}
     >

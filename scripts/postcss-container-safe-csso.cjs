@@ -40,16 +40,18 @@ function compactUtilityNames(root) {
 
 // CSSO's prelude parser predates size-container queries. Preserve their exact
 // conditions while still compressing declarations and all other stylesheet rules.
-module.exports = Object.assign((options = {}) => ({
+module.exports = Object.assign(({ scopeAliases = {}, ...options } = {}) => ({
   postcssPlugin: 'thinkway-container-safe-csso',
   OnceExit(root, helpers) {
     if (path.basename(root.source?.input.file || '') === 'globals.css') compactUtilityNames(root);
-    // The client workspace retains its public DOM class and supplies the shorter CSS scope.
-    root.walkRules((rule) => {
-      if (rule.selector.includes('.tw-review')) {
-        rule.selector = rule.selector.replace(/\.tw-review(?![\w-])/g, '.twr');
-      }
-    });
+    // Keep public DOM classes for scripts and use their shorter aliases in bundled selectors.
+    if (Object.keys(scopeAliases).length) {
+      root.walkRules((rule) => {
+        rule.selector = rule.selector.replace(/\.([\w-]+)/g, (selector, name) =>
+          Object.hasOwn(scopeAliases, name) ? "." + scopeAliases[name] : selector
+        );
+      });
+    }
     const conditions = new Map();
     root.walkAtRules('container', (rule) => {
       const key = `thinkway-container-query-${conditions.size}`;

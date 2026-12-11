@@ -800,7 +800,7 @@ function QuotationWorkspaceContent({
   if (!directRates) return rateError ? <div role="status" className="p-6 text-sm">Could not load quotation exchange rates. <button onClick={() => { setRateError(false); setRateAttempt(value => value + 1); }}>Retry</button></div> : <ThinkwayRouteLoading className="q-route-loading" />;
 
   return (
-    <QuotationDirectRatesContext.Provider value={directRates}><div ref={stickyHeadersRef} data-discovery-workspace-scroll data-shortcut-save-scope="quotation" dir={language === "ar" ? "rtl" : "ltr"} lang={language} className="tq-redesign quotation-editor-rd4 discovery-suite flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain bg-[var(--tw-bg,#fafbfc)] pb-16">
+    <QuotationDirectRatesContext.Provider value={directRates}><div ref={stickyHeadersRef} data-discovery-workspace-scroll data-shortcut-save-scope="quotation" dir={language === "ar" ? "rtl" : "ltr"} lang={language} className="tq-redesign quotation-editor-rd4 discovery-suite ds flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain bg-[var(--tw-bg,#fafbfc)] pb-16">
       <QuotationSetupWizard detail={detail} options={formOptions} />
       <div className="media-quotation-navigation"><MediaRecordNavigator kind="quotations" currentId={detail.id}/></div>
       <div className="q-frozen-summary">
@@ -885,7 +885,7 @@ function QuotationWorkspaceContent({
         />
         </>
       ) : (
-        <div className="discovery-suite q-lines-container">
+        <div className="discovery-suite ds q-lines-container">
           <div className="tw-c">
             <div className="tw-ch q-lines__h">
               <input ref={creatorSearchRef} type="search" aria-label="Search quotation creators"

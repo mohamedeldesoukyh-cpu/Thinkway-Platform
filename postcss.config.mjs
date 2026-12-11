@@ -6,7 +6,9 @@ const config = {
     "@tailwindcss/postcss": {},
     // Merge equivalent rules after Tailwind expands utilities. Keep every selector;
     // structural compression must not depend on a single page's visible state.
-    [path.resolve("scripts/postcss-container-safe-csso.cjs")]: {},
+    [path.resolve("scripts/postcss-container-safe-csso.cjs")]: {
+      scopeAliases: { "tw-review": "twr", "discovery-suite": "ds" },
+    },
   },
 };
 

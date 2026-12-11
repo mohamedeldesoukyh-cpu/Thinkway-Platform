@@ -171,7 +171,7 @@ export function CreatorCompareWorkspace({ shortlists: initialShortlists }: Props
 
   if (loading) {
     return (
-      <div className="discovery-suite flex h-full min-h-0 flex-col">
+      <div className="discovery-suite ds flex h-full min-h-0 flex-col">
         <div className="shrink-0 px-4 pt-3">
           <DiscoverySuiteJumpNav />
         </div>
@@ -182,7 +182,7 @@ export function CreatorCompareWorkspace({ shortlists: initialShortlists }: Props
 
   if (!bundle || bundle.entries.length < 2) {
     return (
-      <div className="discovery-suite flex h-full min-h-0 flex-col">
+      <div className="discovery-suite ds flex h-full min-h-0 flex-col">
         <div className="shrink-0 px-4 pt-3">
           <DiscoverySuiteJumpNav />
         </div>
@@ -201,7 +201,7 @@ export function CreatorCompareWorkspace({ shortlists: initialShortlists }: Props
   }
 
   return (
-    <div className="discovery-suite flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="discovery-suite ds flex h-full min-h-0 flex-col overflow-hidden">
       <div className="shrink-0 px-4 pt-3">
         <DiscoverySuiteJumpNav />
       </div>
