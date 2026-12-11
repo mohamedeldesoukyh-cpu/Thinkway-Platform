@@ -163,10 +163,17 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
       }
       const pct = Math.round(vendor.completeness_score);
       return (
+        <details className="text-left text-xs">
+          <summary className="cursor-pointer" aria-label={`Completeness for ${vendor.display_name}: ${pct}%`}>
         <span className={`tw-rdy2${pct ? "" : " z"}`} style={{ ["--p" as string]: `${pct}%` }}>
           <i />
           <b>{pct}%</b>
         </span>
+          </summary>
+          {vendor.completeness_missing?.length ? <ul className="mt-2 space-y-1">
+            {vendor.completeness_missing.map(item => <li key={item.code}>{item.label}</li>)}
+          </ul> : <span>All completeness requirements met</span>}
+        </details>
       );
     },
   },

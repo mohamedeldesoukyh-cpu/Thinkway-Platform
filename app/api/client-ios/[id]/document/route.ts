@@ -1,5 +1,6 @@
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 import { NextResponse } from "next/server";
+import { SAVED_DOCUMENT_FRAME_HEADERS } from "@/lib/security/embeddable-document-headers";
 
 import { createPdfDocumentResponse } from "@/lib/documents/pdf-response";
 import { resolveClientIoDocumentLayout } from "@/lib/io/client-io-document-layout";
@@ -58,20 +59,21 @@ export async function GET(request: Request, context: RouteContext) {
       // Historical views must never fall back to current campaign values.
       if (format === "html" && typed.terms_html) {
         return new NextResponse(typed.terms_html, { headers: {
+          ...SAVED_DOCUMENT_FRAME_HEADERS,
           "Content-Type": "text/html; charset=utf-8",
           "Content-Disposition": `${disposition}; filename="${baseName}.html"`,
           "Cache-Control": "private, no-store",
-          "Content-Security-Policy": "sandbox allow-same-origin",
         } });
       }
       const path = format === "pdf" ? typed.generated_pdf_url : typed.generated_html_url;
-      if (path && download) {
+      if (path && (download || format === "html")) {
         const buffer = await downloadIoDocumentBuffer(supabase, CLIENT_IO_DOCUMENTS_BUCKET, path);
         if (buffer) {
           if (format === "pdf") return createPdfDocumentResponse(buffer, baseName, true);
           return new NextResponse(buffer.toString("utf8"), { headers: {
+            ...SAVED_DOCUMENT_FRAME_HEADERS,
             "Content-Type": "text/html; charset=utf-8",
-            "Content-Disposition": `attachment; filename="${baseName}.html"`,
+            "Content-Disposition": `${disposition}; filename="${baseName}.html"`,
           } });
         }
       }
@@ -126,6 +128,7 @@ export async function GET(request: Request, context: RouteContext) {
 
       return new NextResponse(html, {
         headers: {
+          ...SAVED_DOCUMENT_FRAME_HEADERS,
           "Content-Type": "text/html; charset=utf-8",
           "Content-Disposition": `${disposition}; filename="${fileName}"`,
         },

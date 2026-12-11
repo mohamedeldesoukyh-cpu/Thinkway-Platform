@@ -1,5 +1,6 @@
 // Inherits the client boundary from ReportsHubView.
 import "./reports.css";
+import { DiscoverySuiteMasthead } from "@/features/discovery/components/design-system/discovery-suite-masthead";
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -287,29 +288,15 @@ function Header({ reports, settingsHref, known = true, navigation }: {
   known?: boolean;
 }) {
   return (
-    <header className="rp-head">
-      <Link className="rp-mark" href="/media" aria-label="Thinkway home">
-        <span className="rp-mark__g" aria-hidden="true">T</span>
-        <span className="rp-mark__w">Thinkway</span>
-      </Link>
-      <div className="rp-head__t">
-        <p className="rp-crumb">
-          <span>Media</span><i aria-hidden="true">/</i><span>Reports</span>
-        </p>
-        <h1>Performance reports</h1>
-        <p className="rp-sub">{known
-          ? catalogueSummary(reports)
-          : 'Finance, commercial, cash, talent and planning'}</p>
-      </div>
-      <span className="rp-sp" />
-      <nav className="rp-head__n" aria-label="Related pages">
-        <Link className="rp-onblue" href={settingsHref ?? '/reports/settings'}>
-          <Gear /> Report settings</Link>
+    <DiscoverySuiteMasthead title="Performance reports" appearance="campaign"
+      hideJump freezeOnScroll={false}
+      subtitle={known ? catalogueSummary(reports) : 'Finance, commercial, cash, talent and planning'}
+      trailing={<nav className="rp-head__n" aria-label="Related pages">
+        <Link className="rp-onblue" href={settingsHref ?? '/reports/settings'}>Report settings</Link>
         {reports.some(r => r.id === 'executive-dashboard' && r.allowed !== false) &&
           <Link className="rp-onblue" href="/dashboard">Executive finance</Link>}
         {navigation}
-      </nav>
-    </header>);
+      </nav>} />);
 }
 
 function SavedViews({ views, reports, allSavedHref }: {
