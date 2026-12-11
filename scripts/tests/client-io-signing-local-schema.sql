@@ -12,6 +12,6 @@ CREATE TABLE public.client_ios(
  approved_at timestamptz,approved_by_name text,approved_by_email text,approved_revision_number integer,
  approval_ip inet,approval_accessed_at timestamptz,generated_pdf_url text,updated_at timestamptz
 );
-CREATE FUNCTION public.clear_io_approval_token_on_supersede() RETURNS trigger LANGUAGE plpgsql AS $ BEGIN
- IF NEW.is_superseded AND NOT OLD.is_superseded THEN NEW.approval_token_consumed_hash:=NEW.approval_token_hash; NEW.approval_token_hash:=NULL; END IF; RETURN NEW; END $;
+CREATE FUNCTION public.clear_io_approval_token_on_supersede() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+ IF NEW.is_superseded AND NOT OLD.is_superseded THEN NEW.approval_token_consumed_hash:=NEW.approval_token_hash; NEW.approval_token_hash:=NULL; END IF; RETURN NEW; END $$;
 CREATE TRIGGER client_ios_clear_approval_token_on_supersede BEFORE UPDATE OF is_superseded ON public.client_ios FOR EACH ROW EXECUTE FUNCTION clear_io_approval_token_on_supersede();
