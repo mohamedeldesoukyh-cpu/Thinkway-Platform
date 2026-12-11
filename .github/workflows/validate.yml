@@ -136,7 +136,7 @@ jobs:
         run: npx tsx --test features/home/v2/home-data.test.tsx features/home/finance-summary.test.ts features/finance/vat/ledger-model.test.ts lib/analytics/queries/pipeline-revenue.test.ts lib/analytics/queries/reporting-financials.test.ts
 
       - name: Explore entry and guide access
-        run: npx tsx --test features/explore/explore.test.ts
+        run: npx tsx --test features/explore/explore.test.ts components/layout/sidebar-suite-icons.test.ts
 
       - name: Media Actual ACC and BIH classification
         run: npx tsx --test lib/analytics/queries/media-financial-buckets.test.ts lib/analytics/queries/load-reporting-snapshot.test.ts lib/reports/overview/overview-report.test.ts lib/reports/custom/custom-report.test.ts lib/reports/document/custom-report-document.test.ts features/reports/components/overview/overview-report-ui.test.ts

@@ -14,6 +14,18 @@ function OpenFeature({ feature, allowed, copy }: DetailProps) {
   return <form action={enterFromExplore}><input type="hidden" name="feature" value={feature.id} /><Submit>{feature.id === "creator-analytics" ? copy.choose_a_campaign : copy.open + feature.title}<Arrow /></Submit></form>;
 }
 
+export function FeatureCard({ feature, copy, allowed, index }: DetailProps & { index: number }) {
+  return <><span className="rc-shot" aria-hidden="true">
+    {/* Static vector artwork is already sized; no raster optimization required. */}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img className="preview-image" src={feature.preview} alt="" width={1024} height={640} decoding="async" />
+  </span><span className="rc-body"><span className="rc-meta"><span className="rc-n">{String(index + 1).padStart(2, "0")} / 08</span><span className="rc-cat">{feature.category}</span>
+    {!allowed.includes(feature.id) && <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><use href="/workspace-icons.svg#explore-lock" /></svg>}</span>
+    <span className="rc-title">{feature.title}</span><span className="rc-sum">{feature.summary}</span>
+    <span className="rc-cta"><span className="card-show">{copy.showing_brief}</span><span className="card-view">{copy.view_brief}</span><Arrow /></span>
+  </span></>;
+}
+
 export function FeatureBrief(props: DetailProps) {
   const { feature, copy, language, allowed } = props;
   return <><p className="br-cat">{feature.category}</p><h2 id="brief-title" aria-live="polite">{feature.title}</h2><p className="br-sum">{feature.overview}</p>

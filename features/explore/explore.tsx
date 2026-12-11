@@ -10,11 +10,10 @@ type Feature = {
   id: string; slug: string; title: string; category?: string; summary: string; preview: string;
 };
 type Props = { features: Feature[]; allowed: string[]; language: "en" | "ar"; selectedId: string;
-  reader: boolean; step: number; always: boolean; welcome: boolean; briefs: React.ReactNode[]; guide: React.ReactNode; copy: Record<string, string> };
+  reader: boolean; step: number; always: boolean; welcome: boolean; briefs: React.ReactNode[]; cards: React.ReactNode[]; guide: React.ReactNode; copy: Record<string, string> };
 
 function Icon({ name, className }: { name: "left" | "right" | "check" | "compass" | "lock" | "close" | "zoom"; className?: string }) {
-  const paths = { left: "M19 12H5m6-6-6 6 6 6", right: "M5 12h14m-6-6 6 6-6 6", check: "m5 12 4 4L19 6", compass: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-6-3-2 4-4 2 2-4 4-2Z", lock: "M5 11h14v10H5V11Zm3 0V7a4 4 0 0 1 8 0v4", close: "m6 6 12 12M6 18 18 6", zoom: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 6 6M6 10h8m-4-4v8" };
-  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><use href={`/workspace-icons.svg#explore-${name}`} /></svg>;
 }
 
 export function Submit({ children, className, disabled }: { children: React.ReactNode; className?: string; disabled?: boolean }) {
@@ -28,7 +27,7 @@ function Preview({ src, alt }: { src: string; alt: string }) {
   return <img className="preview-image" src={src} alt={alt} width={1024} height={640} decoding="async" />;
 }
 
-export function Explore({ features, allowed, language, selectedId, reader, step, always, welcome, copy, briefs, guide }: Props) {
+export function Explore({ features, allowed, language, selectedId, reader, step, always, welcome, copy, briefs, cards, guide }: Props) {
   const ar = language === "ar";
   const [selected, setSelected] = useState(selectedId);
   const [showAlways, setShowAlways] = useState(always);
@@ -91,10 +90,7 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
           }}>
             {features.map((f, i) => <button key={f.id} type="button" className={`rcard ${f.id === selected ? "is-on" : ""} ${allowed.includes(f.id) ? "" : "is-restricted"}`}
               aria-pressed={f.id === selected} aria-controls="explore-brief" aria-label={f.title} onClick={() => choose(i)}>
-              <span className="rc-shot" aria-hidden="true"><Preview src={f.preview} alt="" /></span>
-              <span className="rc-body"><span className="rc-meta"><span className="rc-n">{String(i + 1).padStart(2, "0")} / 08</span><span className="rc-cat">{f.category}</span>{!allowed.includes(f.id) && <Icon name="lock" className="ico" />}</span>
-                <span className="rc-title">{f.title}</span><span className="rc-sum">{f.summary}</span>
-                <span className="rc-cta">{f.id === selected ? copy.showing_brief : copy.view_brief}<Icon name="right" className="ico flip" /></span></span>
+              {cards[i]}
             </button>)}
           </div></div>
           <div className="roll-nav"><div className="roll-dots" aria-hidden="true">{features.map(f => <i key={f.id} className={f.id === selected ? "on" : ""} />)}</div>
