@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { object } from "@/lib/profile-analytics/normalize";
 import { DonutInspector, FollowerSegments, HistoryInspector, PriceColumns } from "./chart-inspector";
-import { Entrance, RankScroller, PriceFeedback } from "./report-controls";
+import { RankScroller, PriceFeedback } from "./report-controls";
 import { fullDistributionUnit, percentagePoints, readPercentUnit, type PercentUnit } from "./percent";
 import styles from "./report.module.css";
 
@@ -57,12 +57,12 @@ export function RankedBars({ title, points, printLimit = 10, amber = false }: {
   const maximum = Math.max(...points.map(item => item.value), .000001);
   const other = (label: string) => /^others?$/i.test(label);
   const sorted = [...points].sort((a,b) => Number(other(a.label)) - Number(other(b.label)) || b.value - a.value);
-  return <Entrance><RankScroller title={title} printLimit={printLimit} amber={amber}>
+  return <RankScroller title={title} printLimit={printLimit} amber={amber}>
     {sorted.map(({label,value,displayValue}, index) => <li key={label + index}>
       <div><span>{!other(label) && <small>{index + 1}</small>}{label}</span><strong>{displayValue ?? indexFormat.format(value)}</strong></div>
-      <i aria-hidden="true"><b style={{ "--fill": (value > 0 ? Math.max(1.5, value / maximum * 100) : 0) + "%", "--fill-delay": index * 35 + "ms" } as CSSProperties} /></i>
+      <i aria-hidden="true"><b style={{ "--fill": (value > 0 ? Math.max(1.5, value / maximum * 100) : 0) + "%" } as CSSProperties} /></i>
     </li>)}
-  </RankScroller></Entrance>;
+  </RankScroller>;
 }
 
 const series: Record<string,string> = {
@@ -91,20 +91,20 @@ export function Columns({ title, points }: { title: string; points: Point[] }) {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const max = Math.max(...points.map(point => point.value), .000001);
   const format = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
-  return <Entrance>
+  return <div>
     <div role="group" aria-label={title} className={styles.columns}
       style={{ "--column-count": points.length } as CSSProperties}>
       {points.map(({label,value,displayValue},index) => {
         const reading = displayValue ? (value > 0 && value < .05 ? "<0.1%" : format.format(value) + "%") : formatPoint(value);
         return <button type="button" key={label + index} className={styles.column}
           aria-label={label + ": " + reading} data-peak={value === max}>
-          <span className={styles.columnTrack}><i style={{ "--column-height": value / max * 88 + "%", "--column-delay": index * 50 + "ms" } as CSSProperties}>
+          <span className={styles.columnTrack}><i style={{ "--column-height": value / max * 88 + "%" } as CSSProperties}>
             <strong>{reading}</strong></i></span>
           <span>{label}</span>
         </button>;
       })}
     </div>
-  </Entrance>;
+  </div>;
 }
 
 export function HistoryLine({ label, history, metric }: { label: string; history: unknown; metric: string }) {

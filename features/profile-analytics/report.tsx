@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
+
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
 import { AudienceTabs } from "./audience-tabs";
-import { AvatarImage, ContentRail, Entrance, ExportReport, PrintDate, ReportNavigation, ReportTooltip } from "./report-controls";
+import { AvatarImage, ContentRail, ReportNavigation, ReportTooltip, SnapshotAge } from "./report-controls";
 import { DonutInspector } from "./chart-inspector";
 import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
@@ -178,10 +179,11 @@ function CommentAnalysis({ classification }: { classification: unknown }) {
   </article>;
 }
 
-export function AnalyticsReport({ document, accountLabel, platform, platformLabel, savedAt, allowContact, headerActions, shortlistAction, reportHref, relatedLinks = {} }: {
-  document: AnalyticsDocument; accountLabel: string; platform: string; platformLabel: string; savedAt?: string;
-  allowContact: boolean; headerActions?: ReactNode; shortlistAction?: ReactNode; reportHref: string; relatedLinks?: Record<string, string>;
+export function AnalyticsReport({ document, sectionPrefix, accountLabel, platform, platformLabel, savedAt, allowContact, headerActions, shortlistAction, relatedLinks = {} }: {
+  document: AnalyticsDocument; sectionPrefix: string; accountLabel: string; platform: string; platformLabel: string; savedAt?: string;
+  allowContact: boolean; headerActions?: ReactNode; shortlistAction?: ReactNode; relatedLinks?: Record<string, string>;
 }) {
+  const sectionId = (section: string) => section + "-" + sectionPrefix;
   const { metadata, fields, extensions } = document;
   const identity = fields.identity;
   const classification = fields.classification;
@@ -197,7 +199,7 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
     classification.age_group, classification.language, classification.gender, classification.platform_account_type];
   const stamp = savedAt || metadata.generatedAt;
   const date = displayDate(stamp);
-  const days = date && stamp ? Math.max(0, Math.floor(Date.now() / 86400000) - Math.floor(new Date(stamp).getTime() / 86400000)) : null;
+
   const units = object(extensions.profile.metric_units);
   const gender = toPoints(audience.gender_distribution ?? fields.audiences.gender_distribution);
   const joint = audience.gender_age_distribution;
@@ -217,37 +219,37 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
   const fullPrint = Array.isArray(fields.content.top_contents) && fields.content.top_contents.length >= 6
     && interests.length >= 10 && toPoints(audience.brand_affinity).length >= 10;
 
-  return <div className={styles.report} data-analytics-print data-print-full={fullPrint}>
+  return <div className={styles.report} data-print-full={fullPrint}>
     <header className={styles.hero}>
-      <div className={styles.heroBar}><div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
-        <div className={styles.heroUtilities}>{date && <time className={styles.freshness} dateTime={stamp ?? undefined}>Saved report from {date}{days !== null && (days === 0 ? ", today" : ", " + days + (days === 1 ? " day old" : " days old"))}</time>}{headerActions}</div>
-      </div>
-      <div className={styles.printOnly}>Thinkway Profile Analytics. Phyllo snapshot saved {date ?? "—"}, exported <PrintDate />.</div>
+      <div className={styles.printOnly}><strong>{platformLabel}{username && " · @" + username}</strong>{date && " · Saved " + date}</div>
       <div className={styles.identity}>
         <div className={styles.identityPerson}><Avatar url={avatar} name={name} platform={platform} size="hero" />
-          <div className={styles.identityText}><h1>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h1>
+          <div className={styles.identityText}><h2>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h2>
             <div className={styles.handleRow}>{username && (profileUrl ?
               <a href={profileUrl} target="_blank" rel="noreferrer"><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</a> :
               <span><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</span>)}
               {typeof bio === "string" && bio.trim() && <p>{bio}</p>}</div>
           </div>
         </div>
-        <div className={styles.headerActions}>{shortlistAction}<ExportReport reportHref={reportHref} /></div>
+        <div className={styles.headerActions}>
+          {date && <time className={styles.freshness} dateTime={stamp ?? undefined}>Saved {date}{stamp && <SnapshotAge stamp={stamp} />}</time>}
+          {headerActions}{shortlistAction}
+        </div>
       </div>
       {facts.some(value => typeof value === "string" && value.trim()) && <dl className={styles.facts}>{facts.map((value,i) =>
         typeof value === "string" && value.trim() && <div key={i}><dt>{factsLabels[i]}</dt><dd>{humanize(value)}</dd></div>)}</dl>}
     </header>
 
-    <ReportNavigation sections={sections} name={name} avatar={
+    <ReportNavigation sections={sections.map(([id, title]) => [sectionId(id), title] as const)} name={name} avatar={
       <><Avatar url={avatar} name={name} platform={platform} size="compact" />{verified && <BadgeCheck className={styles.compactVerified} size={15} />}</>} />
 
-    <ReportSection id="performance" title="Performance" caption={date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
+    <ReportSection id={sectionId("performance")} title="Performance" caption={date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
       <div className={styles.leadMetrics}>
-        <Entrance className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
+        <div className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
           <strong title={number(performance[followerMetric]) ? formatPoint(performance[followerMetric]) : undefined}>{formatMetric(performance[followerMetric])}</strong>
           {real && <><div className={styles.followerMeter} role="img" aria-label={real.displayValue + " real followers"}>
             <i style={{ "--fill": Math.min(real.value, 100) + "%" } as CSSProperties} /></div><p className={styles.caption}>{real.displayValue} real followers</p></>}
-        </Entrance>
+        </div>
         <div className={styles.metric}><span>Engagement rate <ReportTooltip title="Engagement rate" label="How engagement rate is measured">Total likes across posts divided by followers, as Phyllo defines it. It can pass 100% when posts get more likes than the creator has followers.</ReportTooltip></span>
           <strong data-missing={engagementPoints == null} aria-label={engagementPoints == null ? "Not available" : undefined}>{engagementPoints == null ? "—" : reportPercent(engagementPoints, 2)}</strong>
           {medianDelta != null && <div className={styles.median}><span className={styles.medianPill}>{reportPercent(Math.abs(medianDelta))} {medianDelta < 0 ? "below" : "above"} the median</span>
@@ -269,7 +271,7 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
       <div className={styles.comments}><CommentAnalysis classification={extensions.profile.comment_analysis ?? extensions.root.comment_analysis} /></div>
     </ReportSection>
 
-    <ReportSection id="estimates" title="Price and safety" caption="Provider estimates to help scope a brief. Actual fees depend on negotiation.">
+    <ReportSection id={sectionId("estimates")} title="Price and safety" caption="Provider estimates to help scope a brief. Actual fees depend on negotiation.">
       <PriceChart pricing={fields.estimates.pricing ?? extensions.profile.pricing} explanations={fields.estimates.pricing_explanations ?? extensions.profile.pricing_explanations} />
       <aside data-report-safety className={styles.unavailable + " " + styles.safety}>
         <div><h3>Brand safety screening isn’t in this report</h3><p>Thinkway hasn’t verified access to safety data for this account, so nothing here is a safety clearance. Continuous monitoring is off.</p></div>
@@ -277,7 +279,7 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
       </aside>
     </ReportSection>
 
-    <ReportSection id="growth" title="Growth and interests" caption="Monthly readings. Hover, tap or use the arrow keys to read a month.">
+    <ReportSection id={sectionId("growth")} title="Growth and interests" caption="Monthly readings. Hover, tap or use the arrow keys to read a month.">
       <div className={styles.columnsTwo}>
         <HistoryLine label={followerMetric === "follower_count" ? "Followers" : "Subscribers"} history={fields.growth.reputation_history} metric={followerMetric} />
         <HistoryLine label="Likes" history={fields.growth.reputation_history} metric="average_likes" />
@@ -288,7 +290,7 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
       </div>
     </ReportSection>
 
-    <ReportSection id="audience" title="Audience" caption="Who follows the account. Locations describe followers.">
+    <ReportSection id={sectionId("audience")} title="Audience" caption="Who follows the account. Locations describe followers.">
       <div className={styles.audienceGrid}>
         <Panel title="Gender" small><DistributionDonut title="Gender" points={sharePoints(gender.length ? gender : groupPoints(joint,"gender"), { unit: audience.gender_distribution_unit, full: true })} /></Panel>
         <article className={styles.panel}><AudienceTabs name="Location view" title={<>Location <ReportTooltip title="Audience location" label="About audience location">Share of followers in each place, from location tags, language and recent activity.</ReportTooltip></>} items={[

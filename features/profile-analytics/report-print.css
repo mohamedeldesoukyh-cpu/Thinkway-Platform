@@ -1,4 +1,12 @@
+[data-creator-tabs] { display: flex; overflow-x: auto; gap: 8px; padding: 4px; }
+[data-creator-tabs] button { text-align: start; flex: none; }
+[data-creator-tabs] img { width: 22px; height: 22px; }
+[data-creator-tabs] [aria-selected=true] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-strong); }
+@media screen { [data-report-status][data-inactive=true] { display: none; } }
+
 @media print {
+  [data-creator-tabs], [data-report-status]:not([data-report-status=saved]) { display: none; }
+  [data-report-status=saved] ~ [data-report-status=saved] { break-before: page; }
   body:has([data-analytics-print]) { background: white !important; overflow: visible !important; }
   body:has([data-analytics-print]) :is([data-desktop-chrome],[data-mobile-chrome],[data-app-sidebar-root],.mobile-app-navigation,aside:not([data-report-safety])) { display: none !important; }
   body:has([data-analytics-print]) :has([data-analytics-print]) { height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; }
