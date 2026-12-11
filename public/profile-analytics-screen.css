@@ -23,6 +23,18 @@
     line-height: 1.25;
   }
 
+  [data-report-window-controls] { display: inline-flex; align-items: center; gap: 3px; }
+  [data-report-toolbar] [data-report-window-controls] :is(button, a) {
+    inline-size: 33px;
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+  }
+  [data-report-window-controls] [aria-pressed="true"] { background: var(--blue-soft); color: var(--blue-strong); }
+  [data-analytics-print][data-report-window="minimized"] > :last-child,
+  [data-analytics-print][data-report-window="minimized"] > header > :not(:first-child) { display: none; }
+  [data-analytics-print][data-report-window="maximized"] [data-profile-analytics-report] { max-inline-size: none; }
+
   [data-profile-analytics-report] [data-report-cover] {
     position: relative;
     isolation: isolate;
@@ -69,5 +81,6 @@
     [data-report-cover] [data-report-cover-person] { flex-basis: 100%; }
     [data-report-cover-brand] img { height: 17px; }
     [data-report-toolbar] > :first-child > :last-child :is(a, button) { min-block-size: 44px; }
+    [data-report-toolbar] [data-report-window-controls] :is(button, a) { inline-size: 44px; }
   }
 }

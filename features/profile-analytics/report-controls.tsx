@@ -182,14 +182,13 @@ export function moveReportTab(event: KeyboardEvent<HTMLButtonElement>, index: nu
   return (index + (backward ? -1 : 1) + count) % count;
 }
 
-export function CreatorPlatformTabs({ panels, initialAccountId, options, notice, printIndex, closeHref, openedFromCard }: {
+export function CreatorPlatformTabs({ panels, initialAccountId, options, notice, printIndex, windowControls }: {
   panels: Array<{ id: string; label: ReactNode; status: string; toolbar?: ReactNode; content: ReactNode; pdfHref?: string }>;
   initialAccountId: string;
   options: ReactNode;
   notice?: ReactNode;
   printIndex: ReactNode;
-  closeHref: string;
-  openedFromCard: boolean;
+  windowControls: ReactNode;
 }) {
   const id = useId();
   const [selected, setSelected] = useState(initialAccountId);
@@ -249,11 +248,7 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
         <div className={styles.headerActions}>
           {active?.toolbar}
           {active?.pdfHref && <a className={styles.primaryButton} href={active.pdfHref} download>Download compact PDF</a>}
-          <a href={closeHref} className={styles.outlineButton} onClick={event => {
-            if (!openedFromCard || !window.opener || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            window.close();
-          }}>Close report</a>
+          {windowControls}
         </div>
       </div>
       {panels.length > 1 && <div data-platform-switcher>

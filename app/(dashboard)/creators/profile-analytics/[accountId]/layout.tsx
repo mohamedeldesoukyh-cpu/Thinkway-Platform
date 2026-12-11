@@ -8,6 +8,7 @@ export default function ProfileAnalyticsLayout({ children }: { children: ReactNo
       {/* Keep these route-only styles out of the shared application bundle. */}
       {/* eslint-disable-next-line @next/next/no-css-tags */}
       <link rel="stylesheet" href="/profile-analytics-screen.css" precedence="report-theme" />
+      <script src="/profile-analytics-window.js" async />
       {children}
     </DashboardShell>
   );
