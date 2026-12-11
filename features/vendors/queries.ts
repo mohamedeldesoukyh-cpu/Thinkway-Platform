@@ -53,6 +53,7 @@ export type VendorsListResult = {
     has_commercial_profile?: boolean;
     crm_status?: CreatorCrmStatus | null;
     completeness_score?: number | null;
+    completeness_missing?: CompletenessBreakdown["missing"];
   })[];
   total: number;
   page: number;
@@ -82,6 +83,14 @@ const VENDOR_LIST_SELECT = `
   display_name,
   legal_name,
   email,
+  phone,
+  metadata,
+  management_agency,
+  payment_details,
+  payment_terms,
+  vat_registered,
+  tax_registration_number,
+  contract_status,
   status,
   country_code,
   country_codes,
@@ -191,7 +200,22 @@ async function enrichVendorList(
       assignmentCounts.set(id, (assignmentCounts.get(id) ?? 0) + 1);
     }
   }
+  // Read canonical sources, rather than trusting scores cached before profile edits.
+  const [documents, banks] = await Promise.all([
+    supabase.from("influencer_documents").select("influencer_id, document_type").in("influencer_id", influencerIds),
+    supabase.from("influencer_bank_accounts").select("influencer_id, is_default, is_verified").in("influencer_id", influencerIds),
+  ]);
+  if (documents.error) throw new Error(documents.error.message);
+  if (banks.error) throw new Error(banks.error.message);
   return rows.map((v) => {
+    const creatorBanks = (banks.data ?? []).filter(b => b.influencer_id === v.id);
+    const completeness = computeCompletenessBreakdown({
+      influencer: v,
+      platformCount: v.platform_accounts.length,
+      documentTypes: (documents.data ?? []).filter(d => d.influencer_id === v.id).map(d => d.document_type),
+      bankAccountCount: creatorBanks.length,
+      verifiedDefaultBank: creatorBanks.some(b => b.is_default && b.is_verified),
+    });
     const crm = Array.isArray(v.crm_profile)
       ? v.crm_profile[0]
       : v.crm_profile;
@@ -201,10 +225,8 @@ async function enrichVendorList(
       active_campaign_count: assignmentCounts.get(v.id) ?? 0,
       has_commercial_profile: Boolean(v.has_commercial_profile),
       crm_status: crm?.crm_status ?? null,
-      completeness_score:
-        typeof crm?.completeness_score === "number"
-          ? crm.completeness_score
-          : null,
+      completeness_score: completeness.overall,
+      completeness_missing: completeness.missing,
     };
   });
 }
@@ -815,6 +837,8 @@ export async function getVendorWorkspace(
         email: base.email,
         phone: base.phone,
         country_code: base.country_code,
+        country_codes: base.country_codes,
+        management_agency: base.management_agency,
         legal_name: base.legal_name,
         metadata: base.metadata as Record<string, unknown> | null,
         rate_card: (base.rate_card as Record<string, unknown> | null) ?? null,

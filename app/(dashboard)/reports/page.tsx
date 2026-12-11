@@ -8,7 +8,7 @@ import { ReportsHubView } from "@/features/reports/components/reports-hub-view";
 export default async function ReportsPage() {
   const config = await loadBuiltinReportSettings();
   const saved = config.hiddenIds.includes("custom") ? { ok: true as const, reports: [] } : await loadSavedCustomReports();
-  return <DashboardShell title="Performance reports" platformV6 hidePageHeader immersiveLayout containedMain
+  return <DashboardShell title="Performance reports" platformV6 hideDesktopHeader hidePageHeader immersiveLayout containedMain
     mainClassName="min-h-0 flex-1 overflow-auto p-0 md:p-0">
     <PlatformErrorBoundary surface="analytics">
       <ReportsHubView settings={config.settings} hiddenIds={config.hiddenIds}
