@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import styles from "./report.module.css";
 
 type Summary = {
   canGenerate: boolean;
@@ -16,11 +17,11 @@ type Summary = {
 const progressing = new Set(["reserved", "dispatching", "received"]);
 const statusLabels: Record<string, string> = {
   reserved: "Analysis queued", dispatching: "Analysis in progress", received: "Saving analytics",
-  uncertain: "Awaiting credit reconciliation", failed: "Analysis failed", invalid: "The provider report could not be verified",
+  published: "Analytics saved", uncertain: "Awaiting credit reconciliation", failed: "Analysis failed", invalid: "The provider report could not be verified",
   cancelled: "Analysis cancelled",
 };
 
-export function ProfileAnalyticsActions({ accountId, reprocessRequestId }: { accountId: string; reprocessRequestId?: string }) {
+export function ProfileAnalyticsActions({ accountId, reprocessRequestId, reportToolbar = false, reprocessOnly = false }: { accountId: string; reprocessRequestId?: string; reportToolbar?: boolean; reprocessOnly?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<Summary>();
   const [confirmation, setConfirmation] = useState<{token: string; identifier: string; platform: string}>();
@@ -31,7 +32,7 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId }: { acc
   const endpoint = "/api/profile-analytics/" + accountId;
 
   useEffect(() => {
-    if (!/^[0-9a-f-]{36}$/i.test(accountId)) return;
+    if (reprocessOnly || !/^[0-9a-f-]{36}$/i.test(accountId)) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
@@ -48,7 +49,7 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId }: { acc
     }
     void read();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [accountId, endpoint, jobId, router]);
+  }, [accountId, endpoint, jobId, router, reprocessOnly]);
 
   async function submit(intent: "preview" | "confirm" | "reprocess") {
     if (busy) return;
@@ -72,26 +73,30 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId }: { acc
     }
   }
 
+  if (reprocessOnly) return reprocessRequestId ? <div>
+    <button type="button" disabled={busy} onClick={() => void submit("reprocess")} className="rounded-md border px-3 py-1.5">Reprocess saved analytics</button>
+    {(notice || error) && <p role="status">{notice || error}</p>}
+  </div> : null;
   if (!data || (!data.canGenerate && !data.report && !data.job)) return null;
   const inProgress = Boolean(jobId && !data.job) || Boolean(data.job && progressing.has(data.job.state));
   const canRequest = data.canGenerate && !inProgress && data.job?.state !== "uncertain";
   const followers = data.summary?.followers ?? data.summary?.subscribers;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {data.report && <Link className="font-semibold underline" href={data.report}>View Profile Analytics</Link>}
-      {data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
-      {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className="rounded-md border px-3 py-1.5">
-        {data.report ? "Refresh Premium Analytics" : "Profile Analytics"}
+      {!reportToolbar && data.report && <Link className="font-semibold underline" href={data.report}>View Profile Analytics</Link>}
+      {!reportToolbar && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
+      {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className={reportToolbar ? styles.outlineButton : "rounded-md border px-3 py-1.5"}>
+        {data.report ? (reportToolbar ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Profile Analytics"}
       </button>}
       {confirmation && <div role="group" aria-label="Confirm premium analysis" className="basis-full rounded-md border p-3">
         <p>Analyze @{confirmation.identifier} on {confirmation.platform}? This reserves one analysis from the monthly Phyllo allowance.</p>
         <button type="button" disabled={busy} onClick={() => void submit("confirm")} className="me-3 font-semibold underline">Confirm analysis</button>
         <button type="button" disabled={busy} onClick={() => setConfirmation(undefined)}>Cancel</button>
       </div>}
-      {data.analyzedAt && <span className="basis-full text-xs text-muted-foreground">Phyllo · {new Date(data.analyzedAt).toLocaleDateString()}
+      {!reportToolbar && data.analyzedAt && <span className="basis-full text-xs text-muted-foreground">Phyllo · {new Date(data.analyzedAt).toLocaleDateString()}
         {typeof followers === "number" && " · " + new Intl.NumberFormat().format(followers) + (data.summary?.followers == null ? " subscribers" : " followers")}
       </span>}
-      {data.summary && <div className="basis-full space-y-1 text-xs text-muted-foreground">
+      {!reportToolbar && data.summary && <div className="basis-full space-y-1 text-xs text-muted-foreground">
         {typeof data.summary.displayName === "string" && <p>{data.summary.displayName}{data.summary.verified === true && " · Verified"}</p>}
         {typeof data.summary.bio === "string" && <p className="line-clamp-2">{data.summary.bio}</p>}
         {Array.isArray(data.summary.topAudience) && data.summary.topAudience.length > 0 &&
@@ -101,8 +106,8 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId }: { acc
       </div>}
       {reprocessRequestId && <button type="button" disabled={busy} className="rounded-md border px-3 py-1.5" onClick={() => void submit("reprocess")}>Reprocess saved analytics</button>}
       {notice && <span role="status">{notice}</span>}
-      {(error || inProgress || (data.job && statusLabels[data.job.state])) && <span className="basis-full" role="status">
-        {error || (data.job && statusLabels[data.job.state]) || "Analysis queued"}
+      {(error || inProgress || (data.job && (data.job.state !== "published" || jobId) && statusLabels[data.job.state])) && <span className="basis-full" role="status">
+        {error || (data.job && (data.job.state !== "published" || jobId) && statusLabels[data.job.state]) || "Analysis queued"}
       </span>}
     </div>
   );
