@@ -1,0 +1,614 @@
+{
+  "en": [
+    {
+      "id": "creator-discovery",
+      "slug": "creator-discovery",
+      "title": "Creator Discovery",
+      "category": "Discover & plan",
+      "summary": "Find the right creators and understand their content before you decide.",
+      "overview": "Use Discovery when you are starting from a brief and need a set of creators worth a closer look. Search by name or handle, narrow with filters, then read a creator's profile and recent publications before you decide.",
+      "steps": [
+        {
+          "title": "Start a search",
+          "instruction": "Type a creator name or @handle in the search field to load matching creators.",
+          "expectedResult": "Creator results replace the welcome illustration.",
+          "tip": ""
+        },
+        {
+          "title": "Narrow with filters",
+          "instruction": "Open Filters to set criteria such as platform, category, country and language, then choose Show results.",
+          "expectedResult": "The results reflect your criteria and the panel shows how many groups are active.",
+          "tip": "Some filter controls may be unavailable in your workspace. Only the controls you can use are applied."
+        },
+        {
+          "title": "Review creator results",
+          "instruction": "Scan each row for categories, platforms and the metrics available for that creator.",
+          "expectedResult": "You can compare creators at a glance and pick who to inspect.",
+          "tip": ""
+        },
+        {
+          "title": "Open a creator profile",
+          "instruction": "Select a creator name to open their profile with platform-specific summary metrics.",
+          "expectedResult": "The profile shows the creator's details for the platform you selected.",
+          "tip": ""
+        },
+        {
+          "title": "Check their publications",
+          "instruction": "Open the Publications tab to review individual content and its metrics before you shortlist.",
+          "expectedResult": "You have seen the content behind the profile summary.",
+          "tip": "Profile publications are a creator's own content history. Campaign results live in Creator Analytics."
+        }
+      ],
+      "preview": "/explore/creator-discovery-en.svg"
+    },
+    {
+      "id": "shortlists",
+      "slug": "shortlists",
+      "title": "Shortlists",
+      "category": "Discover & plan",
+      "summary": "Turn creator options into a clear selection your team can review.",
+      "overview": "A shortlist is the working selection for a brief. Use it to compare creators side by side, see each creator's status and follow the connection to the quotation.",
+      "steps": [
+        {
+          "title": "Open a shortlist",
+          "instruction": "Find the shortlist for your brand or brief in the register, then choose Open.",
+          "expectedResult": "The shortlist workspace opens with its creators.",
+          "tip": ""
+        },
+        {
+          "title": "Review the creator comparison",
+          "instruction": "Compare followers, engagement and average views across the creators in the list.",
+          "expectedResult": "You can see which creators stand out for the brief.",
+          "tip": ""
+        },
+        {
+          "title": "Check status and the proposal link",
+          "instruction": "Read each creator's status and the linked quotation shown above the list.",
+          "expectedResult": "You know which creators are already quoted and which are still in draft.",
+          "tip": "Viewing this guide doesn't add, approve or remove anyone."
+        },
+        {
+          "title": "Continue to the proposal",
+          "instruction": "When the selection is ready, use Generate quotation to move into Quotations.",
+          "expectedResult": "The selection continues as a commercial proposal.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/shortlists-en.svg"
+    },
+    {
+      "id": "quotations",
+      "slug": "quotations",
+      "title": "Quotations",
+      "category": "Commercial & finance",
+      "summary": "Turn your creator selection into a clear commercial proposal.",
+      "overview": "Build a clear proposal and review the commercial detail before using the document. A quotation keeps creator lines, deliverables, versions and presentation choices together.",
+      "steps": [
+        {
+          "title": "Open the right quotation",
+          "instruction": "Start with the proposal for your client and selection. Check the title, version and linked shortlist in the header.",
+          "expectedResult": "You are working in the correct proposal context.",
+          "tip": ""
+        },
+        {
+          "title": "Review creators and deliverables",
+          "instruction": "Check each creator line and the work included in it.",
+          "expectedResult": "The proposed scope is easy to understand.",
+          "tip": ""
+        },
+        {
+          "title": "Check the commercial details",
+          "instruction": "Review the version and the relevant totals. Internal figures and client-facing figures are shown in separate areas.",
+          "expectedResult": "You know which version you are on and which amounts the client will see.",
+          "tip": "Use the platform's own definitions for each figure. This guide doesn't describe tax, markup or discount rules."
+        },
+        {
+          "title": "Choose the presentation",
+          "instruction": "Pick a preview layout such as a creator list, client list or pitch, then open the preview.",
+          "expectedResult": "You see the proposal as the recipient will. Changing the layout doesn't change prices, lines or what is saved.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/quotations-en.svg"
+    },
+    {
+      "id": "creator-analytics",
+      "slug": "creator-analytics",
+      "title": "Creator Analytics",
+      "category": "Measure results",
+      "summary": "See what every creator delivered and how their content performed.",
+      "overview": "Understand a creator before selection and measure their work after publication. Open a creator profile in Discovery for the detailed analytics report. In a campaign, use Performance to compare contributions, inspect individual publications and preview the combined or per-creator report.",
+      "steps": [
+        {
+          "title": "Explore the detailed creator report",
+          "instruction": "In Discovery, open a creator profile and its analytics report. Review the available audience, content and performance sections, and check the report freshness before comparing creators.",
+          "expectedResult": "A detailed report for the selected creator and platform, where data is available.",
+          "tip": "Campaign results use a different scope. Continue below to report on commissioned work."
+        },
+        {
+          "title": "Choose your reporting scope",
+          "instruction": "Open the campaign and go to its Performance tab. The header identifies exactly which campaign and work are included.",
+          "expectedResult": "You know which work the numbers cover.",
+          "tip": ""
+        },
+        {
+          "title": "Read the performance summary",
+          "instruction": "Review the available totals, then check sync health to see which publications are synced, partial or failed.",
+          "expectedResult": "You know how complete and how fresh the figures are before you compare.",
+          "tip": "Missing values show as a dash, not zero. A recorded zero stays zero."
+        },
+        {
+          "title": "Compare creator contributions",
+          "instruction": "Expand Trends to compare creators on the same metric, such as engagement or reach.",
+          "expectedResult": "You can see each creator's contribution within this campaign.",
+          "tip": "Reach is reported per publication and added up, so the same audience may be counted more than once."
+        },
+        {
+          "title": "Inspect individual content",
+          "instruction": "Move from the summary to the publication register. Each row shows the platform, type, publish date and available metrics.",
+          "expectedResult": "You can see the posts behind each creator's totals.",
+          "tip": ""
+        },
+        {
+          "title": "Understand the numbers",
+          "instruction": "Read the coverage notes. Totals say how many publications they are based on, and engagement rules differ by platform.",
+          "expectedResult": "You can explain what each figure includes before you share it.",
+          "tip": "Video plays and views are different metrics. They are reported separately."
+        },
+        {
+          "title": "Review the report and continue",
+          "instruction": "Choose Preview report, then switch between the combined campaign view and the per-creator view.",
+          "expectedResult": "You can present results for the whole campaign or for each creator.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/creator-analytics-en.svg"
+    },
+    {
+      "id": "campaign-management",
+      "slug": "campaign-management",
+      "title": "Campaign Management",
+      "category": "Run campaigns",
+      "summary": "Keep creator assignments, delivery and campaign progress connected.",
+      "overview": "The campaign workspace is where delivery happens. Pick a campaign, see its current stage and next action, then move into assignments and deliverables. Measurement and finance connect to the same campaign but keep their own state.",
+      "steps": [
+        {
+          "title": "Choose a campaign",
+          "instruction": "Find the campaign in the register and open it.",
+          "expectedResult": "The campaign workspace opens.",
+          "tip": ""
+        },
+        {
+          "title": "Read the stage and next action",
+          "instruction": "Check which stage the campaign is in, who it is waiting for and the suggested next action.",
+          "expectedResult": "You know what needs to happen next.",
+          "tip": ""
+        },
+        {
+          "title": "Inspect assignments",
+          "instruction": "Open Assignments to see each creator's contracted work and dates.",
+          "expectedResult": "You can see the work assigned to every creator.",
+          "tip": ""
+        },
+        {
+          "title": "Follow delivery",
+          "instruction": "Use the process steps to move through deliverables and on to performance.",
+          "expectedResult": "You can follow the campaign from assignment to delivery.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/campaign-management-en.svg"
+    },
+    {
+      "id": "campaign-planning-ai",
+      "slug": "campaign-planning-ai",
+      "title": "Campaign Planning & AI",
+      "category": "Discover & plan",
+      "summary": "Shape the brief, organize the plan, and use AI assistance along the way.",
+      "overview": "Studio is where you start or resume campaign planning from a brief. The AI workspace is an optional assistant you can ask about your work. Review what it suggests before you rely on it.",
+      "steps": [
+        {
+          "title": "Open Studio",
+          "instruction": "Open Studio to see your campaign history, or start a new campaign plan.",
+          "expectedResult": "You can see where each plan stands.",
+          "tip": ""
+        },
+        {
+          "title": "Resume a plan",
+          "instruction": "Open an existing plan from the history to continue where it was left.",
+          "expectedResult": "The plan opens with its brand, stage and creators.",
+          "tip": ""
+        },
+        {
+          "title": "Ask for assistance",
+          "instruction": "In the AI workspace, describe what you need in the message field.",
+          "expectedResult": "You get a response you can review.",
+          "tip": ""
+        },
+        {
+          "title": "Review before you use it",
+          "instruction": "Check any suggestion against your campaign data and decisions before acting on it.",
+          "expectedResult": "You use AI as an assistant. It doesn't replace the planning workspace.",
+          "tip": "AI responses can be incomplete or wrong. They never change records by themselves."
+        }
+      ],
+      "preview": "/explore/campaign-planning-ai-en.svg"
+    },
+    {
+      "id": "reports",
+      "slug": "reports",
+      "title": "Reports",
+      "category": "Measure results",
+      "summary": "Turn your campaign and business information into useful reports.",
+      "overview": "The report library brings reports together by purpose. Find a report by category or search, check what it covers, and open it or a saved view.",
+      "steps": [
+        {
+          "title": "Open the report library",
+          "instruction": "Open Reports to see every report available to you.",
+          "expectedResult": "The library lists reports by category.",
+          "tip": ""
+        },
+        {
+          "title": "Find a report by purpose",
+          "instruction": "Use the category chips or the search field to narrow the list.",
+          "expectedResult": "Only the relevant reports remain.",
+          "tip": ""
+        },
+        {
+          "title": "Check what it covers",
+          "instruction": "Read the description to see the report's scope and options.",
+          "expectedResult": "You know whether the report answers your question.",
+          "tip": ""
+        },
+        {
+          "title": "Open a report or saved view",
+          "instruction": "Open the report, or start from a saved view you created earlier.",
+          "expectedResult": "The report opens with its scope.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/reports-en.svg"
+    },
+    {
+      "id": "finance",
+      "slug": "finance",
+      "title": "Finance",
+      "category": "Commercial & finance",
+      "summary": "Follow the commercial work from campaign billing to accounting.",
+      "overview": "Finance connects campaign work to billing, collections and accounting. This guide is read-only. It explains where things are and never issues an invoice, posts a journal or records a payment.",
+      "steps": [
+        {
+          "title": "Review the billing summary",
+          "instruction": "Open Billing to see the summary of revenue, billed, to-invoice and collected amounts.",
+          "expectedResult": "You can see the overall billing position.",
+          "tip": ""
+        },
+        {
+          "title": "Follow the billing queue",
+          "instruction": "Use the billing queue to see each campaign's total, achieved, invoiced and remaining amounts, and its status.",
+          "expectedResult": "You know which campaigns are ready to bill.",
+          "tip": ""
+        },
+        {
+          "title": "Understand the accounting record",
+          "instruction": "Open a journal to see its status and balance, with debits and credits.",
+          "expectedResult": "You can see how the commercial work is recorded.",
+          "tip": ""
+        },
+        {
+          "title": "Trace it to its source",
+          "instruction": "Read the journal description and lines to connect the entry to its source document.",
+          "expectedResult": "You can trace an accounting entry back to the work it came from.",
+          "tip": "Posted entries can't be edited here. Corrections follow the linked workflow."
+        }
+      ],
+      "preview": "/explore/finance-en.svg"
+    }
+  ],
+  "ar": [
+    {
+      "id": "creator-discovery",
+      "slug": "creator-discovery",
+      "title": "اكتشاف صنّاع المحتوى",
+      "category": "اكتشاف وتخطيط",
+      "summary": "لاقي صنّاع المحتوى المناسبين وافهم محتواهم قبل ما تقرر.",
+      "overview": "استخدم الاكتشاف لما تكون ماسك بريف ومحتاج مجموعة صنّاع محتوى تستاهل تبص عليها. دوّر بالاسم أو الـ handle، ضيّق بالفلاتر، وبعدين اقرا البروفايل والمنشورات الأخيرة قبل ما تقرر.",
+      "steps": [
+        {
+          "title": "ابدأ البحث",
+          "instruction": "اكتب اسم صانع المحتوى أو الـ @handle في خانة البحث.",
+          "expectedResult": "النتايج هتظهر مكان صورة الترحيب.",
+          "tip": ""
+        },
+        {
+          "title": "ضيّق بالفلاتر",
+          "instruction": "افتح الفلاتر وحدّد المنصة والتصنيف والبلد واللغة، وبعدين دوس «Show results».",
+          "expectedResult": "النتايج هتمشي على اختياراتك، واللوحة هتقولك كام مجموعة شغّالة.",
+          "tip": "في فلاتر ممكن ماتكونش متاحة عندك. اللي تقدر تستخدمه بس هو اللي بيتطبّق."
+        },
+        {
+          "title": "راجع النتايج",
+          "instruction": "بص في كل صف على التصنيفات والمنصات والأرقام المتاحة.",
+          "expectedResult": "هتقدر تقارن بسرعة وتختار مين تبص عليه أكتر.",
+          "tip": ""
+        },
+        {
+          "title": "افتح البروفايل",
+          "instruction": "دوس على اسم صانع المحتوى عشان تفتح البروفايل بأرقام المنصة.",
+          "expectedResult": "البروفايل هيوريك تفاصيله على المنصة اللي اخترتها.",
+          "tip": ""
+        },
+        {
+          "title": "بص على منشوراته",
+          "instruction": "افتح تاب «Publications» وراجع المحتوى وأرقامه قبل ما تضيفه.",
+          "expectedResult": "شُفت المحتوى اللي ورا ملخص البروفايل.",
+          "tip": "منشورات البروفايل هي تاريخ صانع المحتوى نفسه. نتايج الحملة مكانها في التحليلات."
+        }
+      ],
+      "preview": "/explore/creator-discovery-ar.svg"
+    },
+    {
+      "id": "shortlists",
+      "slug": "shortlists",
+      "title": "القوايم المختصرة",
+      "category": "اكتشاف وتخطيط",
+      "summary": "حوّل الاختيارات لقايمة واضحة فريقك يقدر يراجعها.",
+      "overview": "القايمة المختصرة هي الاختيار اللي بتشتغل عليه للبريف. استخدمها عشان تقارن صنّاع المحتوى جنب بعض، تعرف حالة كل واحد، وتمشي ورا الربط مع عرض السعر.",
+      "steps": [
+        {
+          "title": "افتح القايمة",
+          "instruction": "لاقي قايمة البراند أو البريف في السجل، ودوس «Open».",
+          "expectedResult": "مساحة القايمة هتفتح بصنّاع المحتوى اللي فيها.",
+          "tip": ""
+        },
+        {
+          "title": "قارن صنّاع المحتوى",
+          "instruction": "قارن المتابعين والتفاعل ومتوسط المشاهدات للي في القايمة.",
+          "expectedResult": "هتعرف مين بيلمع للبريف ده.",
+          "tip": ""
+        },
+        {
+          "title": "شوف الحالة وربط العرض",
+          "instruction": "اقرا حالة كل واحد، وعرض السعر المربوط فوق القايمة.",
+          "expectedResult": "هتعرف مين اتسعّر ومين لسه مسودة.",
+          "tip": "الدليل ده مبيضيفش ولا بيوافق ولا بيشيل حد."
+        },
+        {
+          "title": "كمّل للعرض",
+          "instruction": "لما الاختيار يخلص، دوس «Generate quotation» عشان تروح لعروض الأسعار.",
+          "expectedResult": "الاختيار هيكمّل كعرض تجاري.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/shortlists-ar.svg"
+    },
+    {
+      "id": "quotations",
+      "slug": "quotations",
+      "title": "عروض الأسعار",
+      "category": "تجاري ومالي",
+      "summary": "حوّل اختيارك لعرض تجاري واضح.",
+      "overview": "جهّز عرض واضح وراجع التفاصيل التجارية قبل ما تستخدم المستند. عرض السعر بيجمع بنود صنّاع المحتوى والمطلوب والنسخ وأشكال العرض في مكان واحد.",
+      "steps": [
+        {
+          "title": "افتح العرض الصح",
+          "instruction": "ابدأ بعرض العميل والاختيار بتاعك. اتأكد من العنوان والنسخة والقايمة المربوطة فوق.",
+          "expectedResult": "انت شغّال على العرض الصح.",
+          "tip": ""
+        },
+        {
+          "title": "راجع صنّاع المحتوى والمطلوب",
+          "instruction": "بص على كل بند والشغل اللي فيه.",
+          "expectedResult": "نطاق العرض واضح.",
+          "tip": ""
+        },
+        {
+          "title": "راجع التفاصيل التجارية",
+          "instruction": "شوف النسخة والإجماليات. الأرقام الداخلية في حتة، واللي العميل هيشوفه في حتة تانية.",
+          "expectedResult": "عارف انت على أنهي نسخة، وإيه الأرقام اللي هتوصل للعميل.",
+          "tip": "امشي على تعريفات المنصة نفسها لكل رقم. الدليل ده مبيشرحش قواعد الضريبة أو الهامش أو الخصم."
+        },
+        {
+          "title": "اختار شكل العرض",
+          "instruction": "اختار شكل المعاينة، زي قايمة صنّاع المحتوى أو قايمة العميل أو البيتش، وافتح المعاينة.",
+          "expectedResult": "هتشوف العرض زي ما العميل هيشوفه. تغيير الشكل مبيغيّرش الأسعار ولا البنود ولا اللي متسجّل.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/quotations-ar.svg"
+    },
+    {
+      "id": "creator-analytics",
+      "slug": "creator-analytics",
+      "title": "تحليلات صنّاع المحتوى",
+      "category": "قياس النتايج",
+      "summary": "شوف كل صانع محتوى قدّم إيه، ومحتواه عمل أداء إزاي.",
+      "overview": "افهم أداء صانع المحتوى قبل الاختيار وقِس نتائج عمله بعد النشر. افتح ملفه من الاكتشاف للتقرير التحليلي التفصيلي، أو افتح الأداء داخل الحملة لمقارنة النتائج ومراجعة المنشورات وتقرير الحملة أو كل صانع محتوى.",
+      "steps": [
+        {
+          "title": "استكشف التقرير التفصيلي لصانع المحتوى",
+          "instruction": "من الاكتشاف، افتح ملف صانع المحتوى ثم تقرير التحليلات. راجع أقسام الجمهور والمحتوى والأداء المتاحة وتاريخ تحديث التقرير قبل المقارنة.",
+          "expectedResult": "تقرير تفصيلي لصانع المحتوى والمنصة المختارين بحسب البيانات المتاحة.",
+          "tip": "نتائج الحملات لها نطاق مختلف. تابع الخطوات التالية لتقرير الأعمال داخل الحملة."
+        },
+        {
+          "title": "حدّد نطاق التقرير",
+          "instruction": "افتح الحملة وروح لتاب «Performance». العنوان بيقولك بالظبط أنهي حملة وأنهي شغل داخلين.",
+          "expectedResult": "عارف الأرقام بتغطي إيه.",
+          "tip": ""
+        },
+        {
+          "title": "اقرا ملخص الأداء",
+          "instruction": "راجع الأرقام المتاحة، وبعدين شوف حالة المزامنة: مين اتزامن ومين جزئي ومين فشل.",
+          "expectedResult": "عارف الأرقام كاملة وحديثة لأي درجة قبل ما تقارن.",
+          "tip": "الأرقام الناقصة بتظهر شَرطة مش صفر. والصفر المتسجّل بيفضل صفر."
+        },
+        {
+          "title": "قارن مساهمة كل واحد",
+          "instruction": "افتح «Trends» وقارن صنّاع المحتوى بنفس المقياس، زي التفاعل أو الوصول.",
+          "expectedResult": "هتشوف مساهمة كل واحد في الحملة دي.",
+          "tip": "الوصول بيتحسب لكل منشور ويتجمع، فممكن نفس الجمهور يتعد أكتر من مرة."
+        },
+        {
+          "title": "بص على كل محتوى",
+          "instruction": "انزل من الملخص لسجل المنشورات. كل صف فيه المنصة والنوع وتاريخ النشر والأرقام المتاحة.",
+          "expectedResult": "هتشوف البوستات اللي ورا أرقام كل واحد.",
+          "tip": ""
+        },
+        {
+          "title": "افهم الأرقام",
+          "instruction": "اقرا ملاحظات التغطية. كل إجمالي مكتوب عليه مبني على كام منشور، وقواعد التفاعل بتختلف من منصة للتانية.",
+          "expectedResult": "تقدر تشرح كل رقم بيضم إيه قبل ما تشاركه.",
+          "tip": "مرات تشغيل الفيديو غير المشاهدات، وكل واحدة بتتعرض لوحدها."
+        },
+        {
+          "title": "راجع التقرير وكمّل",
+          "instruction": "دوس «Preview report»، وبدّل بين عرض الحملة المجمّع وعرض كل صانع محتوى.",
+          "expectedResult": "تقدر تعرض النتايج للحملة كلها أو لكل صانع محتوى.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/creator-analytics-ar.svg"
+    },
+    {
+      "id": "campaign-management",
+      "slug": "campaign-management",
+      "title": "إدارة الحملات",
+      "category": "تشغيل الحملات",
+      "summary": "خلّي التكليفات والتسليم وتقدّم الحملة مربوطين ببعض.",
+      "overview": "مساحة الحملة هي المكان اللي التنفيذ بيحصل فيه. اختار الحملة، شوف مرحلتها والخطوة الجاية، وبعدين ادخل على التكليفات والتسليمات. القياس والمالية مربوطين بنفس الحملة، بس كل واحد ليه حالته.",
+      "steps": [
+        {
+          "title": "اختار الحملة",
+          "instruction": "لاقي الحملة في السجل وافتحها.",
+          "expectedResult": "مساحة الحملة هتفتح.",
+          "tip": ""
+        },
+        {
+          "title": "شوف المرحلة والخطوة الجاية",
+          "instruction": "بص الحملة في أنهي مرحلة، مستنية مين، والخطوة الجاية المقترحة.",
+          "expectedResult": "عارف المفروض يحصل إيه بعد كده.",
+          "tip": ""
+        },
+        {
+          "title": "راجع التكليفات",
+          "instruction": "افتح «Assignments» عشان تشوف شغل كل صانع محتوى ومواعيده.",
+          "expectedResult": "هتشوف الشغل المطلوب من كل واحد.",
+          "tip": ""
+        },
+        {
+          "title": "تابع التسليم",
+          "instruction": "استخدم خطوات الحملة عشان تمشي من التسليمات للأداء.",
+          "expectedResult": "هتقدر تتابع الحملة من التكليف لحد التسليم.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/campaign-management-ar.svg"
+    },
+    {
+      "id": "campaign-planning-ai",
+      "slug": "campaign-planning-ai",
+      "title": "تخطيط الحملات والمساعد الذكي",
+      "category": "اكتشاف وتخطيط",
+      "summary": "ظبّط البريف، رتّب الخطة، واستعين بالمساعد الذكي وانت ماشي.",
+      "overview": "Studio هو المكان اللي بتبدأ أو بتكمّل فيه تخطيط الحملة من البريف. والمساعد الذكي اختياري، تسأله عن شغلك، وراجع كلامه قبل ما تعتمد عليه.",
+      "steps": [
+        {
+          "title": "افتح Studio",
+          "instruction": "افتح Studio عشان تشوف حملاتك القديمة، أو ابدأ خطة جديدة.",
+          "expectedResult": "هتشوف كل خطة واقفة فين.",
+          "tip": ""
+        },
+        {
+          "title": "كمّل خطة",
+          "instruction": "افتح خطة موجودة من السجل وكمّل من مكان ما وقفت.",
+          "expectedResult": "الخطة هتفتح بالبراند والمرحلة وصنّاع المحتوى.",
+          "tip": ""
+        },
+        {
+          "title": "اطلب مساعدة",
+          "instruction": "في مساحة المساعد، اكتب انت محتاج إيه في خانة الرسالة.",
+          "expectedResult": "هيرد عليك برد تقدر تراجعه.",
+          "tip": ""
+        },
+        {
+          "title": "راجع قبل ما تستخدم",
+          "instruction": "قارن أي اقتراح ببيانات حملتك وقراراتك قبل ما تتحرك عليه.",
+          "expectedResult": "بتستخدم المساعد كمساعد، مش بديل عن مساحة التخطيط.",
+          "tip": "ردود المساعد ممكن تبقى ناقصة أو غلط، ومبتغيّرش أي سجلات لوحدها."
+        }
+      ],
+      "preview": "/explore/campaign-planning-ai-ar.svg"
+    },
+    {
+      "id": "reports",
+      "slug": "reports",
+      "title": "التقارير",
+      "category": "قياس النتايج",
+      "summary": "حوّل بيانات حملاتك وشغلك لتقارير مفيدة.",
+      "overview": "مكتبة التقارير بتجمع التقارير حسب الغرض. لاقي التقرير بالتصنيف أو البحث، اتأكد بيغطي إيه، وافتحه أو افتح عرض محفوظ.",
+      "steps": [
+        {
+          "title": "افتح المكتبة",
+          "instruction": "افتح «Reports» عشان تشوف كل التقارير المتاحة ليك.",
+          "expectedResult": "المكتبة هتعرض التقارير حسب التصنيف.",
+          "tip": ""
+        },
+        {
+          "title": "لاقي التقرير حسب الغرض",
+          "instruction": "استخدم التصنيفات أو البحث عشان تضيّق القايمة.",
+          "expectedResult": "هيفضل قدامك اللي يهمك بس.",
+          "tip": ""
+        },
+        {
+          "title": "شوف بيغطي إيه",
+          "instruction": "اقرا الوصف عشان تعرف نطاق التقرير واختياراته.",
+          "expectedResult": "هتعرف التقرير ده هيجاوب على سؤالك ولا لأ.",
+          "tip": ""
+        },
+        {
+          "title": "افتح تقرير أو عرض محفوظ",
+          "instruction": "افتح التقرير، أو ابدأ من عرض محفوظ عملته قبل كده.",
+          "expectedResult": "التقرير هيفتح بنطاقه.",
+          "tip": ""
+        }
+      ],
+      "preview": "/explore/reports-ar.svg"
+    },
+    {
+      "id": "finance",
+      "slug": "finance",
+      "title": "المالية",
+      "category": "تجاري ومالي",
+      "summary": "تابع الشغل التجاري من فوترة الحملة لحد الحسابات.",
+      "overview": "المالية بتربط شغل الحملة بالفوترة والتحصيل والحسابات. الدليل ده للقراية بس: بيوريك الحاجات فين، ومبيطلّعش فاتورة ولا بيسجّل قيد ولا دفعة.",
+      "steps": [
+        {
+          "title": "شوف ملخص الفوترة",
+          "instruction": "افتح «Billing» عشان تشوف ملخص الإيراد واللي اتفوتر واللي لسه هيتفوتر واللي اتحصّل.",
+          "expectedResult": "هتشوف وضع الفوترة كله.",
+          "tip": ""
+        },
+        {
+          "title": "تابع طابور الفوترة",
+          "instruction": "استخدم طابور الفوترة عشان تشوف لكل حملة الإجمالي واللي اتنفّذ واللي اتفوتر واللي باقي، وحالتها.",
+          "expectedResult": "هتعرف أنهي حملات جاهزة للفوترة.",
+          "tip": ""
+        },
+        {
+          "title": "افهم القيد",
+          "instruction": "افتح قيد عشان تشوف حالته ورصيده، المدين والدائن.",
+          "expectedResult": "هتشوف الشغل التجاري اتسجّل إزاي.",
+          "tip": ""
+        },
+        {
+          "title": "ارجع لمصدره",
+          "instruction": "اقرا وصف القيد وبنوده عشان تربطه بالمستند الأصلي.",
+          "expectedResult": "تقدر ترجع من أي قيد للشغل اللي طلع منه.",
+          "tip": "القيود المرحّلة مينفعش تتعدّل هنا. التصحيح بيمشي في الإجراء المربوط."
+        }
+      ],
+      "preview": "/explore/finance-ar.svg"
+    }
+  ]
+}

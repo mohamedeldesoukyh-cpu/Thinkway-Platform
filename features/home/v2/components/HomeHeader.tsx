@@ -24,6 +24,7 @@ export interface NavItem { href: string; label: string; current?: boolean }
 /** Existing destinations only. */
 export const HOME_NAV: NavItem[] = [
   { href: '/media', label: 'Home', current: true },
+  { href: '/explore', label: 'Explore' },
   { href: '/dashboard', label: 'Finance' },
   { href: '/campaigns', label: 'Campaigns' },
   { href: '/discovery/search', label: 'Discovery' },

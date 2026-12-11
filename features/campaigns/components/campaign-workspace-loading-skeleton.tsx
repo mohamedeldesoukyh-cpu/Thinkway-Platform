@@ -4,7 +4,7 @@ import { CampaignWorkspaceScrollShell } from "@/features/campaigns/components/ca
 
 export function CampaignWorkspaceLoadingSkeleton() {
   return (
-    <div className="thinkway-campaign-workspace flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="thinkway-campaign-workspace tcw flex min-h-0 flex-1 flex-col overflow-hidden">
       <CampaignWorkspaceScrollShell
         chrome={
           <>

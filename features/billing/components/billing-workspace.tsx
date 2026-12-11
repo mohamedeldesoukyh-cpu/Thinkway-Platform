@@ -200,7 +200,7 @@ export function BillingWorkspaceView({ dashboard }: BillingWorkspaceViewProps) {
   );
 
   return (
-    <div className="tw-billing-v3">
+    <div className="tw-billing-v3 tb3">
       <div className="bq-hd">
         <div>
           <h1>Billing & finance</h1>
