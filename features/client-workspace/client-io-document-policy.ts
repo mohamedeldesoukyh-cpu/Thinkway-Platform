@@ -23,7 +23,7 @@ export function sentIoApprovalToken(io: WorkspaceIo, payloads: unknown[], now = 
     try {
       const url = new URL(String((payload as Record<string, unknown>).approval_url ?? ""));
       if (url.pathname !== "/io-approval/client") continue;
-      const token = url.searchParams.get("token");
+      const token = url.searchParams.get("signing_token") ?? url.searchParams.get("token");
       // Match the existing database hash_io_approval_token contract, including rotated tokens.
       if (token && createHash("md5").update(token).digest("hex") === io.approval_token_hash) return token;
     } catch { /* A legacy notification without a usable approval URL. */ }
