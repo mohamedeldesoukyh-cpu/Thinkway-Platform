@@ -30,11 +30,13 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
   const { data: saved, error } = await db.from("ipl_snapshots").select("normalized_snapshot,fetched_at")
     .eq("id", selected).eq("provider", "phyllo").eq("platform_account_id", accountId).maybeSingle();
   if (error || !saved) notFound();
-  return <DashboardShell title="Profile Analytics" description={account.platform}>
+  return <DashboardShell title="Profile Analytics" hidePageHeader platformV6>
     <AnalyticsReport document={saved.normalized_snapshot as AnalyticsDocument}
+      reportHref={analyticsReportLink(accountId, selected)}
       accountLabel={account.profile_display_name ?? account.handle ?? account.platform}
-      allowContact={auth.roleSlug === "admin" || auth.roleSlug === "super_admin"} />
-    <section id="history" className="mt-6 space-y-3">
+      allowContact={auth.roleSlug === "admin" || auth.roleSlug === "super_admin"}
+      headerActions={<Link className="text-sm font-medium underline underline-offset-4" href="#history">Analytics History</Link>} />
+    <section id="history" className="mt-6 space-y-3 print:hidden">
       <h2 className="text-xl font-semibold">Analytics History</h2>
       <ul className="space-y-2">{rows.map(row => <li key={row.snapshot_id}><Link className="underline"
         href={analyticsReportLink(accountId, row.snapshot_id)} aria-current={row.snapshot_id === selected ? "page" : undefined}>
