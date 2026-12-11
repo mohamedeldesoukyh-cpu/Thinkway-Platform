@@ -5,6 +5,7 @@ import copy from "./copy.json";
 import { allowedFeatures } from "./access";
 import { exploreCookie, guideStep } from "./preferences";
 import { Explore } from "./explore";
+import { FeatureBrief, FeatureGuide } from "./details";
 import "./explore.css";
 import "./integration.css";
 
@@ -15,7 +16,12 @@ export async function ExplorePage({ slug, query }: { slug?: string; query: Recor
   const feature = slug ? features.find(f => f.slug === slug) : features.find(f => f.id === query.feature) || features[0];
   if (!feature) notFound();
   const preference = (await cookies()).get(exploreCookie(user.id))?.value;
-  return <Explore key={`${language}:${slug || "catalog"}:${feature.id}`} copy={copy[language]} features={features} allowed={allowed} language={language} selectedId={feature.id}
-    reader={Boolean(slug)} step={guideStep(typeof query.step === "string" ? query.step : undefined, feature.steps.length)}
+  const step = guideStep(typeof query.step === "string" ? query.step : undefined, feature.steps.length);
+  const labels = copy[language];
+  return <Explore key={`${language}:${slug || "catalog"}:${feature.id}`} copy={labels}
+    features={features.map(({ id, slug, title, category, summary, preview }) => ({ id, slug, title, category, summary, preview }))}
+    briefs={slug ? [] : features.map(f => <FeatureBrief key={f.id} feature={f} language={language} copy={labels} allowed={allowed} />)}
+    guide={slug ? <FeatureGuide feature={feature} language={language} copy={labels} allowed={allowed} step={step} /> : null}
+    allowed={allowed} language={language} selectedId={feature.id} reader={Boolean(slug)} step={step}
     always={preference === "always"} welcome={!preference} />;
 }

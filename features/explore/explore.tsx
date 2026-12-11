@@ -7,18 +7,17 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { enterFromExplore, saveExplorePreference } from "./actions";
 
 type Feature = {
-  id: string; slug: string; title: string; category?: string; summary: string; overview: string; preview: string;
-  steps: { title: string; instruction: string; expectedResult: string; tip: string }[];
+  id: string; slug: string; title: string; category?: string; summary: string; preview: string;
 };
 type Props = { features: Feature[]; allowed: string[]; language: "en" | "ar"; selectedId: string;
-  reader: boolean; step: number; always: boolean; welcome: boolean; copy: Record<string, string> };
+  reader: boolean; step: number; always: boolean; welcome: boolean; briefs: React.ReactNode[]; guide: React.ReactNode; copy: Record<string, string> };
 
 function Icon({ name, className }: { name: "left" | "right" | "check" | "compass" | "lock" | "close" | "zoom"; className?: string }) {
   const paths = { left: "M19 12H5m6-6-6 6 6 6", right: "M5 12h14m-6-6 6 6-6 6", check: "m5 12 4 4L19 6", compass: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-6-3-2 4-4 2 2-4 4-2Z", lock: "M5 11h14v10H5V11Zm3 0V7a4 4 0 0 1 8 0v4", close: "m6 6 12 12M6 18 18 6", zoom: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 6 6M6 10h8m-4-4v8" };
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
 }
 
-function Submit({ children, className, disabled }: { children: React.ReactNode; className?: string; disabled?: boolean }) {
+export function Submit({ children, className, disabled }: { children: React.ReactNode; className?: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
   return <button className={className || "btn btn-primary"} disabled={disabled || pending} aria-busy={pending}>{children}</button>;
 }
@@ -29,9 +28,8 @@ function Preview({ src, alt }: { src: string; alt: string }) {
   return <img className="preview-image" src={src} alt={alt} width={1024} height={640} decoding="async" />;
 }
 
-export function Explore({ features, allowed, language, selectedId, reader, step, always, welcome, copy }: Props) {
+export function Explore({ features, allowed, language, selectedId, reader, step, always, welcome, copy, briefs, guide }: Props) {
   const ar = language === "ar";
-  const t = (en: string, arabic: string) => ar ? arabic : en;
   const [selected, setSelected] = useState(selectedId);
   const [showAlways, setShowAlways] = useState(always);
   const [saving, setSaving] = useState(false);
@@ -44,10 +42,6 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
   }, []);
   const index = Math.max(0, features.findIndex(f => f.id === selected));
   const feature = features[index];
-  const currentStep = feature.steps[step] || feature.steps[0];
-  const permitted = allowed.includes(feature.id);
-  const guideUrl = (i: number) => `/explore/${feature.slug}?step=${i + 1}&lang=${language}`;
-  const catalogUrl = `/explore?feature=${feature.id}&lang=${language}`;
   const languageUrl = reader ? `/explore/${feature.slug}?step=${step + 1}&lang=${ar ? "en" : "ar"}` : `/explore?feature=${feature.id}&lang=${ar ? "en" : "ar"}`;
 
   function choose(next: number, focus = false) {
@@ -70,11 +64,6 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
     } finally { setSaving(false); }
   }
 
-  const openFeature = <form action={enterFromExplore}>
-    <input type="hidden" name="feature" value={feature.id} />
-    <Submit disabled={saving}>{feature.id === "creator-analytics" ? copy.choose_a_campaign : copy.open + feature.title}<Icon name="right" className="ico flip" /></Submit>
-  </form>;
-  const accessNote = <p className="access"><Icon name="lock" className="ico" />{copy.access_is_managed_by_your_administrator}</p>;
   const preview = <Preview src={feature.preview} alt={feature.title} />;
 
   return <div className="twx explore-app" dir={ar ? "rtl" : "ltr"} lang={language}>
@@ -115,30 +104,10 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
           </div>
           <section className="panel brief" id="explore-brief" aria-labelledby="brief-title">
             <div className="brief-in"><div className="br-shot">{preview}<button type="button" ref={zoomTrigger} className="btn btn-sm preview-zoom" onClick={() => dialog.current?.showModal()}><Icon name="zoom" className="ico" />{copy.enlarge_preview}</button></div>
-              <div className="br-text"><p className="br-cat">{feature.category}</p><h2 id="brief-title" aria-live="polite">{feature.title}</h2><p className="br-sum">{feature.overview}</p>
-                <h3 className="br-h">{copy.what_you_can_do_here}</h3><ul className="br-list">{feature.steps.slice(0, 4).map(s => <li key={s.title}><Icon name="check" className="ico" /><span>{s.title}</span></li>)}</ul>
-                <div className="br-acts">{permitted ? openFeature : accessNote}<Link className="btn" href={guideUrl(0)}>{copy.stepbystep_guide}</Link>
-                  {feature.id === "creator-analytics" && allowed.includes("creator-profile-report") && <form action={enterFromExplore}><input type="hidden" name="feature" value="creator-profile-report" /><Submit className="btn" disabled={saving}>{copy.creator_profile_reports}</Submit></form>}
-                </div>
-              </div></div>
+              <fieldset className="br-text" disabled={saving}>{briefs[index]}</fieldset></div>
           </section>
         </section>
-      </> : <>
-        <Link className="guide-back" href={catalogUrl}><Icon name="left" className="ico flip" />{copy.all_features}</Link>
-        <header className="guide-heading"><p className="br-cat">{feature.category}</p><h1>{feature.title}</h1><p>{feature.overview}</p></header>
-        <div className="guide-layout">
-          <nav className="guide-steps" aria-label={copy.guide_steps}>{feature.steps.map((s, i) => <Link key={s.title} href={guideUrl(i)} aria-current={step === i ? "step" : undefined}><span>{String(i + 1).padStart(2, "0")}</span>{s.title}</Link>)}</nav>
-          <section className="panel guide-content" aria-labelledby="step-title">
-            <p className="br-cat">{t(`Step ${step + 1} of ${feature.steps.length}`, `الخطوة ${step + 1} من ${feature.steps.length}`)}</p><h2 id="step-title">{currentStep.title}</h2><p>{currentStep.instruction}</p>
-            <div className="guide-preview">{preview}</div><p className="preview-caption">{copy.illustrative_workspace_fictional_creators_and_figures}</p>
-            <div className="guide-result"><h3>{copy.what_to_expect}</h3><p>{currentStep.expectedResult}</p>{currentStep.tip && <p>{currentStep.tip}</p>}</div>
-            <nav className="guide-pagination" aria-label={copy.continue_the_guide}>
-              {step > 0 ? <Link className="btn" href={guideUrl(step - 1)}><Icon name="left" className="ico flip" />{copy.previous}</Link> : <span />}
-              {step < feature.steps.length - 1 ? <Link className="btn btn-primary" href={guideUrl(step + 1)}>{copy.next_step}<Icon name="right" className="ico flip" /></Link> : permitted ? openFeature : accessNote}
-            </nav>
-          </section>
-        </div>
-      </>}
+      </> : <fieldset className="guide-container" disabled={saving}>{guide}</fieldset>}
       <footer className="explore-footer"><label><input type="checkbox" checked={showAlways} disabled={saving} onChange={e => void changePreference(e.target.checked)} />{copy.show_explore_when_i_enter_media}</label>
         <span>{copy.previews_use_fictional_creators_and_figures}</span>
         <p role="status" aria-live="polite">{message}</p>
