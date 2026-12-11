@@ -35,7 +35,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     group: "Discovery",
     items: [
-      { href: "/discovery/search", label: "Search", icon: "search" },
+      { href: "/discovery/search", label: "Discovery", icon: "compass" },
       { href: "/discovery/shortlists", label: "Shortlists", icon: "list" },
       { href: "/discovery/quotations", label: "Quotations", icon: "quote" },
       {

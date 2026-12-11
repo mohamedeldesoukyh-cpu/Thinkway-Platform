@@ -55,7 +55,12 @@ export async function GET(request: Request, context: RouteContext) {
     const disposition = download ? "attachment" : "inline";
     const baseName = typed.document_number ? formatDocumentNumberForDisplay(typed.document_number) : id;
 
-    if (searchParams.get("saved") === "1") {
+    const {data: signature,error: signatureError}=await supabase.from("client_io_signatures").select("signed_pdf_path").eq("client_io_id",id).maybeSingle();
+    if(signatureError) throw new Error("Unable to load the signed Client IO.");
+    const signedPath=(signature as {signed_pdf_path:string}|null)?.signed_pdf_path;
+    // Every link to a signed IO returns the agreed evidence, including older
+    // preview/download links that do not carry the saved-version parameter.
+    if (searchParams.get("saved") === "1" || signedPath) {
       const html = await loadApprovedClientIoHtml(supabase,id);
       if (format === "html") return new NextResponse(html,{headers:{
         "Content-Type":"text/html; charset=utf-8", "Content-Disposition":`${disposition}; filename="${baseName}.html"`,
@@ -63,11 +68,8 @@ export async function GET(request: Request, context: RouteContext) {
       }});
       if (format === "pdf") {
         // Signed copies are immutable; otherwise render the saved snapshot with its approval stamp.
-        const {data: signature,error: signatureError}=await supabase.from("client_io_signatures").select("signed_pdf_path").eq("client_io_id",id).maybeSingle();
-        if(signatureError) throw new Error("Unable to load the signed Client IO.");
-        const path=(signature as {signed_pdf_path:string}|null)?.signed_pdf_path;
-        if(path) {
-          const buffer=await downloadIoDocumentBuffer(supabase,CLIENT_IO_DOCUMENTS_BUCKET,path);
+        if(signedPath) {
+          const buffer=await downloadIoDocumentBuffer(supabase,CLIENT_IO_DOCUMENTS_BUCKET,signedPath);
           if(!buffer) throw new Error("The signed PDF is unavailable. Please retry.");
           return createPdfDocumentResponse(buffer,baseName,download);
         }

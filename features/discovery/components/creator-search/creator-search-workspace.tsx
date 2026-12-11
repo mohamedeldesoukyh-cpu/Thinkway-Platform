@@ -8,6 +8,8 @@ import { hasNormalSearchContext, sanitizeNormalFilters, type SearchCompleteness 
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { CompassIcon } from "lucide-react";
+import headerStyles from "./discovery-header.module.css";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
@@ -1447,6 +1449,8 @@ export function CreatorSearchWorkspace({
     setCompleteness(undefined);
     setPage(1);
     setHasMore(false);
+    setError(null);
+    setLoading(aiModeRef.current || Boolean(briefRequestRef.current) || hasNormalSearchContext({ ...filters, search: debouncedSearch }));
     // Debounce requests, not the input or clearing of stale results.
     const timer = window.setTimeout(() => {
       searchDispatchRef.current = null;
@@ -2315,6 +2319,7 @@ export function CreatorSearchWorkspace({
     [aiModeActive, filters]
   );
 
+  const searchIdle = !aiModeActive && !briefEnabled && !aiExtracting && !hasNormalSearchContext({ ...filters, search: debouncedSearch });
   const searchMastheadMetrics = useMemo(() => {
     const platformCount = new Set(
       displayCreators.flatMap((c) => c.platforms.map((p) => p.platform))
@@ -2329,11 +2334,11 @@ export function CreatorSearchWorkspace({
       ? `${headerTotal.toLocaleString()}+`
       : headerTotal;
     const metrics: Array<{ label: string; value: string | number; tone?: "g" | "r" | "y" | "s" }> = [
-      { label: "Creators", value: creatorsValue },
+      { label: "Creators", value: searchIdle ? "—" : creatorsValue },
       { label: "Selected", value: selectedCreators.length },
     ];
-    if (platformCount > 0) metrics.push({ label: "Platforms", value: platformCount });
-    if (countryCount > 0) metrics.push({ label: "Countries", value: countryCount });
+    if (!searchIdle && platformCount > 0) metrics.push({ label: "Platforms", value: platformCount });
+    if (!searchIdle && countryCount > 0) metrics.push({ label: "Countries", value: countryCount });
     if (shortlists.length > 0) metrics.push({ label: "Lists", value: shortlists.length });
     return metrics;
   }, [
@@ -2346,6 +2351,7 @@ export function CreatorSearchWorkspace({
     isExactCreatorSearch,
     selectedCreators.length,
     shortlists.length,
+    searchIdle,
   ]);
 
   const headerTotalBadge = useMemo(() => {
@@ -2356,18 +2362,21 @@ export function CreatorSearchWorkspace({
 
   return (
     <div className="discovery-suite ds creator-search-workspace flex h-full min-h-0 flex-col overflow-hidden bg-[var(--tw-bg)]">
-      <div className="shrink-0 px-4 pt-3">
+      <div className="shrink-0">
         <DiscoverySuiteMasthead
-          title="Creator search"
+          title="Discovery"
+          appearance="campaign"
+          className={headerStyles.header}
+          titleSlot={<h1 className={headerStyles.title}><span className={headerStyles.compass}><CompassIcon aria-hidden="true" /></span>Discovery</h1>}
           subtitle="Browse, filter and shortlist creators across every connected platform"
           badge={
             <span className="st">
-              {headerTotalBadge}
+              {searchIdle ? "Ready to search" : headerTotalBadge}
             </span>
           }
           metrics={searchMastheadMetrics}
-          actions={
-            <>
+          trailing={
+            <div className={headerStyles.actions}>
               <Button
                 type="button"
                 variant="outline"
@@ -2386,7 +2395,7 @@ export function CreatorSearchWorkspace({
               >
                 Add to list
               </Button>
-            </>
+            </div>
           }
           freezeOnScroll={false}
         />
@@ -2474,6 +2483,8 @@ export function CreatorSearchWorkspace({
           </div>
         ) : null}
         <CreatorSearchResultList
+          welcome={searchIdle}
+          onOpenBrief={() => setBriefSidebarOpen(true)}
           creators={displayCreators}
           hybridListItems={hybridListItems}
           searchMode={aiModeActive ? searchIntent.mode : "discovery"}

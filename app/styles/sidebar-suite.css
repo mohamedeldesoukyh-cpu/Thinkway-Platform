@@ -152,6 +152,7 @@
  color:var(--s-ink2);cursor:pointer;font:500 12.5px var(--s-sans);text-align:start;
  width:100%;position:relative;text-decoration:none}
 .sb__row:hover{background:var(--s-soft);color:var(--s-ink)}
+.sb__row[href="/discovery/search"] .ic{color:var(--s-accent,#0057ff);border-radius:6px;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 10%,transparent)}
 .sb__row .ic{width:16px;height:16px;flex:0 0 auto;display:flex;align-items:center;
  justify-content:center;color:var(--s-mut)}
 .sb__row:hover .ic{color:var(--s-ink2)}

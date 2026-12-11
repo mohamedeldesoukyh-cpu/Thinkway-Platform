@@ -11,6 +11,8 @@ on:
       - 'supabase/migrations/*client_io*sign*.sql'
       - 'scripts/*client-io-signing*'
       - 'app/api/vendor-ios/**'
+      - 'app/api/client-ios/**'
+      - 'app/(dashboard)/ios/client/**'
       - 'lib/io/**'
       - 'lib/email/**'
       - 'supabase/migrations/*vendor_io*sign*.sql'
@@ -33,7 +35,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Signature, Dev capture, document and confirmation regression
-        run: npx tsx --test lib/io/vendor-io-endorsement.test.ts lib/io/client-io-endorsement.test.ts lib/io/vendor-io-signature.test.ts lib/io/dev-signing-email-capture.test.ts lib/io/vendor-io-email-attachment.test.ts lib/io/client-io-email-attachment.test.ts lib/email/io-approval-email.test.ts lib/email/io-approval-delivery.test.ts lib/io/load-saved-client-io-html.test.ts features/client-workspace/commercial-documents-routes.test.ts
+        run: npx tsx --test lib/io/vendor-io-endorsement.test.ts lib/io/client-io-endorsement.test.ts lib/io/vendor-io-signature.test.ts lib/io/dev-signing-email-capture.test.ts lib/io/vendor-io-email-attachment.test.ts lib/io/client-io-email-attachment.test.ts lib/email/io-approval-email.test.ts lib/email/io-approval-delivery.test.ts lib/io/load-saved-client-io-html.test.ts lib/io/client-io-signed-download.test.ts features/client-workspace/commercial-documents-routes.test.ts
       - name: Actual signing migrations in disposable PostgreSQL
         run: node scripts/test-vendor-io-signing-local.cjs
       - name: Signed PDF authorization and private storage boundary

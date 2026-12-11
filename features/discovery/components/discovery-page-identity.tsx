@@ -7,7 +7,7 @@ import {
   FileTextIcon,
   ListChecksIcon,
   RadarIcon,
-  SearchIcon,
+  CompassIcon,
   UploadIcon,
 } from "lucide-react";
 
@@ -31,9 +31,9 @@ export type DiscoveryPageIdentity = {
 
 const DISCOVERY_PAGE_DETAILS: Record<DiscoveryPageKey, Omit<DiscoveryPageIdentity, "key" | "href" | "navLabel">> = {
   search: {
-    title: "Creator Search",
+    title: "Discovery",
     description: "Browse, filter, and shortlist creators across platforms.",
-    icon: SearchIcon,
+    icon: CompassIcon,
     accent: "from-sky-400/25 via-sky-300/15 to-blue-500/10",
     iconClass: "text-sky-700 dark:text-sky-300",
     iconSolidClass: "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300",
