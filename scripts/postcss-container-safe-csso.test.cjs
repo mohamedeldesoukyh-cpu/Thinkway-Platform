@@ -24,3 +24,14 @@ for (const file of ['app/quotation-workspace-design.css', 'app/styles/responsive
     assert.deepEqual(after, before);
   });
 }
+
+test('compacts only private utilities and preserves registration and references', async () => {
+  const input = '@property --tw-gradient-from{syntax:"<color>";inherits:false;initial-value:transparent}.hero{--tw-gradient-from:red;--tw-brand:red;background:var(--tw-gradient-from)}';
+  const output = await postcss([minify()]).process(input, { from: 'app/globals.css' });
+  const name = output.root.nodes[0].params;
+  assert.match(name, /^--_/);
+  assert.ok(output.css.includes(name + ':red'));
+  assert.ok(output.css.includes('var(' + name + ')'));
+  assert.ok(output.css.includes('--tw-brand:red'));
+  assert.doesNotMatch(output.css, /--tw-gradient-from/);
+});

@@ -1,0 +1,11 @@
+import type { ReactNode } from "react";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
+import "@/features/profile-analytics/report-print.css";
+
+export default function ProfileAnalyticsLayout({ children }: { children: ReactNode }) {
+  return (
+    <DashboardShell title="Profile Analytics" hidePageHeader platformV6 mainClassName="bg-white p-0 md:p-0">
+      {children}
+    </DashboardShell>
+  );
+}

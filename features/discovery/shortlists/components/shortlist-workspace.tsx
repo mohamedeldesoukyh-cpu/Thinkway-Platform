@@ -521,19 +521,20 @@ function ShortlistWorkspaceBody({
           const result = await invokeRefreshAction(() => refreshCreatorAllAction(target.influencerId, dataSource));
           if (!result.ok) {
             // A multi-platform cached refresh can update one account and miss another.
-            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId);
+            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId, true);
             if (creator) patchCreatorInList(creator);
             throw new Error(result.message);
           }
           if (result.queued) {
             await pollCreatorsAfterBatchRefresh([target], {
+              includeSavedAnalytics: true,
               onUpdated: patchCreatorInList,
               onStatusChange: ({ unifiedId, status }) => setEnrichmentOverrides((prev) =>
                 new Map(prev).set(unifiedId, syncStatusToEnrichmentStatus(status))),
               onComplete: ({ status }) => { didFail = status === "failed"; },
             });
           } else {
-            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId);
+            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId, true);
             if (creator) patchCreatorInList(creator);
           }
         } catch (error) {
@@ -1226,6 +1227,7 @@ function ShortlistWorkspaceBody({
           setDetailCreator(next);
         }}
         presentation="discoveryPack"
+        includeSavedAnalytics
       />
 
       <ShortlistBulkToolbar

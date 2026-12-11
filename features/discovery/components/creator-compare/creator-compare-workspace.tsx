@@ -253,6 +253,7 @@ export function CreatorCompareWorkspace({ shortlists: initialShortlists }: Props
 
       <CreatorDetailSheet
         presentation="discoveryPack"
+        includeSavedAnalytics
         creator={detailCreator}
         open={detailOpen}
         onOpenChange={onDetailOpenChange}

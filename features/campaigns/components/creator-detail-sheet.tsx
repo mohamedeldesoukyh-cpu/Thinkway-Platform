@@ -173,6 +173,7 @@ type Props = {
    */
   /** Caller just resolved core DNA; avoid fetching it twice on initial open. */
   coreDetailLoaded?: boolean;
+  includeSavedAnalytics?: boolean;
   pendingIdentity?: {
     displayName: string;
     handle?: string | null;
@@ -881,6 +882,7 @@ export function CreatorDetailSheet({
   assignLabel = "Assign to line",
   pendingIdentity = null,
   coreDetailLoaded = false,
+  includeSavedAnalytics = false,
 }: Props) {
   const router = useRouter();
   const [childCreator, setChildCreator] = useState<UnifiedCreatorResult | null>(null);
@@ -988,7 +990,7 @@ export function CreatorDetailSheet({
 
       void (async () => {
         const phase1 = startLoadTimer("creator-detail.sheet.phase1-core");
-        const coreCreator = coreDetailLoaded ? creator : await loadCreatorProfile(unifiedId);
+        const coreCreator = coreDetailLoaded ? creator : await loadCreatorProfile(unifiedId, includeSavedAnalytics ? "discovery" : undefined);
         phase1.end({ ok: Boolean(coreCreator) });
         if (!active || detailFetchGenerationRef.current !== fetchGeneration) return;
 
@@ -1072,7 +1074,7 @@ export function CreatorDetailSheet({
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
     };
-  }, [open, creator?.unified_id]);
+  }, [open, creator?.unified_id, includeSavedAnalytics]);
 
   const activeCreator =
     creator && baseCreator?.unified_id === creator.unified_id
@@ -1143,11 +1145,11 @@ export function CreatorDetailSheet({
         : "estimated",
   };
   const avgLikesMetric: MetricWithConfidence = {
-    value: engagementMetricBundle.avgLikes,
+    value: selectedPlatform?.preferred_metrics?.avg_likes ? displayCreator.metrics.avg_likes.value : engagementMetricBundle.avgLikes,
     confidence: displayCreator.metrics.avg_likes.confidence,
   };
   const avgReelsPlaysMetric: MetricWithConfidence = {
-    value: engagementMetricBundle.avgReelsPlays,
+    value: selectedPlatform?.preferred_metrics?.avg_reels_plays ? metadataReelsPlays : engagementMetricBundle.avgReelsPlays,
     confidence:
       engagementMetricBundle.avgReelsPlays != null
         ? displayCreator.metrics.avg_views.confidence
@@ -1688,7 +1690,7 @@ export function CreatorDetailSheet({
   const detailNestedDialogs = (
     <>
       {childCreator && <CreatorDetailSheet creator={childCreator} open={open} onOpenChange={(value) => { if (!value) setChildCreator(null); }}
-        presentation="discoveryPack" stackDepth={stackDepth + 1} similarTarget={similarTarget} onCreatorUpdated={(next, options) => {
+        presentation="discoveryPack" includeSavedAnalytics={includeSavedAnalytics} stackDepth={stackDepth + 1} similarTarget={similarTarget} onCreatorUpdated={(next, options) => {
           setChildCreator(current => sameCreatorIdentity(current, next) ? next : current);
           if (next.unified_id === identityCreator.unified_id) onCreatorUpdated?.(next, options);
           router.refresh();
@@ -1807,7 +1809,7 @@ export function CreatorDetailSheet({
         </button>
       ) : null}
       {identityCreator.influencer_id ? (
-        <RefreshCreatorMenu
+        <RefreshCreatorMenu includeSavedAnalytics={includeSavedAnalytics}
           influencerId={identityCreator.influencer_id}
           unifiedId={identityCreator.unified_id}
           enrichmentStatus={enrichmentStatus}
@@ -1937,7 +1939,7 @@ export function CreatorDetailSheet({
               activeTab === "campaign" && contextSlot ? (
                 <div className="creator-detail-sheet-context-slot">{contextSlot}</div>
               ) : (
-                <DiscoverySuiteCreatorProfileTabs
+                <DiscoverySuiteCreatorProfileTabs includeSavedAnalytics={includeSavedAnalytics}
                 displayCreator={displayCreator}
                 identityCreator={identityCreator}
                 platformName={platformName}
@@ -2040,7 +2042,7 @@ export function CreatorDetailSheet({
               </div>
               <div className="creator-detail-sheet-command-bar__action-group">
                 {identityCreator.influencer_id ? (
-                  <RefreshCreatorMenu
+                  <RefreshCreatorMenu includeSavedAnalytics={includeSavedAnalytics}
                     influencerId={identityCreator.influencer_id}
                     unifiedId={identityCreator.unified_id}
                     enrichmentStatus={enrichmentStatus}

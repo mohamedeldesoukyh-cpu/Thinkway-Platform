@@ -40,6 +40,7 @@ export function resolvePlatformBrowseFollowers(
   platform: UnifiedCreatorPlatform,
   index: number
 ): number | null {
+  if (platform.preferred_metrics?.follower_count && finiteNumber(platform.follower_count)) return platform.follower_count;
   if (isPositiveNumericMetric(platform.follower_count)) {
     return platform.follower_count;
   }
@@ -104,11 +105,14 @@ export function resolvePlatformBrowseAvgViews(
   index: number
 ): number | null {
   const metadata = platform.metadata as Record<string, unknown> | null;
+  const reels = typeof metadata?.avg_reels_plays === "number" ? metadata.avg_reels_plays : null;
+  if (platform.preferred_metrics?.avg_reels_plays && finiteNumber(reels)) return reels;
+  if (platform.preferred_metrics?.avg_views && finiteNumber(platform.avg_views)) return platform.avg_views;
   const plays = resolveCreatorEngagementMetricBundle({
     publications: platform.recent_publications ?? (isPrimaryPlatform(creator, platform, index) ? creator.recent_publications : []),
     avgLikes: platform.avg_likes,
     avgComments: platform.avg_comments,
-    reelsViewsAvg: typeof metadata?.avg_reels_plays === "number" ? metadata.avg_reels_plays : null,
+    reelsViewsAvg: reels,
   }).avgReelsPlays;
   if (plays != null) return plays;
   if (isPositiveNumericMetric(platform.avg_views)) {

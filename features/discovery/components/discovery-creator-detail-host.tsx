@@ -41,7 +41,7 @@ export function DiscoveryCreatorDetailHost({
     }
 
     let cancelled = false;
-    void getUnifiedCreatorsBatchAction([unifiedId]).then((rows) => {
+    void getUnifiedCreatorsBatchAction([unifiedId], { includeSavedAnalytics: true }).then((rows) => {
       if (!cancelled) setCreator(rows[0] ?? null);
     });
 
@@ -58,6 +58,7 @@ export function DiscoveryCreatorDetailHost({
         onOpenChange={onOpenChange}
         onCreatorUpdated={onCreatorUpdated}
         presentation="discoveryPack"
+        includeSavedAnalytics
       />
     );
   }

@@ -4,9 +4,9 @@ import { usePathname } from "next/navigation";
 
 import { AppNavLink } from "@/components/navigation/app-nav-link";
 import {
-  DISCOVERY_SUB_NAV_PAGES,
+  DISCOVERY_NAV_PAGES,
   isDiscoveryNavPageActive,
-} from "@/features/discovery/components/discovery-page-identity";
+} from "@/features/discovery/components/discovery-nav-pages";
 
 const ACTIVE_STYLE = {
   background: "var(--tw-lav)",
@@ -29,7 +29,7 @@ export function DiscoverySuiteJumpNav({
 
   return (
     <nav className="tw-jump" aria-label="Discovery">
-      {DISCOVERY_SUB_NAV_PAGES.map((page) => {
+      {DISCOVERY_NAV_PAGES.map((page) => {
         const isActive = isDiscoveryNavPageActive(href, page);
         return (
           <AppNavLink

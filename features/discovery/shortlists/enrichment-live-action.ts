@@ -1,4 +1,5 @@
 "use server";
+import { withSavedCreatorMetrics } from "@/lib/profile-analytics/read-priority";
 
 import { requirePermission } from "@/lib/auth/permissions-server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -30,10 +31,12 @@ export async function getShortlistEnrichmentUpdates(shortlistId: string, itemIds
     influencerIds: items.map((item) => item.influencer_id),
     discoveredProfileIds: items.map((item) => item.profile_id),
   }, { skipDna: false, omitHeavyFields: false });
-  return items.flatMap((item) => {
+  const resolved = items.flatMap((item) => {
     const creator = resolveCreatorFromRefLookup(lookup, item);
     const status = creator?.influencer_id ? statuses.get(creator.influencer_id) : null;
     return creator ? [{ unifiedId: item.unified_id ?? creator.unified_id,
       creator: status ? { ...creator, enrichment_status: status } : creator }] : [];
   });
+  const creators = await withSavedCreatorMetrics(supabase, resolved.map(item => item.creator));
+  return resolved.map((item, index) => ({ ...item, creator: creators[index] }));
 }

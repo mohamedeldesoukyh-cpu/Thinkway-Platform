@@ -21,13 +21,6 @@ export * from "./discovery-suite-grid";
 export * from "./discovery-suite-masthead";
 export * from "./discovery-suite-jump-nav";
 export * from "./discovery-suite-creator-cell";
-export {
-  DiscoverySuiteCreatorProfile,
-  buildDiscoveryPackCreatorMetaLine,
-  formatDiscoveryPackQuoteReference,
-  formatDiscoveryPackRelativeAge,
-} from "./discovery-suite-creator-profile";
-export { DiscoverySuiteCreatorProfileTabs } from "./discovery-suite-creator-profile-tabs";
 export type {
   DiscoverySuiteCreatorProfilePlatformChip,
   DiscoverySuiteCreatorProfileSimilarItem,

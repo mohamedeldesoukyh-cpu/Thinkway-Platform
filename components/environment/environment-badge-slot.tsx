@@ -1,10 +1,13 @@
 "use client";
 
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 
-import { EnvironmentBadge } from "@/components/environment/environment-badge";
 import { useEnvironmentConfig } from "@/components/environment/environment-config";
 import { cn } from "@/lib/utils";
+
+const EnvironmentBadge = lazy(() => import("./environment-badge").then((module) => ({
+  default: module.EnvironmentBadge,
+})));
 
 function EnvironmentBadgeFallback() {
   const config = useEnvironmentConfig();

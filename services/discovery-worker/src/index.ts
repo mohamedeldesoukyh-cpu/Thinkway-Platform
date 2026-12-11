@@ -64,6 +64,7 @@ import { isAutomaticEnrichmentAndAcquisitionDisabled } from "@/lib/discovery/ope
 import { supabase } from "./db/supabase.js";
 
 import type { Worker } from "bullmq";
+import { processProfileAnalytics } from "@/lib/profile-analytics/worker.js";
 
 
 
@@ -88,6 +89,21 @@ if (automaticAcquisitionDisabled) {
 }
 
 
+
+if (process.env.PHYLLO_WORKER_ENABLED === "true") {
+  let processingAnalytics = false;
+  setInterval(async () => {
+    if (processingAnalytics) return;
+    processingAnalytics = true;
+    try {
+      await processProfileAnalytics(supabase);
+    } catch {
+      console.error("[profile-analytics] Worker could not complete its current step");
+    } finally {
+      processingAnalytics = false;
+    }
+  }, 5000).unref();
+}
 
 const discoveryWorker = startDiscoveryWorker();
 

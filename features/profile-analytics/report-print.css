@@ -1,0 +1,5 @@
+@media print {
+  body:has([data-analytics-print]) { background: white !important; overflow: visible !important; }
+  body:has([data-analytics-print]) :is([data-desktop-chrome],[data-mobile-chrome],[data-app-sidebar-root],.mobile-app-navigation,aside:not([data-report-safety])) { display: none !important; }
+  body:has([data-analytics-print]) :has([data-analytics-print]) { height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; }
+}

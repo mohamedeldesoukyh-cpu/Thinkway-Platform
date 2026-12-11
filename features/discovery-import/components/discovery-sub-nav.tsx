@@ -2,10 +2,8 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
-import {
-  DISCOVERY_SUB_NAV_PAGES,
-  isDiscoveryNavPageActive,
-} from "@/features/discovery/components/discovery-page-identity";
+import { DISCOVERY_PAGE_IDENTITY } from "@/features/discovery/components/discovery-page-identity";
+import { DISCOVERY_NAV_PAGES, isDiscoveryNavPageActive } from "@/features/discovery/components/discovery-nav-pages";
 
 type DiscoverySubNavProps = {
   activeHref: string;
@@ -22,9 +20,9 @@ export function DiscoverySubNav({ activeHref }: DiscoverySubNavProps) {
         aria-label="Discovery"
         className="flex flex-wrap items-center gap-1 pb-3"
       >
-        {DISCOVERY_SUB_NAV_PAGES.map((page) => {
+        {DISCOVERY_NAV_PAGES.map((page) => {
           const isActive = isDiscoveryNavPageActive(activeHref, page);
-          const Icon = page.icon;
+          const Icon = DISCOVERY_PAGE_IDENTITY[page.key].icon;
           return (
             <Link
               key={page.href}

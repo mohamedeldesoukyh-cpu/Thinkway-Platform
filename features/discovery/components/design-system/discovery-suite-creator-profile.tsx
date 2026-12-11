@@ -1,5 +1,4 @@
-"use client";
-
+import dynamic from "next/dynamic";
 import { CreatorCategoryEditor } from "../creator-category-editor";
 import { hasUgcCategory, toggleUgcCategory } from "@/lib/creators/ugc-category";
 import { useEffect, useRef, type ReactNode, type CSSProperties } from "react";
@@ -34,6 +33,11 @@ import {
 } from "@/lib/creators/creator-display-utils";
 import { resolveCreatorRecencyIso } from "@/lib/creators/creator-hover-details";
 import { cn } from "@/lib/utils";
+
+const ProfileAnalyticsActions = dynamic(
+  () => import("@/features/profile-analytics/actions").then((module) => module.ProfileAnalyticsActions),
+  { ssr: false },
+);
 
 export function formatDiscoveryPackRelativeAge(
   lastEnrichedAt?: string | null,
@@ -465,6 +469,9 @@ export function DiscoverySuiteCreatorProfile({
               <span className="tw-cs">{contextLabel}</span>
               <span className="tw-sp" />
               {headerActions}
+              {platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
+                <ProfileAnalyticsActions key={platform.id} accountId={platform.id} />
+              ))}
               <button
                 type="button"
                 className="tw-dr__x"

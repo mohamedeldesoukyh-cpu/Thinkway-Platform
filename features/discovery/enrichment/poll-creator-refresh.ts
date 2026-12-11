@@ -35,6 +35,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 export type CreatorRefreshPollCallbacks = {
+  includeSavedAnalytics?: boolean;
   onUpdated: (creator: UnifiedCreatorResult) => void;
   onStatusChange?: (status: CreatorMetricsSyncStatus) => void;
   onComplete?: (
@@ -45,6 +46,7 @@ export type CreatorRefreshPollCallbacks = {
 };
 
 export type CreatorBatchRefreshPollCallbacks = {
+  includeSavedAnalytics?: boolean;
   onUpdated: (creator: UnifiedCreatorResult) => void;
   onStatusChange?: (input: {
     unifiedId: string;
@@ -156,7 +158,7 @@ export async function pollCreatorAfterRefresh(
         });
         let creator: UnifiedCreatorResult | null = null;
         if (status === "completed" || status === "failed") {
-          creator = await getUnifiedCreatorAfterRefreshAction(input.unifiedId);
+          creator = await getUnifiedCreatorAfterRefreshAction(input.unifiedId, callbacks.includeSavedAnalytics);
           if (creator) {
             callbacks.onUpdated(creator);
             await invalidateDiscoveryActivityCaches();
@@ -226,7 +228,7 @@ export async function pollCreatorsAfterBatchRefresh(
         status,
       });
       if (status === "completed") {
-        const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId);
+        const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId, callbacks.includeSavedAnalytics);
         if (creator) {
           callbacks.onUpdated(creator);
           await invalidateDiscoveryActivityCaches();

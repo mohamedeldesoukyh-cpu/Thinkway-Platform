@@ -1,9 +1,7 @@
-"use client";
-
 import {
-  DISCOVERY_SUB_NAV_PAGES,
+  DISCOVERY_NAV_PAGES,
   isDiscoveryNavPageActive,
-} from "@/features/discovery/components/discovery-page-identity";
+} from "@/features/discovery/components/discovery-nav-pages";
 import { AppNavLink } from "@/components/navigation/app-nav-link";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +12,7 @@ export function DiscoveryTopNavTabs({ activeHref }: { activeHref: string }) {
       aria-label="Discovery"
       className="discovery-top-nav-tabs flex min-w-0 flex-1 items-center gap-5 overflow-x-auto"
     >
-      {DISCOVERY_SUB_NAV_PAGES.map((page) => {
+      {DISCOVERY_NAV_PAGES.map((page) => {
         const isActive = isDiscoveryNavPageActive(activeHref, page);
         return (
           <AppNavLink
