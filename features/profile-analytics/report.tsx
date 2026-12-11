@@ -13,9 +13,10 @@ import { fullDistributionUnit, percentagePoints, readPercentUnit } from "./perce
 
 const sections = [
   ["performance", "Performance"],
-  ["estimates", "Price and safety"],
+  ["content", "Content"],
   ["growth", "Growth and interests"],
   ["audience", "Audience"],
+  ["conversation", "Conversation and lookalikes"],
 ] as const;
 
 const factsLabels = ["Based in", "Age", "Language", "Gender", "Account"] as const;
@@ -172,8 +173,8 @@ function AudienceBrandLogos({ brands }: { brands: ReturnType<typeof toPoints> })
 }
 
 function ReportSection({ id, title, caption, children }: { id: string; title: string; caption: string; children: ReactNode }) {
-  return <section id={id} className={styles.section}>
-    <div className={styles.sectionHeading}><h2>{title}</h2><p>{caption}</p></div>{children}
+  return <section id={id} className={styles.section} data-report-section>
+    <div className={styles.sectionHeading} data-report-section-heading><h2>{title}</h2><p>{caption}</p></div>{children}
   </section>;
 }
 
@@ -344,10 +345,14 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
     && interests.length >= 10 && audienceBrands.length >= 10;
 
   return <div className={styles.report} data-profile-analytics-report data-print-full={fullPrint}>
-    <header className={styles.hero}>
+    <header className={styles.hero} data-report-cover>
       <PrintHeader platform={platformLabel} date={date} provider="Phyllo" />
-      <div className={styles.identity}>
-        <div className={styles.identityPerson}><Avatar url={avatar} name={name} platform={platform} size="hero" />
+      <div data-report-cover-brand>
+        <img src="/tw-logo-dark.png" alt="Thinkway" />
+        <span>{platformLabel}{date && " · " + date}</span>
+      </div>
+      <div className={styles.identity} data-report-cover-identity>
+        <div className={styles.identityPerson} data-report-cover-person><Avatar url={avatar} name={name} platform={platform} size="hero" />
           <div className={styles.identityText}><h1>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h1>
             <div className={styles.handleRow}>{username && (profileUrl ?
               <a href={profileUrl} target="_blank" rel="noreferrer"><ReportPlatformMark platform={platform} />@{username}</a> :
@@ -357,7 +362,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         </div>
         <div className={styles.headerActions}>{actions}</div>
       </div>
-      {facts.some(value => typeof value === "string" && value.trim()) && <dl className={styles.facts}>{facts.map((value,i) =>
+      {facts.some(value => typeof value === "string" && value.trim()) && <dl className={styles.facts} data-report-cover-facts>{facts.map((value,i) =>
         typeof value === "string" && value.trim() && <div key={i}><dt>{factsLabels[i]}</dt><dd>{humanize(value)}</dd></div>)}</dl>}
     </header>
 
@@ -365,7 +370,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
       <><Avatar url={avatar} name={name} platform={platform} size="compact" />{verified && <BadgeCheck className={styles.compactVerified} size={15} />}</>} />
 
     <ReportSection id={sectionId("performance")} title="Performance" caption={apifyUpdatedAt ? "Phyllo analytics with newer account metrics where Apify returned them." : date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
-      <div className={styles.leadMetrics}>
+      <div className={styles.leadMetrics} data-report-lead-metrics>
         <div className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
           <strong title={number(performance[followerMetric]) ? formatPoint(performance[followerMetric]) : undefined}>{formatMetric(performance[followerMetric])}</strong>
           {real && <><div className={styles.followerMeter} role="img" aria-label={real.displayValue + " real followers"}>
@@ -389,18 +394,20 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         return <div className={styles.metric} key={key}><span>{title}</span>
           <strong data-missing={!number(value)} title={number(value) ? formatPoint(value) : undefined}>{formatMetric(value)}</strong></div>;
       })}</div>
+      <details className={styles.details} data-report-estimates id={sectionId("estimates")} open>
+        <summary>Price and safety</summary>
+        <PriceChart pricing={fields.estimates.pricing ?? extensions.profile.pricing} explanations={fields.estimates.pricing_explanations ?? extensions.profile.pricing_explanations} />
+        {gmv != null && <article className={styles.panel}><h3>Estimated creator sales volume</h3><DataValue value={gmv} /></article>}
+        <aside data-report-safety className={styles.unavailable + " " + styles.safety}>
+          <div><h3>Brand safety screening isn’t in this report</h3><p>Thinkway hasn’t verified access to safety data for this account. Continuous monitoring is off.</p></div>
+        </aside>
+      </details>
+    </ReportSection>
+
+    <ReportSection id={sectionId("content")} title="Content" caption="Top and recent posts from the saved report. Open a post to view it on the platform.">
       {Object.keys(contentNames).map(key => <ContentGroup key={key} name={key} rows={fields.content[key]} avatar={avatar} creatorName={name} platform={platform} />)}
       {!Object.values(fields.content).some(value => Array.isArray(value) && value.length) && <p className={styles.unavailable}>Content is unavailable for this snapshot.</p>}
       <div className={styles.comments}><CommentAnalysis classification={extensions.profile.comment_analysis ?? extensions.root.comment_analysis} /></div>
-    </ReportSection>
-
-    <ReportSection id={sectionId("estimates")} title="Price and safety" caption="Provider estimates to help scope a brief. Actual fees depend on negotiation.">
-      <PriceChart pricing={fields.estimates.pricing ?? extensions.profile.pricing} explanations={fields.estimates.pricing_explanations ?? extensions.profile.pricing_explanations} />
-      {gmv != null && <article className={styles.panel}><h3>Estimated creator sales volume</h3><DataValue value={gmv} /></article>}
-      <aside data-report-safety className={styles.unavailable + " " + styles.safety}>
-        <div><h3>Brand safety screening isn’t in this report</h3><p>Thinkway hasn’t verified access to safety data for this account, so nothing here is a safety clearance. Continuous monitoring is off.</p></div>
-        <span className={styles.caption}>Ask your workspace admin to enable it</span>
-      </aside>
     </ReportSection>
 
     <ReportSection id={sectionId("growth")} title="Growth and interests" caption="Monthly readings. Hover, tap or use the arrow keys to read a month.">
@@ -409,9 +416,12 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         <HistoryLine label="Likes" history={fields.growth.reputation_history} metric="average_likes" />
       </div>
       <div className={styles.columnsTwo}>
-        <TopicChips title="Most-used hashtags" description="From the creator’s own captions" values={fields.topics.top_hashtags} prefix="#" />
-        <TopicChips title="Most-tagged accounts" description="Mentions in the creator’s posts" values={fields.topics.top_mentions} prefix="@" />
+        <Panel title="What the audience posts about" description="People hold several interests, so shares overlap and can add up past 100%" small>
+          <RankedBars title="Audience interests" amber points={sharePoints(interests, { unit: audience.interests_unit, fallback: interests.some(point => point.value > 1) ? "percentage_points" : "fraction" })} /></Panel>
+        <Panel title={<>Brands the audience follows <ReportTooltip title="Brand affinity" label="About brand affinity">Based on brand mentions in captions, hashtags and mentions, weighted by location. It is an index, not a percentage of followers.</ReportTooltip></>} description="Affinity weight, not a share of followers" small>
+          <RankedBars title="Brand affinity" points={audienceBrands} /></Panel>
       </div>
+      <AudienceBrandLogos brands={audienceBrands} />
     </ReportSection>
 
     <ReportSection id={sectionId("audience")} title="Audience" caption="Who follows the account. Locations describe followers.">
@@ -427,17 +437,15 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
           { label: "Ethnicity", chart: <Columns title="Audience ethnicity" points={sharePoints(toPoints(audience.ethnicities), { unit: audience.ethnicities_unit, full: true, fallback: countryUnit })} /> },
         ]} /><p className={styles.caption}>Inferred by the provider from public profile signals.</p></article>
       </div>
-      <div className={styles.columnsTwo}>
-        <Panel title="What the audience posts about" description="People hold several interests, so shares overlap and can add up past 100%" small>
-          <RankedBars title="Audience interests" amber points={sharePoints(interests, { unit: audience.interests_unit, fallback: interests.some(point => point.value > 1) ? "percentage_points" : "fraction" })} /></Panel>
-        <Panel title={<>Brands the audience follows <ReportTooltip title="Brand affinity" label="About brand affinity">Based on brand mentions in captions, hashtags and mentions, weighted by location. It is an index, not a percentage of followers.</ReportTooltip></>} description="Affinity weight, not a share of followers" small>
-          <RankedBars title="Brand affinity" points={audienceBrands} /></Panel>
-      </div>
-      <AudienceBrandLogos brands={audienceBrands} />
+      <Panel title="Who the followers are" description="Reported separately from the provider’s credibility score" small><FollowerTypes points={followerTypes} /></Panel>
+    </ReportSection>
+
+    <ReportSection id={sectionId("conversation")} title="Conversation and lookalikes" caption="What the creator talks about and the accounts linked by the provider.">
       <div className={styles.columnsTwo + " " + styles.alignStart}>
-        <Panel title="Who the followers are" description="Reported separately from the provider’s credibility score" small><FollowerTypes points={followerTypes} /></Panel>
-        <RelatedProfiles title="Creators with a similar audience" description="Audience lookalikes" data={audience.lookalikes} platform={platform} links={relatedLinks} />
+        <TopicChips title="Most-used hashtags" description="From the creator’s own captions" values={fields.topics.top_hashtags} prefix="#" />
+        <TopicChips title="Most-tagged accounts" description="Mentions in the creator’s posts" values={fields.topics.top_mentions} prefix="@" />
       </div>
+      <RelatedProfiles title="Creators with a similar audience" description="Audience lookalikes" data={audience.lookalikes} platform={platform} links={relatedLinks} />
       {Array.isArray(fields.relatedProfiles.lookalikes) && fields.relatedProfiles.lookalikes.length > 0 &&
         <RelatedProfiles title="Similar creators" description="Creator lookalikes" data={fields.relatedProfiles.lookalikes} platform={platform} links={relatedLinks} />}
     </ReportSection>

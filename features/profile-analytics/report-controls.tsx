@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import styles from "./report.module.css";
 
@@ -12,8 +12,6 @@ export function ReportNavigation({ sections, name, avatar }: {
   const [active, setActive] = useState(sections[0]?.[0]);
   const [compact, setCompact] = useState(false);
   const navigation = useRef<HTMLDivElement>(null);
-  const links = useRef<HTMLElement>(null);
-  const indicator = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const nodes = sections.map(([id]) => document.getElementById(id));
@@ -40,30 +38,19 @@ export function ReportNavigation({ sections, name, avatar }: {
     };
   }, [sections]);
 
-  useLayoutEffect(() => {
-    const nav = links.current;
-    const current = nav?.querySelector<HTMLElement>('[aria-current="location"]');
-    const mark = indicator.current;
-    if (!nav || !current || !mark) return;
-    function layout() {
-      if (!current || !mark) return;
-      mark.style.width = current.offsetWidth + "px";
-      mark.style.transform = "translateX(" + current.offsetLeft + "px)";
-    }
-    layout();
-    window.addEventListener("resize", layout);
-    if (current.offsetLeft < nav.scrollLeft || current.offsetLeft + current.offsetWidth > nav.scrollLeft + nav.clientWidth) {
+  useEffect(() => {
+    const current = navigation.current?.querySelector<HTMLElement>('[aria-current="location"]');
+    const nav = current?.parentElement;
+    if (nav && current && (current.offsetLeft < nav.scrollLeft || current.offsetLeft + current.offsetWidth > nav.scrollLeft + nav.clientWidth)) {
       nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
     }
-    return () => window.removeEventListener("resize", layout);
   }, [active]);
 
   return <div ref={navigation} className={styles.sticky} data-report-navigation>
     {compact && <div className={styles.compactIdentity} aria-hidden="true">{avatar}<strong>{name}</strong></div>}
-    <nav ref={links} className={styles.navigation} aria-label="Report sections">
+    <nav className={styles.navigation} aria-label="Report sections">
       {sections.map(([id, title]) => <a key={id} href={"#" + id} onClick={() => setActive(id)}
         aria-current={active === id ? "location" : undefined}>{title}</a>)}
-      <i ref={indicator} className={styles.navIndicator} aria-hidden="true" />
     </nav>
     {compact && <div className={styles.compactActions}><button type="button" className={styles.primaryButton} onClick={() => {
       const report = navigation.current?.closest("[data-report-status]");
@@ -195,12 +182,14 @@ export function moveReportTab(event: KeyboardEvent<HTMLButtonElement>, index: nu
   return (index + (backward ? -1 : 1) + count) % count;
 }
 
-export function CreatorPlatformTabs({ panels, initialAccountId, options, notice, printIndex }: {
-  panels: Array<{ id: string; label: ReactNode; status: string; toolbar?: ReactNode; content: ReactNode }>;
+export function CreatorPlatformTabs({ panels, initialAccountId, options, notice, printIndex, closeHref, openedFromCard }: {
+  panels: Array<{ id: string; label: ReactNode; status: string; toolbar?: ReactNode; content: ReactNode; pdfHref?: string }>;
   initialAccountId: string;
   options: ReactNode;
   notice?: ReactNode;
   printIndex: ReactNode;
+  closeHref: string;
+  openedFromCard: boolean;
 }) {
   const id = useId();
   const [selected, setSelected] = useState(initialAccountId);
@@ -254,10 +243,18 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
     onScrollCapture={event => {
       if (event.target instanceof HTMLElement && event.target.hasAttribute("data-print-limit")) updateRankFade(event.target);
     }}>
-    <header className={styles.report} data-profile-analytics-report>
+    <header className={styles.report} data-profile-analytics-report data-report-toolbar>
       <div className={styles.heroBar}>
         <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
-        <div className={styles.headerActions}>{active?.toolbar}</div>
+        <div className={styles.headerActions}>
+          {active?.toolbar}
+          {active?.pdfHref && <a className={styles.primaryButton} href={active.pdfHref} download>Download compact PDF</a>}
+          <a href={closeHref} className={styles.outlineButton} onClick={event => {
+            if (!openedFromCard || !window.opener || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            window.close();
+          }}>Close report</a>
+        </div>
       </div>
       {panels.length > 1 && <div data-platform-switcher>
         <label className={styles.caption}>Platform{" "}
@@ -311,12 +308,6 @@ export function ReportMenu({ href, accountId, children }: { href: string; accoun
       if (event.key === "Escape") {
         menu.open = false;
         menu.querySelector("summary")?.focus();
-      }
-      if (menu.open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-        event.preventDefault();
-        const items = [...menu.querySelectorAll("button")];
-        const current = items.findIndex(item => item === event.target);
-        items[(current + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
       }
     }}
     onClick={async event => {
