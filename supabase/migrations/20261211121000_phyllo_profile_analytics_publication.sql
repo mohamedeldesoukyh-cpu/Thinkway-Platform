@@ -66,6 +66,9 @@ BEGIN
     UPDATE public.profile_analytics_requests SET state = 'published' WHERE id = job.id;
     UPDATE public.ipl_provider_runs SET external_run_id = p_document->'metadata'->>'reportId',
       status = 'completed', completed_at = now() WHERE id = job.provider_run_id;
+  ELSE
+    -- Rebuild the active report from its saved response after mapping changes.
+    UPDATE public.ipl_snapshots SET normalized_snapshot = p_document WHERE id = snapshot.id;
   END IF;
   RETURN snapshot.id;
 END $$;
