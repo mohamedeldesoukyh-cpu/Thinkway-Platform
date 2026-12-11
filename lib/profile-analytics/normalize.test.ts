@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizeAnalytics } from "./normalize";
+import { normalizeAnalytics, object } from "./normalize";
 import { signConfirmation, verifyConfirmation } from "./confirmation";
 
 const identity = { identifier: "sample", work_platform_id: "9bb8913b-ddd9-430b-a66a-d74d846e6c66" };
@@ -82,4 +82,23 @@ test("keeps distinct documented analytics across Instagram, TikTok, YouTube and 
       assert.deepEqual(key === "creator_gmv" ? document.fields.estimates[key] : document.fields.performance[key], value);
     }
   }
+});
+test("retains the live Profile Analytics engagement fraction and maps sharing, saves and shop data", () => {
+  const expected = { identifier: "sample", work_platform_id: "instagram-id" };
+  const report = {
+    id: "provider-report", work_platform: { id: expected.work_platform_id },
+    profile: { platform_username: "sample", engagement_rate: 0.018543, average_shares: 69, average_saves: 0,
+      shop_metrics: { products_sold: 0 }, report_generated_at: "2026-12-11T17:30:47.604Z", updated_at: "2026-12-03T12:49:04.578Z" },
+  };
+  const normalized = normalizeAnalytics(report, expected);
+  assert.equal(normalized.fields.performance.engagement_rate, 0.018543);
+  assert.equal(object(normalized.extensions.profile.metric_units).engagement_rate, "fraction");
+  assert.equal(normalized.fields.performance.average_shares, 69);
+  assert.equal(normalized.fields.performance.average_saves, 0);
+  assert.deepEqual(normalized.fields.estimates.shop_metrics, { products_sold: 0 });
+  assert.equal(normalized.metadata.generatedAt, report.profile.report_generated_at);
+  assert.equal(normalized.metadata.updatedAt, report.profile.updated_at);
+  const explicit = normalizeAnalytics({ ...report, profile: { ...report.profile, engagement_rate_unit: "percentage_points" } }, expected);
+  assert.equal(explicit.extensions.profile.engagement_rate_unit, "percentage_points");
+  assert.equal(explicit.extensions.profile.metric_units, undefined);
 });
