@@ -5,6 +5,7 @@ import { authorizeWorkspacePath } from "../../lib/security/workspace-auth";
 import { exploreCookie, guideStep, mediaEntryDestination } from "./preferences";
 import { destinations } from "./destinations";
 import catalog from "./catalog.json";
+import { readFileSync } from "node:fs";
 
 test("Media entry preserves module choice and Accounting landing", () => {
   assert.equal(moduleHome({ ...NO_MODULES, media: true }), "/media/entry");
@@ -36,6 +37,8 @@ test("each bilingual feature has a real safe destination and no private screensh
     assert.doesNotMatch(destinations[f.id].href, /\[|#|https?:/);
     assert.ok(destinations[f.id].permissions.length > 0);
     assert.ok(f.steps.length >= 4);
-    assert.doesNotMatch(f.preview, /<script|<iframe|\bon\w+\s*=|assets\/screens|https?:\/\//i);
+    assert.match(f.preview, /^\/explore\/[a-z-]+\.svg$/);
+    const illustration = readFileSync(new URL(`../../public${f.preview}`, import.meta.url), "utf8");
+    assert.doesNotMatch(illustration, /<script|<iframe|\bon\w+\s*=|assets\/screens|(?:src|href)\s*=/i);
   }
 });

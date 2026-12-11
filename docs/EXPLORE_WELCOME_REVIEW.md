@@ -17,8 +17,9 @@ Source: owner-supplied Thinkway-Explore-Prototype.zip. The compact blue introduc
 3. Included Creator Analytics as active: campaign scope, publication coverage, individual contributions, combined/per-creator reporting, plus the detailed creator profile report accessible through Discovery.
 4. Did not publish the reference screenshots: they contain business records. The supplied fictional UI illustrations explain the visual language without embedding private data in public assets. Guides label these as illustrative examples, not live screenshots; screenshot-specific hotspot coordinates were removed.
 5. Removed prototype controls, fake account controls, bundled duplicate fonts and unused prototype page styles. Reused the app theme control and shell.
-6. Included English and Arabic/RTL, keyboard feature selection, native touch scrolling, reduced motion, accessible modal preview, permission states, invalid-step normalization and an error recovery page.
+6. Included English and Arabic/RTL, keyboard feature selection, native touch scrolling, reduced motion, accessible modal preview, permission states and invalid-step normalization. Uses the existing app error recovery boundary.
 7. Corrected an existing navigation test that still expected `/` to be a navigation item after Home moved to `/media`.
+8. Localized labels are server data; fictional previews are reusable self-contained SVG assets. Their illustration styles stay inside the images instead of expanding every route's stylesheet. Performance thresholds are unchanged.
 
 ## Verification
 

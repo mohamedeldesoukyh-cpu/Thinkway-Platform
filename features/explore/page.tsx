@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import catalog from "./catalog.json";
+import copy from "./copy.json";
 import { allowedFeatures } from "./access";
 import { exploreCookie, guideStep } from "./preferences";
 import { Explore } from "./explore";
@@ -14,7 +15,7 @@ export async function ExplorePage({ slug, query }: { slug?: string; query: Recor
   const feature = slug ? features.find(f => f.slug === slug) : features.find(f => f.id === query.feature) || features[0];
   if (!feature) notFound();
   const preference = (await cookies()).get(exploreCookie(user.id))?.value;
-  return <Explore key={`${language}:${slug || "catalog"}:${feature.id}`} features={features} allowed={allowed} language={language} selectedId={feature.id}
+  return <Explore key={`${language}:${slug || "catalog"}:${feature.id}`} copy={copy[language]} features={features} allowed={allowed} language={language} selectedId={feature.id}
     reader={Boolean(slug)} step={guideStep(typeof query.step === "string" ? query.step : undefined, feature.steps.length)}
     always={preference === "always"} welcome={!preference} />;
 }
