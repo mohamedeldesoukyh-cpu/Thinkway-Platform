@@ -42,3 +42,35 @@ test('shortens registered scope classes without matching longer class names', as
   assert.match(result.css, /[.]ds [.]entry/);
   assert.match(result.css, /[.]discovery-suite-details/);
 });
+
+test('every compacted workspace scope retains both the public class and its CSS alias', () => {
+  const ts = require('typescript');
+  const path = require('node:path');
+  const aliases = { 'thinkway-campaign-workspace': 'tcw', 'thinkway-platform-v6': 'tpv', 'home-dashboard-suite': 'hds', 'tw-billing-v3': 'tb3' };
+  const seen = new Set();
+  const failures = [];
+  function scan(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) { scan(file); continue; }
+      if (!file.endsWith('.tsx') || file.includes('.test.')) continue;
+      const source = fs.readFileSync(file, 'utf8');
+      if (!Object.keys(aliases).some(scope => source.includes(scope))) continue;
+      const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      function visit(node) {
+        if (ts.isStringLiteralLike(node)) {
+          const tokens = node.text.split(/\s+/);
+          for (const [scope, alias] of Object.entries(aliases)) if (tokens.includes(scope)) {
+            seen.add(scope);
+            if (!tokens.includes(alias)) failures.push(`${file}: ${scope} needs ${alias}`);
+          }
+        }
+        ts.forEachChild(node, visit);
+      }
+      visit(tree);
+    }
+  }
+  for (const root of ['app', 'components', 'features']) scan(root);
+  assert.deepEqual(failures, []);
+  assert.equal(seen.size, Object.keys(aliases).length);
+});

@@ -81,7 +81,7 @@ export default async function GroupWorkspacePage({
   }
 
   return (
-    <div className="tw-billing-v3 billing-related group-detail-design flex min-h-0 min-w-0 flex-1 flex-col"><DashboardShell
+    <div className="tw-billing-v3 tb3 billing-related group-detail-design flex min-h-0 min-w-0 flex-1 flex-col"><DashboardShell
       title={workspace?.name ?? "Group workspace"}
       hidePageHeader
       hideDesktopHeader

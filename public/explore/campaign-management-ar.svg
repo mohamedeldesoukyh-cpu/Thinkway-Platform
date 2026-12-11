@@ -139,7 +139,7 @@
 .twx .mk-ar .u-rec-stats small, .twx .mk-ar .u-th, .twx .mk-ar .u-lab, .twx .mk-ar .u-stats small, .twx .mk-ar .u-int small, .twx .mk-ar .u-cli small, .twx .mk-ar .u-field small { letter-spacing:0; text-transform:none; }
 
 </style><div class="mk mk-ar " dir="rtl" role="img" aria-label="مثال توضيحي: إدارة الحملات"><div class="mk-in">
-    
+
     <div class="u-rec">
       <div class="u-rec-top"><span class="u-id">CMP-EX-12</span><b>حملة تجريبية</b><span class="u-badge">التسليمات</span></div>
       <div class="u-rec-meta">من عرض السعر QT-EX-01 · أمر شغل العميل اتقبل · مستنيين صانع المحتوى</div>
@@ -149,7 +149,7 @@
     <div class="u-body">
       <div class="u-tbl u-c-cm">
         <div class="u-th"><span>صانع المحتوى</span><span>المتعاقد عليه</span><span>الميعاد</span><span>الحالة</span></div>
-        
+
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#2F6BFF">A</span><b>صانع محتوى أ</b></span><span class="u-mut">1 ريل · 1 ستوري</span><span class="u-n">3 نوفمبر</span><span><span class="u-st ok">اتنشر</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#7A5AF8">B</span><b>صانع محتوى ب</b></span><span class="u-mut">1 فيديو</span><span class="u-n">9 نوفمبر</span><span><span class="u-st info">متجدول</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#0E9384">C</span><b>صانع محتوى ج</b></span><span class="u-mut">1 شورت · 2 ستوري</span><span class="u-n">14 نوفمبر</span><span><span class="u-st warn">تحت المراجعة</span></span></div>

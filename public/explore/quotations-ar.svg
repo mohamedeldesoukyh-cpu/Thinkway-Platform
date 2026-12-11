@@ -139,18 +139,18 @@
 .twx .mk-ar .u-rec-stats small, .twx .mk-ar .u-th, .twx .mk-ar .u-lab, .twx .mk-ar .u-stats small, .twx .mk-ar .u-int small, .twx .mk-ar .u-cli small, .twx .mk-ar .u-field small { letter-spacing:0; text-transform:none; }
 
 </style><div class="mk mk-ar " dir="rtl" role="img" aria-label="مثال توضيحي: عروض الأسعار"><div class="mk-in">
-    
+
     <div class="u-rec">
       <div class="u-rec-top"><span class="u-id">QT-EX-01</span><b>عرض سعر · حملة تجريبية</b><span class="u-badge">مسودة</span></div>
       <div class="u-rec-meta">النسخة 2 · 5 صنّاع محتوى · 7 بنود · القايمة SL-EX-04</div>
-      
+
     </div>
     <div class="u-split"><div class="u-int"><small>داخلي · ميوصلش للعميل</small><div class="u-mask"><i></i><i></i><i></i></div></div>
       <div class="u-cli"><small>للعميل</small><div><span><em>إجمالي الاستثمار</em><b>EGP 480,000</b></span><span><em>البنود</em><b>7</b></span></div></div></div>
     <div class="u-body">
       <div class="u-tbl u-c-q">
         <div class="u-th"><span>صانع المحتوى</span><span>الخدمة</span><span>سعر العميل</span><span>الحفظ</span></div>
-        
+
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#2F6BFF">A</span><b>صانع محتوى أ</b></span><span class="u-mut">1 ريل + 1 ستوري</span><span class="u-n"><b>EGP 120,000</b></span><span class="u-ok">اتحفظ</span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#7A5AF8">B</span><b>صانع محتوى ب</b></span><span class="u-mut">1 فيديو</span><span class="u-n"><b>EGP 95,000</b></span><span class="u-ok">اتحفظ</span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#0E9384">C</span><b>صانع محتوى ج</b></span><span class="u-mut">1 شورت + 2 ستوري</span><span class="u-n"><b>EGP 110,000</b></span><span class="u-ok">اتحفظ</span></div>
