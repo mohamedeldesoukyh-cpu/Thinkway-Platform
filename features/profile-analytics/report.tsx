@@ -252,14 +252,14 @@ function CommentAnalysis({ classification }: { classification: unknown }) {
   const counts = [sentiment.positive, sentiment.neutral, sentiment.negative];
   const classified = summary.classified_count;
   if (!Array.isArray(summary.classified_comments) && !(number(classified) && classified > 0 && counts.every(number))) {
-    return <article className={styles.unavailable}><h3>Comment analysis isn’t in this report</h3>
+    return <article className={styles.unavailable} data-skip-print><h3>Comment analysis isn’t in this report</h3>
       <p>Purchase intent and sentiment need individually classified comments. Aggregate comment counts can’t produce them, so nothing is estimated here.</p></article>;
   }
 
   const commentRows = Array.isArray(summary.classified_comments) ? summary.classified_comments.map(object)
     .filter(row => row.sentiment === "positive" || row.sentiment === "neutral" || row.sentiment === "negative") : null;
   const total = commentRows?.length ?? classified;
-  if (!number(total) || total <= 0) return <p className={styles.unavailable}>No individually classified comments were supplied.</p>;
+  if (!number(total) || total <= 0) return <p className={styles.unavailable} data-skip-print>No individually classified comments were supplied.</p>;
   const points = ["Positive", "Neutral", "Negative"].map((label,i) => {
     const count = commentRows?.filter(row => row.sentiment === label.toLowerCase()).length ?? counts[i];
     const value = number(count) ? count / total * 100 : 0;

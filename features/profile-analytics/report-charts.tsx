@@ -92,8 +92,9 @@ export function Columns({ title, points }: { title: string; points: Point[] }) {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const max = Math.max(...points.map(point => point.value), .000001);
   const format = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+  const dense = points.length > 8;
   return <div>
-    <div role="group" aria-label={title} className={styles.columns}
+    <div role="group" aria-label={title} className={styles.columns} data-dense={dense}
       style={{ "--column-count": points.length } as CSSProperties}>
       {points.map(({label,value,displayValue},index) => {
         const reading = displayValue ? (value > 0 && value < .05 ? "<0.1%" : format.format(value) + "%") : formatPoint(value);
@@ -105,6 +106,7 @@ export function Columns({ title, points }: { title: string; points: Point[] }) {
         </button>;
       })}
     </div>
+    {dense && <div className={styles.printOnly + " " + styles.printColumnRanks}><RankedBars title={title} points={points} /></div>}
   </div>;
 }
 
