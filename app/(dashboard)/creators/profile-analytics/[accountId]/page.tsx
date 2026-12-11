@@ -125,7 +125,7 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
       <ReportFreshness savedAt={stored?.fetched_at ?? document?.metadata.generatedAt ?? savedProfile?.savedAt} asOf={viewedAt} />
       {(document && (!ownHistory || rows.length > 0)) &&
         <Link className={styles.quietButton} href={historyLink} prefetch={false}>Analytics history</Link>}
-      {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
+      <ProfileAnalyticsActions key={row.id} accountId={row.id} toolbarButtonClassName={styles.outlineButton} />
     </>;
     const content = document && stored
       ? <AnalyticsReport document={document} sectionPrefix={row.id} accountLabel={row.profile_display_name ?? row.handle ?? label}
