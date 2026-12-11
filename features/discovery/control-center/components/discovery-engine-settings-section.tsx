@@ -1,297 +1,185 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { Check, Save } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { OperationalFormSection } from "@/components/workspace/operational-workspace-ui";
-import {
-  updateDiscoveryControlSettingsAction,
-  type DiscoverySettingsActionState,
-} from "@/features/discovery/control-center/actions";
+import { CONTROL_CENTER, CONTROL_TABS, controlCenterHref, resolveControlTab, type ControlTab } from "@/lib/discovery/control-center/navigation";
 import type { DiscoveryControlSettings } from "@/lib/discovery/control-center/discovery-control-types";
+import { updateDiscoveryControlSettingsAction, type DiscoverySettingsActionState } from "../actions";
+import { Card, Status } from "./control-center-ui";
 
-const INITIAL_STATE: DiscoverySettingsActionState = { ok: false };
+const INITIAL: DiscoverySettingsActionState = { ok: false };
+type RadioOption = { value: string; label: string; description: string };
 
-type RadioOption = {
-  value: string;
-  label: string;
-  description: string;
-};
+const sources: RadioOption[] = [
+  { value: "platform_database_only", label: "Platform database only", description: "Search existing operational creators and imported profiles. Skip live acquisition." },
+  { value: "hybrid", label: "Hybrid (database-first)", description: "Start with the database. Queue an Apify backfill when creator coverage is insufficient." },
+  { value: "apify_live_only", label: "Apify live only", description: "Prioritize live discovery according to the selected search priority." },
+];
+const priorities: RadioOption[] = [
+  { value: "database_first", label: "Database first", description: "Evaluate existing creator coverage before trying a live backfill." },
+  { value: "apify_first", label: "Apify first", description: "Start the live lookup before or alongside the database merge in Apify live-only mode." },
+];
+const enrichment: RadioOption[] = [
+  { value: "never", label: "Never", description: "Allow manual refresh through the existing workflow." },
+  { value: "shortlisted", label: "When shortlisted", description: "Queue enrichment when a creator is added to a Discovery shortlist." },
+  { value: "before_proposal", label: "Before proposal", description: "Also enrich creators before sending a client proposal." },
+  { value: "always", label: "Always", description: "Permit automated triggers across detail, freshness, campaign and shortlist workflows." },
+];
 
-function PolicyRadioGroup({
-  name,
-  value,
-  options,
-}: {
-  name: string;
-  value: string;
-  options: RadioOption[];
-}) {
-  return (
-    <div className="grid gap-3">
-      {options.map((option) => (
-        <label
-          key={option.value}
-          className="flex cursor-pointer items-start gap-3 rounded-md border border-border/70 p-3 transition-colors hover:border-[#1D9E75]/40"
-        >
-          <input
-            type="radio"
-            name={name}
-            value={option.value}
-            defaultChecked={value === option.value}
-            className="mt-1 accent-[#1D9E75]"
-          />
-          <span className="grid gap-1">
-            <span className="text-sm font-medium text-foreground">{option.label}</span>
-            <span className="text-xs leading-relaxed text-muted-foreground">
-              {option.description}
-            </span>
-          </span>
-        </label>
-      ))}
-    </div>
-  );
+function RadioGroup({ name, value, options, onChange }: { name: string; value: string; options: RadioOption[]; onChange?: (value: string) => void }) {
+  return <div className="dcc-radios">{options.map(option =>
+    <label className="dcc-radio" key={option.value}>
+      <input type="radio" name={name} value={option.value} defaultChecked={value === option.value}
+        onChange={onChange ? () => onChange(option.value) : undefined} />
+      <span><strong>{option.label}</strong><small>{option.description}</small></span>
+    </label>
+  )}</div>;
 }
 
-export function DiscoveryEngineSettingsSection({
-  settings,
-}: {
-  settings: DiscoveryControlSettings;
+function SettingsForm({ settings, tab, apify, dna, state, formAction, pending }: {
+  settings: DiscoveryControlSettings; tab: ControlTab; apify?: ReactNode; dna?: ReactNode;
+  state: DiscoverySettingsActionState; formAction: (data: FormData) => void; pending: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(
-    updateDiscoveryControlSettingsAction,
-    INITIAL_STATE
-  );
-
-  const isHybrid = settings.discoverySource === "hybrid";
-
-  return (
-    <form action={formAction} className="grid gap-6">
-      <OperationalFormSection
-        title="Discovery source"
-        description="Controls where creator candidates originate before enrichment and ranking."
-      >
-        <PolicyRadioGroup
-          name="discoverySource"
-          value={settings.discoverySource}
-          options={[
-            {
-              value: "platform_database_only",
-              label: "Platform database only",
-              description:
-                "Search operational influencers and imported discovery profiles only. Apify live fetch is never triggered.",
-            },
-            {
-              value: "hybrid",
-              label: "Hybrid (database-first)",
-              description:
-                "Query the platform database first. When coverage is insufficient, enqueue Apify backfill up to the coverage threshold.",
-            },
-            {
-              value: "apify_live_only",
-              label: "Apify live only",
-              description:
-                "Prioritize live Apify discovery. Database results are secondary or merged after live fetch depending on search priority.",
-            },
-          ]}
-        />
-      </OperationalFormSection>
-
-      <OperationalFormSection
-        title="Search priority"
-        description="Order of operations when hybrid or live modes are active."
-      >
-        <PolicyRadioGroup
-          name="searchPriority"
-          value={settings.searchPriority}
-          options={[
-            {
-              value: "database_first",
-              label: "Database first",
-              description: "Evaluate platform coverage before any live Apify backfill.",
-            },
-            {
-              value: "apify_first",
-              label: "Apify first",
-              description: "Trigger live discovery before or alongside database merge (apify_live_only).",
-            },
-          ]}
-        />
-      </OperationalFormSection>
-
-      <OperationalFormSection
-        title="Coverage threshold"
-        description="Minimum coverage score (0–100) before hybrid mode skips Apify backfill."
-        actions={
-          !isHybrid ? (
-            <Badge variant="secondary">Hybrid mode only</Badge>
-          ) : (
-            <Badge className="bg-[#1D9E75] text-white hover:bg-[#1D9E75]/90">
-              {settings.coverageThreshold}
-            </Badge>
-          )
-        }
-      >
-        <div className="grid max-w-md gap-2">
-          <Label htmlFor="coverageThreshold">Threshold</Label>
-          <input
-            id="coverageThreshold"
-            name="coverageThreshold"
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            defaultValue={settings.coverageThreshold}
-            disabled={!isHybrid}
-            className="w-full accent-[#1D9E75] disabled:opacity-50"
-          />
-          <p className="text-xs text-muted-foreground">
-            Default 80 — matches Release 1.2 hybrid behavior. Lower values trigger Apify sooner.
-          </p>
-        </div>
-      </OperationalFormSection>
-
-      <OperationalFormSection
-        title="Automatic enrichment"
-        description="When creators are enriched automatically (manual refresh is always governed separately)."
-      >
-        <PolicyRadioGroup
-          name="automaticEnrichment"
-          value={settings.automaticEnrichment}
-          options={[
-            {
-              value: "never",
-              label: "Never",
-              description: "No automatic enrichment triggers. Matches current production default.",
-            },
-            {
-              value: "shortlisted",
-              label: "When shortlisted",
-              description: "Enqueue enrichment when a creator is added to a discovery shortlist.",
-            },
-            {
-              value: "before_proposal",
-              label: "Before proposal",
-              description: "Enrich on shortlist add and campaign assignment before client proposal.",
-            },
-            {
-              value: "always",
-              label: "Always",
-              description: "Allow all automatic enrichment triggers (detail, stale, campaign, shortlist).",
-            },
-          ]}
-        />
-      </OperationalFormSection>
-
-      <OperationalFormSection
-        title="Creator DNA policy flags"
-        description="Operational toggles for DNA generation — does not change merge or completeness algorithms."
-      >
-        <div className="grid gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="dnaGenerateAfterImport"
-              defaultChecked={settings.dnaPolicy.generateAfterImport}
-              className="accent-[#1D9E75]"
-            />
-            Generate DNA after Apify import
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="dnaUpdateAfterEnrichment"
-              defaultChecked={settings.dnaPolicy.updateAfterEnrichment}
-              className="accent-[#1D9E75]"
-            />
-            Update DNA after enrichment runs
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              name="dnaCalculateCompleteness"
-              defaultChecked={settings.dnaPolicy.calculateCompleteness}
-              className="accent-[#1D9E75]"
-            />
-            Calculate DNA completeness scores
-          </label>
-        </div>
-      </OperationalFormSection>
-
-      <OperationalFormSection
-        title="Data freshness"
-        description="Flag creators in browse results when enrichment data exceeds the configured age."
-      >
-        <select
-          name="dataFreshnessDays"
-          defaultValue={settings.dataFreshnessDays == null ? "" : String(settings.dataFreshnessDays)}
-          className="flex h-9 max-w-xs rounded-md border border-input bg-transparent px-3 text-sm shadow-xs"
-        >
-          <option value="">Ignore — no outdated flag</option>
-          <option value="7">7 days</option>
-          <option value="30">30 days</option>
-          <option value="90">90 days</option>
-        </select>
-        <p className="text-xs text-muted-foreground">
-          Browse metadata only — does not auto-trigger Apify refresh.
-        </p>
-      </OperationalFormSection>
-
-      <OperationalFormSection
-        title="Cost protection"
-        description="Daily Apify budgets (fail-closed). Both must be greater than 0 or all Apify acquisition is rejected. 0 is never unlimited."
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <Label htmlFor="maxRequestsPerDay">Max requests per day</Label>
-            <Input
-              id="maxRequestsPerDay"
-              name="maxRequestsPerDay"
-              type="number"
-              min={1}
-              defaultValue={settings.costProtection.maxRequestsPerDay}
-            />
+  const [source, setSource] = useState<string>(settings.discoverySource);
+  const [threshold, setThreshold] = useState(settings.coverageThreshold);
+  return <form action={formAction} hidden={tab === "overview" || tab === "phyllo"} className="dcc-settings"
+    onInvalid={event => {
+      const panel = (event.target as HTMLElement).closest<HTMLElement>("[data-control-tab]");
+      if (panel && panel.hidden) window.history.pushState(null, "", controlCenterHref(panel.dataset.controlTab as ControlTab));
+    }}>
+    <section data-control-tab="apify" hidden={tab !== "apify"} className="dcc-stack" aria-labelledby="tab-apify">
+      <div id="apify-settings" tabIndex={-1} className="dcc-stack">{apify}</div>
+      <div className="dcc-providers">
+        <Card title="Cost protection" id="apify-cost-protection">
+          <p className="dcc-muted">Discovery acquisition requires both daily limits to be greater than zero.</p>
+          <div className="dcc-numeric-fields">
+            <div><Label htmlFor="maxRequestsPerDay">Max requests per day</Label>
+              <Input id="maxRequestsPerDay" name="maxRequestsPerDay" type="number" min={0} defaultValue={settings.costProtection.maxRequestsPerDay} /></div>
+            <div><Label htmlFor="maxCreditsPerDay">Max credits per day</Label>
+              <Input id="maxCreditsPerDay" name="maxCreditsPerDay" type="number" min={0} step={0.01} defaultValue={settings.costProtection.maxCreditsPerDay} /></div>
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="maxCreditsPerDay">Max credits per day</Label>
-            <Input
-              id="maxCreditsPerDay"
-              name="maxCreditsPerDay"
-              type="number"
-              min={0.01}
-              step={0.01}
-              defaultValue={settings.costProtection.maxCreditsPerDay}
-            />
-          </div>
-        </div>
-        <label className="mt-2 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="confirmBeforeExceed"
-            defaultChecked={settings.costProtection.confirmBeforeExceed}
-            className="accent-[#1D9E75]"
-          />
-          Require admin confirmation before exceeding limits (reserved for future UI gate)
-        </label>
-      </OperationalFormSection>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending} className="bg-[#1D9E75] hover:bg-[#1D9E75]/90">
-          {pending ? "Saving…" : "Save discovery settings"}
-        </Button>
-        {state.message ? (
-          <span
-            className={
-              state.ok ? "text-sm text-[#1D9E75]" : "text-sm text-destructive"
-            }
-          >
-            {state.message}
-          </span>
-        ) : null}
+          <label className="dcc-check"><input type="checkbox" name="confirmBeforeExceed" defaultChecked={settings.costProtection.confirmBeforeExceed} /><span>Require admin confirmation before exceeding limits <small>Reserved for a future approval flow</small></span></label>
+        </Card>
+        <Card title="Automatic enrichment" id="apify-enrichment">
+          <p className="dcc-muted">Choose when Discovery may enrich standard creator data automatically.</p>
+          <RadioGroup name="automaticEnrichment" value={settings.automaticEnrichment} options={enrichment} />
+        </Card>
       </div>
-    </form>
-  );
+    </section>
+    <section data-control-tab="dna" hidden={tab !== "dna"} className="dcc-stack" aria-labelledby="tab-dna">
+      <div id="creator-dna-settings" className="dcc-stack" tabIndex={-1}>{dna}</div>
+      <div className="dcc-providers">
+        <Card title="DNA policy">
+          <p className="dcc-muted">Control what Discovery generates, updates and scores.</p>
+          <label className="dcc-check"><input type="checkbox" name="dnaGenerateAfterImport" defaultChecked={settings.dnaPolicy.generateAfterImport} /> Generate DNA after Apify import</label>
+          <label className="dcc-check"><input type="checkbox" name="dnaUpdateAfterEnrichment" defaultChecked={settings.dnaPolicy.updateAfterEnrichment} /> Update DNA after enrichment runs</label>
+          <label className="dcc-check"><input type="checkbox" name="dnaCalculateCompleteness" defaultChecked={settings.dnaPolicy.calculateCompleteness} /> Calculate DNA completeness scores</label>
+        </Card>
+        <Card title="Data freshness">
+          <p className="dcc-muted">Flag older enrichment data in browse results.</p>
+          <div className="dcc-field"><Label htmlFor="dataFreshnessDays">Mark data outdated after</Label>
+            <select id="dataFreshnessDays" name="dataFreshnessDays" defaultValue={settings.dataFreshnessDays ?? ""}>
+              <option value="">Ignore freshness</option><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option>
+            </select>
+          </div>
+          <p className="dcc-muted">Freshness labels do not trigger an Apify refresh.</p>
+        </Card>
+      </div>
+    </section>
+    <section data-control-tab="policies" hidden={tab !== "policies"} className="dcc-stack" aria-labelledby="tab-policies">
+      <div className="dcc-providers" id="discovery-policies" tabIndex={-1}>
+        <Card title="Discovery source">
+          <p className="dcc-muted">Choose where creator candidates come from.</p>
+          <RadioGroup name="discoverySource" value={settings.discoverySource} options={sources} onChange={setSource} />
+        </Card>
+        <Card title="Search priority">
+          <p className="dcc-muted">Set the order used by hybrid and live discovery.</p>
+          <RadioGroup name="searchPriority" value={settings.searchPriority} options={priorities} />
+        </Card>
+      </div>
+      <Card title="Coverage threshold">
+        <p className="dcc-muted">Minimum database coverage before hybrid mode skips Apify backfill.</p>
+        <div className="dcc-field">
+          <div className="dcc-provider-head"><Label htmlFor="coverageThreshold">Minimum coverage</Label><Status>{amountThreshold(threshold, source)}</Status></div>
+          <input name="coverageThreshold" type="hidden" value={threshold} />
+          <input id="coverageThreshold" type="range" min={0} max={100} step={5} value={threshold}
+            onChange={event => setThreshold(event.currentTarget.valueAsNumber)} disabled={source !== "hybrid"} />
+        </div>
+      </Card>
+    </section>
+    <div className="dcc-save">
+      <div className="dcc-save-text">
+        {state.message ? <span role="status" data-error={!state.ok}>{state.ok && <Check aria-hidden size={16} />}{state.message}</span>
+          : <span className="dcc-muted">Save changes across Apify, Creator DNA, and Settings &amp; Policies.</span>}
+      </div>
+      <Button type="submit" disabled={pending} className="dcc-primary"><Save aria-hidden size={16} />{pending ? "Saving…" : "Save discovery settings"}</Button>
+    </div>
+  </form>;
+}
+
+function amountThreshold(threshold: number, source: string) {
+  return source === "hybrid" ? threshold + "%" : threshold + "% · Hybrid mode only";
+}
+
+function revealAnchor() {
+  const id = window.location.hash.slice(1);
+  const target = id && document.getElementById(id);
+  if (target && target.closest(".dcc") && !target.closest("[hidden]")) {
+    target.scrollIntoView({ block: "nearest" });
+    if (target.tabIndex < 0 && target.hasAttribute("tabindex")) target.focus({ preventScroll: true });
+  }
+}
+
+export function DiscoveryEngineSettingsSection({ settings, overview, phyllo, apify, dna }: {
+  settings?: DiscoveryControlSettings;
+  overview: ReactNode;
+  phyllo?: ReactNode;
+  apify?: ReactNode;
+  dna?: ReactNode;
+}) {
+  const [state, formAction, pending] = useActionState(updateDiscoveryControlSettingsAction, INITIAL);
+  const params = useSearchParams();
+  const requested = params.get("tab");
+  const visible = CONTROL_TABS.filter(({ id }) => id === "overview" || (id === "phyllo" ? Boolean(phyllo) : Boolean(settings)));
+  const ids = visible.map(item => item.id);
+  const tab = resolveControlTab(requested, ids);
+
+  useEffect(() => {
+    if (!requested && window.location.hash) {
+      const accessible = CONTROL_TABS.filter(({ id }) => id === "overview" || (id === "phyllo" ? Boolean(phyllo) : Boolean(settings)));
+      const legacy = resolveControlTab(null, accessible.map(item => item.id), window.location.hash.slice(1));
+      if (legacy !== "overview") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("tab", legacy);
+        window.history.replaceState(null, "", url);
+        return;
+      }
+    }
+    revealAnchor();
+  }, [requested, phyllo, settings]);
+
+  function activate(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
+    if (!link || link.origin !== location.origin || link.pathname !== CONTROL_CENTER) return;
+    const next = new URL(link.href);
+    event.preventDefault();
+    window.history.pushState(null, "", next);
+    if (resolveControlTab(next.searchParams.get("tab"), ids) === tab) revealAnchor();
+  }
+
+  return <div onClick={activate}>
+    <nav className="dcc-tabs" aria-label="Control Center sections">
+      {visible.map(item => <a key={item.id} id={"tab-" + item.id} href={controlCenterHref(item.id)}
+        aria-current={item.id === tab ? "page" : undefined}>{item.label}</a>)}
+    </nav>
+    <section hidden={tab !== "overview"} className="dcc-stack" aria-labelledby="tab-overview">{overview}</section>
+    {phyllo && <section hidden={tab !== "phyllo"} className="dcc-stack" aria-labelledby="tab-phyllo">{phyllo}</section>}
+    {settings && <SettingsForm key={JSON.stringify(settings)} settings={settings} tab={tab} apify={apify} dna={dna} state={state} formAction={formAction} pending={pending} />}
+  </div>;
 }

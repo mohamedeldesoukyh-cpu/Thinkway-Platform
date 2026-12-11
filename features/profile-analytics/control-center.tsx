@@ -1,60 +1,122 @@
-import { requirePermission } from "@/lib/auth/permissions-server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { tryCreateServiceRoleClient } from "@/lib/supabase/service-role-client";
-import { analyticsConfig } from "@/lib/profile-analytics/config";
+import { ArrowUpRight, CalendarDays, ChevronDown, History, Save } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { controlCenterHref } from "@/lib/discovery/control-center/navigation";
+import { amount, Card, Meter, Metric, Notice, Status, timestamp } from "@/features/discovery/control-center/components/control-center-ui";
+import type { PhylloControlCenterData } from "./control-center-data";
+import { PHYLLO_MAX_ALLOCATION } from "./control-center-metrics";
 import { updateProfileAnalyticsAllocation } from "./settings";
 
-const IN_PROGRESS = new Set(["reserved", "dispatching", "received"]);
-export async function ProfileAnalyticsControlCenter() {
-  const auth = await requirePermission(await createSupabaseServerClient(), "profile_analytics.admin");
-  if ("error" in auth) return null;
-  const config = analyticsConfig();
-  const { client } = tryCreateServiceRoleClient();
-  const now = new Date();
-  const result = await client?.from("profile_analytics_periods")
-    .select("id,starts_at,ends_at,allocation,external_consumed,accepting_requests")
-    .eq("environment", config.environment).order("starts_at", {ascending: false}).limit(12);
-  const periods = result?.data ?? [];
-  const current = periods.find(p => Date.parse(p.starts_at) <= now.getTime() && Date.parse(p.ends_at) > now.getTime());
-  // Each scope has a maximum of 500 local requests per period.
-  const requests = current ? await client?.from("profile_analytics_requests")
-    .select("state,platform,actor_id,account_id").eq("period_id", current.id).neq("state", "cancelled") : undefined;
-  const past = current ? await client?.from("profile_analytics_requests")
-    .select("id,profile_analytics_periods!inner(environment)", {count: "exact", head: true})
-    .neq("period_id", current.id).eq("profile_analytics_periods.environment", config.environment)
-    .in("state", ["uncertain","dispatching"]) : undefined;
-  const rows = requests?.data ?? [];
-  const pending = rows.filter(row => IN_PROGRESS.has(row.state)).length;
-  const uncertain = rows.filter(row => row.state === "uncertain").length + (past?.count ?? 0);
-  const successful = rows.filter(row => row.state === "published").length;
-  const failed = rows.filter(row => ["invalid","failed"].includes(row.state)).length;
-  const usage = current ? await client?.rpc("profile_analytics_used_units", { p_period: current.id }) : undefined;
-  const capacityUsed = typeof usage?.data === "number" ? usage.data : 0;
-  const percent = current && capacityUsed * 100 / current.allocation;
-  const alert = [100,90,75,50].find(level => percent != null && percent >= level);
-  const counts = new Map<string, number>();
-  rows.forEach(row => counts.set(row.platform, (counts.get(row.platform) ?? 0) + 1));
-  return <section className="mt-6 space-y-4 rounded-lg border p-5" aria-labelledby="phyllo-settings">
-    <h2 id="phyllo-settings" className="text-lg font-semibold">Phyllo Profile Analytics</h2>
-    <p>{config.environment === "production" ? "Production" : "Staging"} · {config.clientId && config.secret ? "Credentials configured" : "Credentials missing"} · {config.enabled && current?.accepting_requests ? "Generation enabled" : "Generation disabled"}</p>
-    <p>Subscription · $250/month December 2026–February 2027 · $350/month from March 2027 · quarterly invoicing</p>
-    {result?.error || requests?.error || past?.error || usage?.error || (current && typeof usage?.data !== "number") ? <p role="status">Usage is temporarily unavailable.</p> : current ? <>
-      <p>Period · {current.starts_at} to {current.ends_at}</p>
-      <p>Allocation {current.allocation} · Remaining {Math.max(0, current.allocation - capacityUsed)} · Reserved or processing {pending} · Uncertain {uncertain}</p>
-      <p>Published {successful} · Failed or invalid {failed} · Reconciled external usage {current.external_consumed}</p>
-      {alert && <p role="status">Usage has reached {alert}% of the configured allocation.</p>}
-      {counts.size > 0 && <p>{[...counts].map(([platform,count]) => platform + " " + count).join(" · ")}</p>}
-      {rows.length > 0 && <details><summary>Usage by analyst and account</summary>
-        <table className="w-full text-start text-sm"><thead><tr><th scope="col">Analyst ID</th><th scope="col">Account ID</th><th scope="col">Platform</th><th scope="col">Status</th></tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={index}><td>{row.actor_id}</td><td>{row.account_id ?? "Removed"}</td><td>{row.platform}</td><td>{row.state}</td></tr>)}</tbody></table>
-      </details>}
-      <form action={updateProfileAnalyticsAllocation} className="flex flex-wrap items-center gap-2">
-        <input type="hidden" name="period" value={current.id} />
-        <label htmlFor="phyllo-allocation">Monthly cap</label>
-        <input className="w-24 rounded border bg-background p-1" id="phyllo-allocation" name="allocation" type="number" min="1" max="500" required defaultValue={current.allocation} />
-        <button type="submit" className="rounded border px-3 py-1">Save cap</button>
-      </form>
-    </> : <p>No verified billing period has been configured. The maximum supported allocation is 500.</p>}
-    {periods.length > 0 && <details><summary>Billing periods</summary><ul>{periods.map(period => <li key={period.id}>{period.starts_at.slice(0,10)} to {period.ends_at.slice(0,10)} · cap {period.allocation}</li>)}</ul></details>}
-  </section>;
+export function PhylloBillingNotice({ data }: { data: PhylloControlCenterData }) {
+  if (data.health === "ready" && data.billingVerified && (data.credits?.percent ?? 0) < 75) return null;
+  const title = data.health === "unconfigured" ? "Phyllo billing period is unconfigured"
+    : data.health === "unavailable" ? "Phyllo usage is temporarily unavailable"
+    : !data.billingVerified ? "Phyllo billing and retention verification is pending"
+    : "Phyllo has reached " + amount(data.credits?.percent) + "% of its allocation";
+  return <Notice title={title} action={<a className="dcc-button" href={controlCenterHref("phyllo", "phyllo-billing")}>Review billing setup <ArrowUpRight aria-hidden size={15} /></a>}>
+    {data.health === "unconfigured" ? "Credit usage and remaining balance will appear once a billing period is configured." :
+      data.health === "unavailable" ? "The Thinkway ledger could not provide a current balance." :
+      !data.billingVerified ? "Review the subscription terms and retention requirements before activation." :
+      "Check the remaining capacity before scheduling additional analyses."}
+  </Notice>;
+}
+
+function requestStatus(status: string) {
+  const labels: Record<string, string> = {
+    reserved: "Reserved", dispatching: "Dispatching", uncertain: "Held for reconciliation",
+    received: "Processing", failed: "Failed", invalid: "Invalid report", published: "Published",
+  };
+  return labels[status] ?? status;
+}
+
+export function ProfileAnalyticsControlCenter({ data }: { data: PhylloControlCenterData }) {
+  const { credits, period, recent, periodHistory } = data;
+  return <>
+    <PhylloBillingNotice data={data} />
+    <div className="dcc-phyllo-grid" id="phyllo-settings" tabIndex={-1}>
+      <Card className="dcc-credit" id="phyllo-credits">
+        <div className="dcc-credit-head">
+          <p className="dcc-credit-label">Phyllo Analytics</p>
+          <h2>Monthly credit consumption</h2>
+          <div className="dcc-credit-reading">
+            <strong>{credits && period ? amount(credits.used) + " / " + amount(period.allocation) : "Usage unavailable"}</strong>
+            <span>{period ? "Monthly allocation " + amount(period.allocation) : "Allocation unconfigured"}</span>
+          </div>
+          <Meter value={credits?.percent ?? null} label="Phyllo monthly credit usage" />
+          <div className="dcc-meter-label"><span>{credits ? amount(credits.percent) + "% utilized" : "Utilization unavailable"}</span><span>Hard cap {PHYLLO_MAX_ALLOCATION} credits</span></div>
+        </div>
+        <div className="dcc-metrics dcc-credit-breakdown">
+          <Metric label="Consumed in ledger" value={amount(credits?.consumed)} />
+          <Metric label="Reserved or held" value={amount(credits?.held)} />
+          <Metric label="Available in Thinkway" value={amount(credits?.remaining)} />
+        </div>
+        <dl className="dcc-date-list">
+          <div><dt>Billing period starts</dt><dd>{period ? timestamp(period.starts_at) : "Not configured"}</dd></div>
+          <div><dt>Billing period ends</dt><dd>{period ? timestamp(period.ends_at) : "Not configured"}</dd></div>
+          <div><dt>Next reset</dt><dd>{period ? timestamp(period.ends_at) : "Pending verification"}</dd></div>
+        </dl>
+        {period && <p className="dcc-credit-note">Thinkway ledger, including {amount(period.external_consumed)} reconciled externally. Provider balance may differ.</p>}
+      </Card>
+      <div className="dcc-stack">
+        <Card title="Provider status" id="phyllo-provider">
+          <dl className="dcc-status-list">
+            <div><dt>Credentials</dt><dd><Status tone={data.credentialsConfigured ? "good" : "warning"}>{data.credentialsConfigured ? "Configured" : "Missing"}</Status></dd></div>
+            <div><dt>Generation</dt><dd><Status tone={data.generationEnabled ? "good" : "warning"}>{data.generationEnabled ? "Enabled" : data.generationConfigured && data.health === "unavailable" && !period ? "Status unavailable" : "Disabled"}</Status></dd></div>
+            <div><dt>Worker configuration</dt><dd><Status>{data.workerEnabled == null ? "Not reported by app" : data.workerEnabled ? "Enabled" : "Disabled"}</Status></dd></div>
+            <div><dt>Billing verification</dt><dd><Status tone={data.billingVerified ? "good" : "neutral"}>{data.billingVerified ? "Confirmed" : "Pending"}</Status></dd></div>
+          </dl>
+        </Card>
+        <Card title="Subscription">
+          <div className="dcc-price">
+            <div><strong>$250/mo</strong><span>Dec 2026–Feb 2027</span></div>
+            <div><strong>$350/mo</strong><span>From Mar 2027</span></div>
+          </div>
+          <p className="dcc-muted">Quarterly invoicing · Up to {PHYLLO_MAX_ALLOCATION} analyses per month</p>
+        </Card>
+      </div>
+    </div>
+    <Card className="dcc-billing-card" id="phyllo-billing">
+      <div className="dcc-panel-heading">
+        <span className="dcc-action-icon"><CalendarDays aria-hidden size={19} /></span>
+        <div><h2>Billing &amp; allocation</h2><p className="dcc-muted">{period ? "Manage the cap for the active billing period." : "Configure the billing period before setting the monthly cap."}</p></div>
+        <Status tone={period ? "good" : "neutral"}>{period ? "Active period" : "Period unavailable"}</Status>
+      </div>
+      {period ? <div className="dcc-billing">
+        <p className="dcc-muted">{timestamp(period.starts_at)} <span aria-hidden="true">→</span> {timestamp(period.ends_at)}</p>
+        <form action={updateProfileAnalyticsAllocation} className="dcc-billing-form">
+          <input type="hidden" name="period" value={period.id} />
+          <div><Label htmlFor="phyllo-allocation">Monthly cap</Label>
+            <Input key={period.allocation} id="phyllo-allocation" name="allocation" type="number" min={1} max={PHYLLO_MAX_ALLOCATION} required defaultValue={period.allocation} />
+          </div>
+          <Button type="submit" className="dcc-primary"><Save aria-hidden size={16} /> Save cap</Button>
+        </form>
+      </div> : <p className="dcc-muted">{data.health === "unconfigured"
+        ? "Have a billing operator configure the verified reset dates and external usage. The cap becomes editable for the active period."
+        : "Billing information could not be loaded. Reload to check the current period before changing the allocation."}</p>}
+    </Card>
+    <Card title="Recent analytics requests">
+      {recent == null ? <p className="dcc-muted">{data.health === "unconfigured" ? "No verified period is available to report request activity." : "Request activity is unavailable."}</p>
+        : recent.length === 0 ? <p className="dcc-muted">No requests in the current billing period.</p>
+        : <div className="dcc-table-scroll"><table>
+          <thead><tr><th scope="col">Platform</th><th scope="col">Status</th><th scope="col">Requested</th><th scope="col">Account ID</th><th scope="col">Analyst ID</th></tr></thead>
+          <tbody>{recent.map(request => <tr key={request.id}>
+            <td className="dcc-capitalize">{request.platform}</td><td>{requestStatus(request.state)}</td><td>{timestamp(request.created_at)}</td>
+            <td>{request.account_id ?? "Removed"}</td><td>{request.actor_id}</td>
+          </tr>)}</tbody>
+        </table></div>}
+    </Card>
+    <Card className="dcc-history-card">
+      <details className="dcc-history"><summary>
+        <span className="dcc-action-icon"><History aria-hidden size={18} /></span>
+        <span className="dcc-history-title"><strong>Billing period history</strong><small>{periodHistory.length ? periodHistory.length + " past " + (periodHistory.length === 1 ? "period" : "periods") : "No past periods"}</small></span>
+        <ChevronDown className="dcc-chevron" aria-hidden size={18} />
+      </summary>
+        {periodHistory.length ? <div className="dcc-table-scroll"><table>
+          <thead><tr><th scope="col">Period start</th><th scope="col">Period end</th><th scope="col">Allocation</th><th scope="col">Ledger units used</th></tr></thead>
+          <tbody>{periodHistory.map(record => <tr key={record.id}><td>{timestamp(record.starts_at)}</td><td>{timestamp(record.ends_at)}</td><td>{amount(record.allocation)}</td><td>{amount(record.used)}</td></tr>)}</tbody>
+        </table></div> : <p className="dcc-muted">No previous billing periods are available.</p>}
+      </details>
+    </Card>
+  </>;
 }

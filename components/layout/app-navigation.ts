@@ -145,6 +145,7 @@ export const NAV_SECTIONS: NavSection[] = [
     group: "Administration",
     items: [
       { href: "/operations", label: "Operations Center", icon: "ops" },
+      { href: "/settings/discovery-engine", label: "Discovery Control Center", icon: "search" },
       { href: "/settings/users", label: "Users", icon: "users" },
       { href: "/settings/security", label: "Security", icon: "sec" },
       { href: "/settings/roles", label: "Roles", icon: "role" },

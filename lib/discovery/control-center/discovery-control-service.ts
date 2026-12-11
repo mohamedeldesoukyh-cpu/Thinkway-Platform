@@ -288,10 +288,10 @@ function todayUtcDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export async function getDiscoveryApifyDailyUsage(
+export async function readDiscoveryApifyDailyUsage(
   supabase: SupabaseClient,
   usageDate: string = todayUtcDate()
-): Promise<DiscoveryApifyDailyUsage> {
+): Promise<DiscoveryApifyDailyUsage | null> {
   try {
     const { data, error } = await supabase
       .from("discovery_apify_usage")
@@ -299,7 +299,8 @@ export async function getDiscoveryApifyDailyUsage(
       .eq("usage_date", usageDate)
       .maybeSingle();
 
-    if (!error && data) {
+    if (error) return null;
+    if (data) {
       return {
         usageDate: String(data.usage_date),
         requestCount: Number(data.request_count ?? 0),
@@ -307,10 +308,18 @@ export async function getDiscoveryApifyDailyUsage(
       };
     }
   } catch {
-    // Table may not exist yet.
+    return null;
   }
 
   return { usageDate, requestCount: 0, creditsUsed: 0 };
+}
+
+export async function getDiscoveryApifyDailyUsage(
+  supabase: SupabaseClient,
+  usageDate: string = todayUtcDate()
+): Promise<DiscoveryApifyDailyUsage> {
+  return await readDiscoveryApifyDailyUsage(supabase, usageDate) ??
+    { usageDate, requestCount: 0, creditsUsed: 0 };
 }
 
 export async function recordDiscoveryApifyUsage(
