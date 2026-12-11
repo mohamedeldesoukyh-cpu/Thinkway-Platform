@@ -259,9 +259,9 @@ function CommentAnalysis({ classification }: { classification: unknown }) {
   </article>;
 }
 
-export function AnalyticsReport({ document, sectionPrefix, accountLabel, platform, platformLabel, savedAt, allowContact, actions, relatedLinks = {} }: {
+export function AnalyticsReport({ document, sectionPrefix, accountLabel, platform, platformLabel, savedAt, apifyUpdatedAt, apifyEngagement, allowContact, actions, relatedLinks = {} }: {
   document: AnalyticsDocument; sectionPrefix: string; accountLabel: string; platform: string; platformLabel: string; savedAt?: string;
-  allowContact: boolean; actions?: ReactNode; relatedLinks?: Record<string, string>;
+  apifyUpdatedAt?: string; apifyEngagement?: boolean; allowContact: boolean; actions?: ReactNode; relatedLinks?: Record<string, string>;
 }) {
   const sectionId = (section: string) => section + "-" + sectionPrefix;
   const { metadata, fields, extensions } = document;
@@ -295,7 +295,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
   const benchmark = extensions.profile.engagement_rate_median ?? object(performance.is_median).value;
   const benchmarkPoints = number(benchmark) ? percentagePoints(benchmark, readPercentUnit(units.engagement_rate_median) ?? "percentage_points") : null;
   const engagementPoints = number(engagement) ? percentagePoints(engagement, readPercentUnit(units.engagement_rate ?? extensions.profile.engagement_rate_unit) ?? "percentage_points") : null;
-  const medianDelta = engagementPoints !== null && benchmarkPoints !== null && benchmarkPoints > 0 ? (engagementPoints / benchmarkPoints - 1) * 100 : null;
+  const medianDelta = !apifyEngagement && engagementPoints !== null && benchmarkPoints !== null && benchmarkPoints > 0 ? (engagementPoints / benchmarkPoints - 1) * 100 : null;
   const verified = identity.is_verified === true;
   const fullPrint = Array.isArray(fields.content.top_contents) && fields.content.top_contents.length >= 6
     && interests.length >= 10 && toPoints(audience.brand_affinity).length >= 10;
@@ -321,14 +321,16 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
     <ReportNavigation sections={sections.map(([id, title]) => [sectionId(id), title] as const)} name={name} avatar={
       <><Avatar url={avatar} name={name} platform={platform} size="compact" />{verified && <BadgeCheck className={styles.compactVerified} size={15} />}</>} />
 
-    <ReportSection id={sectionId("performance")} title="Performance" caption={date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
+    <ReportSection id={sectionId("performance")} title="Performance" caption={apifyUpdatedAt ? "Phyllo analytics with newer account metrics where Apify returned them." : date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
       <div className={styles.leadMetrics}>
         <div className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
           <strong title={number(performance[followerMetric]) ? formatPoint(performance[followerMetric]) : undefined}>{formatMetric(performance[followerMetric])}</strong>
           {real && <><div className={styles.followerMeter} role="img" aria-label={real.displayValue + " real followers"}>
             <i style={{ "--fill": Math.min(real.value, 100) + "%" } as CSSProperties} /></div><p className={styles.caption}>{real.displayValue} real followers</p></>}
         </div>
-        <div className={styles.metric}><span>Engagement rate <ReportTooltip title="Engagement rate" label="How engagement rate is measured">Total likes across posts divided by followers, as Phyllo defines it. It can pass 100% when posts get more likes than the creator has followers.</ReportTooltip></span>
+        <div className={styles.metric}><span>Engagement rate <ReportTooltip title="Engagement rate" label="How engagement rate is measured">{apifyEngagement
+          ? "The latest available engagement rate from the Apify refresh."
+          : "The engagement rate reported by Phyllo for this snapshot. It can exceed 100%."}</ReportTooltip></span>
           <strong data-missing={engagementPoints == null} aria-label={engagementPoints == null ? "Not available" : undefined}>{engagementPoints == null ? "—" : reportPercent(engagementPoints, 2)}</strong>
           {medianDelta != null && <div className={styles.median}><span className={styles.medianPill}>{reportPercent(Math.abs(medianDelta))} {medianDelta < 0 ? "below" : "above"} the median</span>
             <ReportTooltip title="Median comparison" label="About the median comparison">Compared with the median of similarly sized {platformLabel} accounts in the same provider dataset.</ReportTooltip></div>}
@@ -396,7 +398,8 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         <RelatedProfiles title="Similar creators" description="Creator lookalikes" data={fields.relatedProfiles.lookalikes} platform={platform} links={relatedLinks} />}
     </ReportSection>
 
-    <footer className={styles.footer}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}. Viewing, sharing or exporting this report uses no credits.</footer>
+    <footer className={styles.footer}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}.
+      {apifyUpdatedAt && " Available metrics and content refreshed from Apify on " + displayDate(apifyUpdatedAt) + "."} Viewing, sharing or exporting this report uses no credits.</footer>
     <ProviderAppendix fields={{ ...fields, estimates: { ...fields.estimates, creator_gmv: gmv } }} />
     {allowContact && <details className={styles.details}><summary>Contact and unmapped provider data</summary>
       <DataValue value={{ contacts: fields.contacts, extensions }} allowPrivate />

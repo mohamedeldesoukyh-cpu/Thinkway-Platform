@@ -12,7 +12,7 @@ type Summary = {
   history: string | null;
   analyzedAt: string | null;
   summary: Record<string, unknown> | null;
-  job: { id: string; state: string } | null;
+  job: { id: string; state: string; approvedPilot?: boolean } | null;
 };
 
 const progressing = new Set(["reserved", "dispatching", "received"]);
@@ -54,7 +54,7 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     return () => { controller.abort(); clearTimeout(timer); };
   }, [accountId, endpoint, jobId, router, reprocessOnly]);
 
-  async function submit(intent: "preview" | "confirm" | "reprocess") {
+  async function submit(intent: "preview" | "confirm" | "reprocess" | "run_approved_pilot") {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -62,7 +62,8 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     try {
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ intent, token: confirmation?.token, requestId: reprocessRequestId }),
+        body: JSON.stringify({ intent, token: confirmation?.token,
+          requestId: intent === "run_approved_pilot" ? data?.job?.id : reprocessRequestId }),
       });
       const result = await response.json();
       if (!response.ok) { setError(result.error); return; }
@@ -86,11 +87,14 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
   const followers = data.summary?.followers ?? data.summary?.subscribers;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {!toolbarButtonClassName && <Link className="font-semibold underline" href={data.report ?? data.view}>View Profile Analytics</Link>}
+      {!toolbarButtonClassName && <Link className="font-semibold underline" href={data.view}>View Profile Analytics</Link>}
       {!toolbarButtonClassName && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
       {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className={toolbarButtonClassName ?? "rounded-md border px-3 py-1.5"}>
         {data.report ? (toolbarButtonClassName ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Get report"}
       </button>}
+      {data.job?.approvedPilot && <button type="button" disabled={busy || Boolean(jobId)}
+        className={toolbarButtonClassName ?? "rounded-md border px-3 py-1.5"}
+        onClick={() => void submit("run_approved_pilot")}>Run approved test · up to 1 credit</button>}
       <Dialog open={Boolean(confirmation)} onOpenChange={open => { if (!open && !busy) setConfirmation(undefined); }}>
         {confirmation && <DialogContent>
           <DialogHeader>
