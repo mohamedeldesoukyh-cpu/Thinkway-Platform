@@ -7,6 +7,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { vendorIoSigningPreview } from "./vendor-io-signing-preview";
 
 const strokes: [number,number][][] = [[[.1,.2],[.4,.6],[.7,.2]]];
+test("typed names fit the signature canvas even below the old long-name threshold", () => {
+  for (const name of ["Al", "Development Signing Test", "WWWWWWWWWWWWWWWWWWWW", "محمد مصطفى", "W".repeat(160)]) {
+    const svg = typedSignatureSvg(name);
+    const fittedWidth = Number(svg.match(/textLength="([\d.]+)"/)?.[1]);
+    assert.ok(fittedWidth > 0 && fittedWidth <= 500, `Name must fit with margin: ${name}`);
+    assert.match(svg, /lengthAdjust="spacingAndGlyphs"/);
+    assert.ok(svg.includes(`>${name}</text>`));
+  }
+});
 test("terms disclosure preserves all terms behind a clearly labelled expandable heading", () => {
   const html = '<section class="qsec section terms-section"><div class="qh"><h3>Terms</h3></div><ul><li>Original payment obligation</li></ul></section><p>After terms</p>';
   const preview = vendorIoSigningPreview(html);
