@@ -5,6 +5,7 @@ import styles from "./report.module.css";
 
 const statusLabels = {
   saved: "Saved analytics",
+  profile: "Saved profile metrics",
   missing: "No saved analytics yet",
   unavailable: "Analytics temporarily unavailable",
 };

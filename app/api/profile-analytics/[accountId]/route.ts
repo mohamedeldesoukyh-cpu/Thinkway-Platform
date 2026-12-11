@@ -45,6 +45,7 @@ export async function GET(request: Request, { params }: Context) {
     && typeof row.label === "string" && typeof row.value === "number")
     .sort((left, right) => Number(right.value) - Number(left.value)).slice(0, 3).map(row => row.label);
   return reply({
+    view: analyticsReportLink(accountId),
     report: active ? analyticsReportLink(accountId, active.active_snapshot_id) : null,
     history: active ? analyticsReportLink(accountId) + "#history" : null,
     analyzedAt: active ? metadata.generatedAt ?? active.updated_at : null,

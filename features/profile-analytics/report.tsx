@@ -15,6 +15,7 @@ const sections = [
   ["estimates", "Price and safety"],
   ["growth", "Growth and interests"],
   ["audience", "Audience"],
+  ["provider-data", "Saved data"],
 ] as const;
 
 const factsLabels = ["Based in", "Age", "Language", "Gender", "Account"] as const;
@@ -44,17 +45,61 @@ function humanize(value: string) {
   return value.replaceAll("_"," ").replace(/^./, first => first.toUpperCase());
 }
 
-function DataValue({ value }: { value: unknown }) {
+const privateFields = /^(?:contacts?|contact_details|contact_links|contact_email|contact_phone|email_addresses?|e_?mails?|phone_numbers?|phones?|mobile_numbers?|whatsapp|access_token|refresh_token|client_secret|api_key)$/i;
+
+function DataValue({ value, allowPrivate = false }: { value: unknown; allowPrivate?: boolean }) {
   if (value == null) return <span className={styles.caption}>Unavailable</span>;
-  if (typeof value === "number") return formatPoint(value);
+  if (typeof value === "number") return new Intl.NumberFormat("en", { maximumSignificantDigits: 17 }).format(value);
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string") {
     const url = safeLink(value);
     return url ? <a href={url} target="_blank" rel="noreferrer">Open link</a> : value;
   }
-  if (Array.isArray(value)) return value.length ? <ul>{value.map((item,index) => <li key={index}><DataValue value={item} /></li>)}</ul> : "No entries";
-  return <dl className={styles.fields}>{Object.entries(object(value)).map(([key,entry]) =>
-    <div key={key}><dt>{humanize(key)}</dt><dd><DataValue value={entry} /></dd></div>)}</dl>;
+  if (Array.isArray(value)) return value.length ? <ul>{value.map((item,index) => <li key={index}><DataValue value={item} allowPrivate={allowPrivate} /></li>)}</ul> : "No entries";
+  return <dl className={styles.fields}>{Object.entries(object(value)).filter(([key]) => allowPrivate || !privateFields.test(key)).map(([key,entry]) =>
+    <div key={key}><dt>{humanize(key)}</dt><dd><DataValue value={entry} allowPrivate={allowPrivate} /></dd></div>)}</dl>;
+}
+
+const appendixGroups = [
+  ["Profile and account", "identity", "classification"],
+  ["Performance and engagement", "performance", "livestream"],
+  ["Growth history", "growth"],
+  ["Creator interests and tags", "topics"],
+  ["Followers, likers and audience quality", "audiences"],
+  ["Pricing and commerce estimates", "estimates"],
+  ["Content and sponsored posts", "content"],
+  ["Similar creators", "relatedProfiles"],
+] as const;
+
+function ProviderAppendix({ id, fields }: { id: string; fields: AnalyticsDocument["fields"] }) {
+  return <section id={id} className={styles.section + " " + styles.providerAppendix}>
+    <div className={styles.sectionHeading}><h2>Additional saved analytics</h2><p>Values use the original provider units.</p></div>
+    {appendixGroups.map(([title, ...groups]) => {
+      const entries = groups.flatMap(group => Object.entries(fields[group] ?? {})).filter(([, value]) => value != null);
+      return entries.length > 0 && <article key={title}>
+        <h3>{title}</h3><DataValue value={Object.fromEntries(entries)} />
+      </article>;
+    })}
+  </section>;
+}
+
+export function SavedFacebookProfile({ handle, values, savedAt }: {
+  handle: string;
+  values: Record<string, number | null>;
+  savedAt: string | null;
+}) {
+  const date = displayDate(savedAt);
+  return <section className={styles.report}>
+    <div className={styles.identity}><h2>Facebook{handle && " · @" + handle}</h2></div>
+    <div className={styles.section}>
+      <div className={styles.sectionHeading}><h2>Saved profile metrics</h2>
+        <p>Metrics stored in Thinkway{date && " · " + date}</p></div>
+      <DataValue value={{
+        ...values,
+        ...(values.engagement_rate != null ? { engagement_rate: reportPercent(values.engagement_rate, 2) } : {}),
+      }} />
+    </div>
+  </section>;
 }
 
 function Panel({ title, description, children, small = false }: { title: ReactNode; description?: string; children: ReactNode; small?: boolean }) {
@@ -186,6 +231,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
   const sectionId = (section: string) => section + "-" + sectionPrefix;
   const { metadata, fields, extensions } = document;
   const identity = fields.identity;
+  const gmv = fields.estimates.creator_gmv ?? extensions.profile.creator_gmv;
   const classification = fields.classification;
   const performance = fields.performance;
   const audience = object(fields.audiences.audience ?? fields.audiences.root_audience);
@@ -273,6 +319,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
 
     <ReportSection id={sectionId("estimates")} title="Price and safety" caption="Provider estimates to help scope a brief. Actual fees depend on negotiation.">
       <PriceChart pricing={fields.estimates.pricing ?? extensions.profile.pricing} explanations={fields.estimates.pricing_explanations ?? extensions.profile.pricing_explanations} />
+      {gmv != null && <article className={styles.panel}><h3>Estimated creator sales volume</h3><DataValue value={gmv} /></article>}
       <aside data-report-safety className={styles.unavailable + " " + styles.safety}>
         <div><h3>Brand safety screening isn’t in this report</h3><p>Thinkway hasn’t verified access to safety data for this account, so nothing here is a safety clearance. Continuous monitoring is off.</p></div>
         <span className={styles.caption}>Ask your workspace admin to enable it</span>
@@ -317,9 +364,10 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         <RelatedProfiles title="Similar creators" description="Creator lookalikes" data={fields.relatedProfiles.lookalikes} platform={platform} links={relatedLinks} />}
     </ReportSection>
 
-    <footer className={styles.footer} data-print-separate={fullPrint}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}. Viewing, sharing or exporting this report uses no credits.</footer>
-    <details className={styles.details}><summary>Additional saved report data</summary>
-      <DataValue value={{ ...fields, contacts: allowContact ? fields.contacts : undefined }} />
-    </details>
+    <ProviderAppendix id={sectionId("provider-data")} fields={{ ...fields, estimates: { ...fields.estimates, creator_gmv: gmv } }} />
+    <footer className={styles.footer}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}. Viewing, sharing or exporting this report uses no credits.</footer>
+    {allowContact && <details className={styles.details}><summary>Contact and unmapped provider data</summary>
+      <DataValue value={{ contacts: fields.contacts, extensions }} allowPrivate />
+    </details>}
   </div>;
 }

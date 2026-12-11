@@ -222,7 +222,7 @@ export function CreatorPlatformTabs({ panels, initialAccountId, heading, printIn
             </select>
           </label>
           <ExportReport reportHref={active?.href ?? anchor.href} printAll={() => print()}
-            printPlatform={active?.status === "saved" ? () => print(active.id) : undefined} />
+            printPlatform={active && (active.status === "saved" || active.status === "profile") ? () => print(active.id) : undefined} />
         </div>
       </div>
       {heading}
