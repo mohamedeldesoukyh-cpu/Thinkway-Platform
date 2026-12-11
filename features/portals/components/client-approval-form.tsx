@@ -24,6 +24,8 @@ export function ClientApprovalForm({
     else toast.error(state.message);
   }, [state]);
 
+  if (entityType === "client_io") return <a className="text-sm font-medium text-primary underline" href={`/io-approval/client?io=${encodeURIComponent(entityId)}`} target="_blank" rel="noopener noreferrer">Review &amp; sign Client IO</a>;
+
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="entity_type" value={entityType} />

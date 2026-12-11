@@ -52,14 +52,15 @@ test("Client IO endpoints: scoped current snapshot, inline/download, approval an
   assert.equal(rendered,io.terms_html);
   assert.equal(liveRenders,0);
   assert.match((await get("sign=valid&ioId=io-current")).headers.get("content-disposition"),/^attachment/);
-  assert.equal((await post("io-current")).status,200);
-  assert.equal(approvals,1);
+  assert.equal((await post("io-current")).status,409);
+  assert.equal(approvals,0);
+  io = { ...io, status: "approved", approved_at: "2026-09-28T12:00:00Z", approval_token_hash: null };
   const status = await (await get("sign=valid&format=status")).json();
   assert.equal(status.io.approved,true); assert.equal(status.io.canApprove,false); assert.equal(status.io.available,true);
   const approved = await get("sign=valid&ioId=io-current");
   assert.match(approved.headers.get("content-disposition"),/TEST-CIO-Approved.pdf/);
   assert.match(rendered,/data-io-approval="approved"/); assert.match(rendered,/Saved terms 123/);
-  assert.equal((await post("io-current")).status,200); assert.equal(approvals,1);
+  assert.equal((await post("io-current")).status,409); assert.equal(approvals,0);
   // Workspace current links always match the campaign renderer, even after approval.
   for (const suffix of ["&view=1", ""]) {
     const current = await get("sign=valid&ioId=io-current&source=current"+suffix);
@@ -70,7 +71,7 @@ test("Client IO endpoints: scoped current snapshot, inline/download, approval an
     assert.match(rendered,/data-io-record-status="approved"/);
     assert.match(rendered,/recorded approval applies to the issued version/);
     assert.equal(io.terms_html,"<body>Saved terms 123</body>");
-    assert.equal(approvals,1);
+    assert.equal(approvals,0);
   }
   const beforeHtml = pdfRenders;
   const htmlView = await get("sign=valid&ioId=io-current&source=current&format=html&view=1");
