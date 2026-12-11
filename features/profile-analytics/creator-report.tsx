@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ChevronDown, Download, Link2 } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { THINKWAY_LOGO_PUBLIC_PATHS } from "@/lib/reports/document/thinkway-report-logo";
-import { CreatorPlatformTabs, PrintDate, ReportMenu } from "./report-controls";
+import { CreatorPlatformTabs, ReportMenu } from "./report-controls";
 import styles from "./report.module.css";
 
 const statusLabels = {
@@ -31,7 +31,7 @@ export function PrintHeader({ platform, date, provider }: { platform: string; da
     <div className={styles.printDetails}>
       <strong>{platform}</strong>
       {date && <span>{provider ? provider + " snapshot saved " : "Saved "}{date}</span>}
-      <span>Exported <PrintDate /></span>
+      <span>Exported <time data-report-export-date>{new Date().toLocaleDateString("en-GB", { dateStyle: "medium" })}</time></span>
     </div>
   </div>;
 }

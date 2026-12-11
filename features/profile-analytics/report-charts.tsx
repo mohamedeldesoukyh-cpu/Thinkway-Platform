@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { object } from "@/lib/profile-analytics/normalize";
 import { DonutInspector, FollowerSegments, HistoryInspector, PriceColumns } from "./chart-inspector";
-import { RankScroller, PriceFeedback } from "./report-controls";
+import { PriceFeedback } from "./report-controls";
 import { fullDistributionUnit, percentagePoints, readPercentUnit, type PercentUnit } from "./percent";
 import styles from "./report.module.css";
 
@@ -63,12 +63,13 @@ export function RankedBars({ title, points, printLimit = 10, amber = false }: {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const maximum = Math.max(...points.map(item => item.value), .000001);
   const sorted = rankPoints(points);
-  return <RankScroller title={title} printLimit={printLimit} amber={amber}>
-    {sorted.map(({label,value,displayValue}, index) => <li key={label + index}>
+  return <div tabIndex={0} aria-label={title} role="group" className={styles.rankScroller}
+    data-print-limit={printLimit} style={amber ? { "--rank-fill": "var(--amber)" } as CSSProperties : undefined}>
+    <ol className={styles.ranked}>{sorted.map(({label,value,displayValue}, index) => <li key={label + index}>
       <div><span>{!other(label) && <small>{index + 1}</small>}{label}</span><strong>{displayValue ?? indexFormat.format(value)}</strong></div>
       <i aria-hidden="true"><b style={{ "--fill": (value > 0 ? Math.max(1.5, value / maximum * 100) : 0) + "%" } as CSSProperties} /></i>
-    </li>)}
-  </RankScroller>;
+    </li>)}</ol>
+  </div>;
 }
 
 const series: Record<string,string> = {

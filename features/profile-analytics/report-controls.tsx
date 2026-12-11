@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import styles from "./report.module.css";
 
@@ -187,6 +187,15 @@ export function PriceFeedback({ prompt, confirmation }: { prompt: ReactNode; con
 
 const ReportPrint = createContext<(scope?: string) => void>(() => window.print());
 
+export function moveReportTab(event: KeyboardEvent<HTMLButtonElement>, index: number, count: number) {
+  const { key, currentTarget } = event;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+  const backward = (key === "ArrowLeft") !== (getComputedStyle(currentTarget).direction === "rtl");
+  return (index + (backward ? -1 : 1) + count) % count;
+}
+
 export function CreatorPlatformTabs({ panels, initialAccountId, options, notice, printIndex }: {
   panels: Array<{ id: string; label: ReactNode; status: string; toolbar?: ReactNode; content: ReactNode }>;
   initialAccountId: string;
@@ -204,10 +213,24 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
   const panelId = (account: string) => id + "-panel-" + account;
 
   useEffect(() => {
+    const root = printRoot.current;
+    if (!root) return;
     const reset = () => setPrintScope(undefined);
+    const observer = new ResizeObserver(entries => entries.forEach(({ target }) => updateRankFade(target)));
+    const observeRanks = () => {
+      observer.disconnect();
+      root.querySelectorAll("[data-print-limit]").forEach(node => observer.observe(node));
+    };
+    observeRanks();
+    const changes = new MutationObserver(observeRanks);
+    changes.observe(root, { childList: true, subtree: true });
     window.addEventListener("afterprint", reset);
-    return () => window.removeEventListener("afterprint", reset);
+    return () => { changes.disconnect(); observer.disconnect(); window.removeEventListener("afterprint", reset); };
   }, []);
+
+  function updateRankFade(node: Element) {
+    node.setAttribute("data-at-end", String(node.scrollTop + node.clientHeight >= node.scrollHeight - 2));
+  }
 
   async function print(scope?: string) {
     if (printing.current) return;
@@ -215,6 +238,8 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
     let timeout: number | undefined;
     try {
       flushSync(() => setPrintScope(scope));
+      const date = new Date().toLocaleDateString("en-GB", { dateStyle: "medium" });
+      printRoot.current?.querySelectorAll("[data-report-export-date]").forEach(node => { node.textContent = date; });
       const images = Array.from(printRoot.current?.querySelectorAll<HTMLImageElement>(
         ':scope > header img[alt="Thinkway"], :is([data-report-status="saved"],[data-report-status="profile"]):not([data-skip-print]) img'
       ) ?? []).filter(image => !image.closest(`.${styles.contentRail} > :nth-child(n+7), details:not([open]), .${styles.sticky}`));
@@ -230,7 +255,10 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
     }
   }
 
-  return <ReportPrint.Provider value={print}><div ref={printRoot} data-analytics-print data-single-platform={printScope || undefined}>
+  return <ReportPrint.Provider value={print}><div ref={printRoot} data-analytics-print data-single-platform={printScope || undefined}
+    onScrollCapture={event => {
+      if (event.target instanceof HTMLElement && event.target.hasAttribute("data-print-limit")) updateRankFade(event.target);
+    }}>
     <header className={styles.report}>
       <div className={styles.heroBar}>
         <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
@@ -247,12 +275,9 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
           className={styles.outlineButton} aria-controls={panelId(tab.id)} aria-selected={tab.id === selected}
           tabIndex={tab === (active ?? panels[0]) ? 0 : -1} onClick={() => setSelected(tab.id)}
           onKeyDown={event => {
-            const rtl = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
-            const delta = event.key === "ArrowRight" ? rtl : event.key === "ArrowLeft" ? -rtl : 0;
-            if (!delta && event.key !== "Home" && event.key !== "End") return;
+            const next = moveReportTab(event, index, panels.length);
+            if (next === undefined) return;
             event.preventDefault();
-            const next = event.key === "Home" ? 0 : event.key === "End" ? panels.length - 1
-              : (index + delta + panels.length) % panels.length;
             setSelected(panels[next].id);
             document.getElementById(tabId(panels[next].id))?.focus();
           }}>{tab.label}</button>)}
@@ -318,38 +343,6 @@ export function ReportMenu({ href, accountId, children }: { href: string; accoun
     }}>
     {children}
   </details>{toast && createPortal(<div role="status" className={styles.toast}>{toast}</div>, document.body)}</>;
-}
-
-export function PrintDate() {
-  const [date, setDate] = useState("");
-  useEffect(() => {
-    const update = () => setDate(new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date()));
-    update();
-    window.addEventListener("beforeprint", update);
-    return () => window.removeEventListener("beforeprint", update);
-  }, []);
-  return <span>{date}</span>;
-}
-
-export function RankScroller({ title, children, printLimit, amber }: {
-  title: string; children: ReactNode; printLimit: 6 | 10; amber?: boolean;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [atEnd, setAtEnd] = useState(true);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const update = () => setAtEnd(node.scrollTop + node.clientHeight >= node.scrollHeight - 2);
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    update();
-    node.addEventListener("scroll", update, { passive: true });
-    return () => { observer.disconnect(); node.removeEventListener("scroll", update); };
-  }, []);
-  return <div ref={ref} tabIndex={0} aria-label={title} role="group" className={styles.rankScroller}
-    data-at-end={atEnd} data-print-limit={printLimit} style={amber ? { "--rank-fill": "var(--amber)" } as CSSProperties : undefined}>
-    <ol className={styles.ranked}>{children}</ol>
-  </div>;
 }
 
 export function AvatarImage({ url, thumbnail }: { url: string; thumbnail?: "eager" | "lazy" }) {
