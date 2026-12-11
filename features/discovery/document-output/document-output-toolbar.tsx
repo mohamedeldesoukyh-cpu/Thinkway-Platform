@@ -91,7 +91,7 @@ export function DocumentOutputToolbar({
     templates.find((option) => option.id === activeTemplateId) ?? templates[0];
 
   return (
-    <div className={cn("discovery-suite flex flex-wrap items-center gap-1.5", className)}>
+    <div className={cn("discovery-suite ds flex flex-wrap items-center gap-1.5", className)}>
       <PreviewLayoutMenu templates={templates} value={activeTemplateId} onChange={onTemplateChange}
         onOpen={onOpenPreview} documentKind={documentKind} disabled={busy}
         trigger={renderTrigger({ disabled: busy, children: <>Preview · {active?.label ?? "Layout"}<ChevronDownIcon className="size-3 opacity-70" /></> })}

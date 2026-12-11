@@ -402,7 +402,7 @@ export function QuotationsList({ quotations: allQuotations, brands = [], formOpt
     });
 
   return (
-    <div className="discovery-suite flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--tw-bg)]">
+    <div className="discovery-suite ds flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--tw-bg)]">
       <div className="shrink-0">
         <DiscoverySuiteMasthead
           title="Client quotations"

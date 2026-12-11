@@ -59,7 +59,7 @@ export function QuotationLifecyclePills({
   return (
     <div
       className={cn(
-        "discovery-suite mx-[22px] mb-2 flex flex-wrap items-center gap-2",
+        "discovery-suite ds mx-[22px] mb-2 flex flex-wrap items-center gap-2",
         className
       )}
       aria-label="Quotation lifecycle"

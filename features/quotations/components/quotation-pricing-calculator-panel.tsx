@@ -66,7 +66,7 @@ export function QuotationPricingCalculatorPanel({
   const applyBlocked = totals.hasBelowCost;
 
   return (
-    <div className="discovery-suite">
+    <div className="discovery-suite ds">
       <div
         className="tw-calcp"
         role="dialog"

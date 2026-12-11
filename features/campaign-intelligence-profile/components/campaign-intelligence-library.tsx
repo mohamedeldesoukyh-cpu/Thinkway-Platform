@@ -462,7 +462,7 @@ export function CampaignIntelligenceLibrary({
   return (
     <div
       className={cn(
-        "discovery-suite min-w-0 bg-[var(--tw-bg)]",
+        "discovery-suite ds min-w-0 bg-[var(--tw-bg)]",
         compact && "rounded-[var(--radius-md)]",
         className
       )}

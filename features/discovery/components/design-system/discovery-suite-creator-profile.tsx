@@ -337,7 +337,7 @@ export function DiscoverySuiteCreatorProfile({
     normalizeCountryCode(resolveCountryCode(metaLine.split("·")[0]));
 
   return createPortal(
-    <div ref={rootRef} className="discovery-suite tw-cp-root" data-creator-stack-depth={stackDepth} style={{ "--creator-stack-offset": `${Math.min(stackDepth, 5) * 24}px`, zIndex: 92 + stackDepth } as CSSProperties}>
+    <div ref={rootRef} className="discovery-suite ds tw-cp-root" data-creator-stack-depth={stackDepth} style={{ "--creator-stack-offset": `${Math.min(stackDepth, 5) * 24}px`, zIndex: 92 + stackDepth } as CSSProperties}>
       <div
         className="tw-scrim"
         onClick={() => {

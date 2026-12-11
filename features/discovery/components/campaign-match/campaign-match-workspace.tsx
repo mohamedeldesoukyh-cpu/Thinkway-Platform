@@ -136,7 +136,7 @@ export function CampaignMatchWorkspace() {
   );
 
   return (
-    <div className="discovery-suite flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--tw-bg)]">
+    <div className="discovery-suite ds flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--tw-bg)]">
       <div className="shrink-0 px-4 pt-4">
         <DiscoverySuiteMasthead
           title="Campaign match"

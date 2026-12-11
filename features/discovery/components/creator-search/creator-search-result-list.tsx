@@ -308,7 +308,7 @@ export function CreatorSearchResultList({
     : undefined;
 
   return (
-    <div className="discovery-suite discovery-search-exact-root flex min-h-0 flex-1 flex-col">
+    <div className="discovery-suite ds discovery-search-exact-root flex min-h-0 flex-1 flex-col">
       <div className="tw-c mb-0 shrink-0 rounded-b-none">
         <div className="tw-ch">
           <span className="tw-ct">Creators · {totalLabel}</span>
