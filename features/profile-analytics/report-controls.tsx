@@ -6,23 +6,6 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Download, Link2, ThumbsD
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import styles from "./report.module.css";
 
-export function Entrance({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        node.dataset.entered = "true";
-        observer.disconnect();
-      }
-    }, { threshold: .15 });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return <div className={className} data-report-entrance ref={ref}>{children}</div>;
-}
-
 export function ReportNavigation({ sections, name, avatar }: {
   sections: ReadonlyArray<readonly [string, string]>;
   name: string;
@@ -40,16 +23,19 @@ export function ReportNavigation({ sections, name, avatar }: {
     const hero = sticky?.previousElementSibling;
     const scroller = sticky?.closest("main");
     function update() {
-      if (!sticky) return;
+      if (!sticky || !sticky.offsetHeight) return;
       const edge = (scroller?.getBoundingClientRect().top ?? 0) + 1;
       const section = [...nodes].reverse().find(node => node && node.getBoundingClientRect().top <= edge + sticky.offsetHeight + 20);
       setActive(section?.id ?? sections[0]?.[0]);
       setCompact(Boolean(hero && hero.getBoundingClientRect().bottom <= edge));
     }
     update();
+    const observer = new ResizeObserver(update);
+    if (sticky) observer.observe(sticky);
     window.addEventListener("scroll", update, { capture: true, passive: true });
     window.addEventListener("resize", update);
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
@@ -200,10 +186,54 @@ export function PriceFeedback() {
   </div>;
 }
 
+export function CreatorPlatformTabs({ panels, initialAccountId, heading, printIndex }: {
+  panels: Array<{ id: string; label: ReactNode; status: string; href: string; content: ReactNode }>;
+  initialAccountId: string;
+  heading: ReactNode;
+  printIndex: ReactNode;
+}) {
+  const id = useId();
+  const [selected, setSelected] = useState(initialAccountId);
+  const active = panels.find(panel => panel.id === selected) ?? panels[0];
+  if (!active) return null;
+  const tabId = (account: string) => id + "-tab-" + account;
+  const panelId = (account: string) => id + "-panel-" + account;
+
+  return <div data-analytics-print>
+    <header className={styles.report}>
+      <div className={styles.heroBar}>
+        <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
+        <ExportReport reportHref={active.href} />
+      </div>
+      {heading}
+      <div role="tablist" aria-label="Creator platforms" data-creator-tabs>
+        {panels.map((panel, index) => <button key={panel.id} type="button" role="tab" id={tabId(panel.id)}
+          className={styles.outlineButton} aria-controls={panelId(panel.id)} aria-selected={panel === active}
+          tabIndex={panel === active ? 0 : -1} onClick={() => setSelected(panel.id)}
+          onKeyDown={event => {
+            const rtl = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+            const delta = event.key === "ArrowRight" ? rtl : event.key === "ArrowLeft" ? -rtl : 0;
+            if (!delta && event.key !== "Home" && event.key !== "End") return;
+            event.preventDefault();
+            const next = event.key === "Home" ? 0 : event.key === "End" ? panels.length - 1
+              : (index + delta + panels.length) % panels.length;
+            const nextId = panels[next].id;
+            setSelected(nextId);
+            document.getElementById(tabId(nextId))?.focus();
+          }}>{panel.label}</button>)}
+      </div>
+      {printIndex}
+    </header>
+    {panels.map(panel => <div key={panel.id} role="tabpanel" id={panelId(panel.id)} aria-labelledby={tabId(panel.id)}
+      tabIndex={0} data-inactive={panel !== active} data-report-status={panel.status}>
+      {panel.content}
+    </div>)}
+  </div>;
+}
+
 export function ExportReport({ reportHref }: { reportHref: string }) {
   const [toast, setToast] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const firstItem = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const button = trigger.current;
@@ -211,11 +241,6 @@ export function ExportReport({ reportHref }: { reportHref: string }) {
     button?.addEventListener("open-report-menu", open);
     return () => button?.removeEventListener("open-report-menu", open);
   }, []);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const frame = requestAnimationFrame(() => firstItem.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [menuOpen]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   async function copy() {
@@ -234,16 +259,29 @@ export function ExportReport({ reportHref }: { reportHref: string }) {
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild><button type="button" ref={trigger} data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} loop className={styles.menu}>
-        <DropdownMenuItem ref={firstItem} className={styles.menuItem} onSelect={() => void copy()}><Link2 aria-hidden="true" />
-          <span><strong>Copy saved report link</strong><small>Opens this snapshot for signed-in teammates only</small></span>
+        <DropdownMenuItem className={styles.menuItem} onSelect={() => void copy()}><Link2 aria-hidden="true" />
+          <span><strong>Copy saved report link</strong><small>Opens this creator report on the selected platform</small></span>
         </DropdownMenuItem>
         <DropdownMenuItem className={styles.menuItem} onSelect={() => requestAnimationFrame(() => window.print())}><Download aria-hidden="true" />
-          <span><strong>Save as PDF</strong><small>Uses this saved report, no new credits</small></span>
+          <span><strong>Save all platforms as PDF</strong><small>Includes every saved platform and shows where data is missing</small></span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
     {!!toast && createPortal(<div role="status" className={styles.toast}>{toast === "Link copied" && <Check size={16} />}{toast}</div>, document.body)}
   </>;
+}
+
+export function SnapshotAge({ stamp }: { stamp: string }) {
+  const [days, setDays] = useState<number | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const day = 86400000;
+      setDays(Math.max(0, Math.floor(Date.now() / day) - Math.floor(Date.parse(stamp) / day)));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [stamp]);
+  if (days === null) return null;
+  return days === 0 ? ", today" : ", " + days + (days === 1 ? " day old" : " days old");
 }
 
 export function PrintDate() {
