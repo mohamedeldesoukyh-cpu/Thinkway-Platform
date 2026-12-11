@@ -12,7 +12,7 @@ import {
   LayersIcon,
   ListIcon,
   MegaphoneIcon,
-  RadarIcon,
+  CompassIcon,
   ReceiptIcon,
   SearchIcon,
   Settings2Icon,
@@ -43,9 +43,9 @@ const navItems: NavItem[] = [
   {
     href: "/discovery/search",
     label: "Discovery",
-    icon: RadarIcon,
+    icon: CompassIcon,
     children: [
-      { href: "/discovery/search", label: "Search" },
+      { href: "/discovery/search", label: "Discovery" },
       { href: "/discovery/shortlists", label: "Shortlists" },
       { href: "/discovery/quotations", label: "Client Quotations" },
       { href: "/discovery/campaign-match", label: "Campaign Match" },

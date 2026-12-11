@@ -19,13 +19,13 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const { profileId } = await searchParams;
   const trimmedProfileId = profileId?.trim();
   if (!trimmedProfileId) {
-    return { title: "Creator search" };
+    return { title: "Discovery" };
   }
 
   const briefState = await loadCampaignIntelligenceWorkspaceAction(trimmedProfileId);
   const profileName = briefState?.profile?.campaignName?.trim();
   if (!profileName) {
-    return { title: "Creator search" };
+    return { title: "Discovery" };
   }
 
   return {

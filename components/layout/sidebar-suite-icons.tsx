@@ -13,6 +13,7 @@ export type SidebarIconKey =
   | "quote"
   | "vendor"
   | "search"
+  | "compass"
   | "list"
   | "match"
   | "imp"
@@ -46,6 +47,7 @@ export type SidebarIconKey =
   | "chevron";
 
 const PATHS: Record<SidebarIconKey, string> = {
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z" fill="currentColor" fill-opacity=".16"/>',
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   exec: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   camp: '<path d="M4 9v6h4l6 4V5L8 9z"/><path d="M18 9a4 4 0 0 1 0 6"/>',

@@ -8,7 +8,7 @@ export type DiscoveryPageKey =
   | "import";
 
 export const DISCOVERY_NAV_PAGES = [
-  { key: "search", href: "/discovery/search", navLabel: "Search" },
+  { key: "search", href: "/discovery/search", navLabel: "Discovery" },
   { key: "compare", href: "/discovery/compare", navLabel: "Compare" },
   { key: "intelligence", href: "/discovery/intelligence/library", navLabel: "Intelligence" },
   { key: "shortlists", href: "/discovery/shortlists", navLabel: "Shortlists" },
