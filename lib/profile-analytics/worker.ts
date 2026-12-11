@@ -1,0 +1,95 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { analyticsConfig } from "./config";
+import { normalizeAnalytics, username } from "./normalize";
+
+type Job = {
+  provider_run_id?: string;
+  id: string;
+  account_id: string;
+  identifier: string;
+  platform: string;
+  work_platform_id: string;
+};
+
+async function fail(db: SupabaseClient, job: Job, state: string, reason: string) {
+  const result = await db.rpc("fail_profile_analytics", { p_request: job.id, p_state: state, p_reason: reason });
+  if (result.error) throw new Error("premium_failure_persistence_failed");
+}
+
+export async function publishSavedAnalytics(db: SupabaseClient, job: Job, raw: unknown) {
+  let document;
+  try {
+    document = normalizeAnalytics(raw, job);
+  } catch {
+    await fail(db, job, "invalid", "invalid_or_incomplete_report");
+    return;
+  }
+  const result = await db.rpc("publish_profile_analytics", { p_request: job.id, p_document: document });
+  if (result.error?.message === "account_changed") {
+    await fail(db, job, "invalid", "account_changed");
+  } else if (result.error) {
+    throw new Error("premium_publication_failed");
+  }
+}
+
+export async function processProfileAnalytics(db: SupabaseClient, transport = fetch) {
+  const config = analyticsConfig();
+  const pending = await db.from("profile_analytics_requests")
+    .select("id,identifier,work_platform_id,account_id,platform,snapshot:ipl_snapshots!profile_analytics_requests_snapshot_id_fkey(raw_snapshot)")
+    .eq("state", "received").order("created_at").limit(1).maybeSingle();
+  if (pending.error) throw new Error("premium_replay_lookup_failed");
+  if (pending.data) {
+    const raw = (pending.data.snapshot as unknown as { raw_snapshot: unknown } | null)?.raw_snapshot;
+    await publishSavedAnalytics(db, pending.data, raw);
+  }
+  if (!config.enabled) return;
+
+  const claim = await db.rpc("claim_profile_analytics", { p_environment: config.environment });
+  if (claim.error) throw new Error("premium_claim_failed");
+  const job = (claim.data as Job[] | null)?.[0];
+  if (!job) return;
+
+  const account = await db.from("influencer_platform_accounts")
+    .select("normalized_username,handle,platform,influencer_id").eq("id", job.account_id).maybeSingle();
+  const run = await db.from("ipl_provider_runs").select("influencer_id").eq("id", job.provider_run_id).maybeSingle();
+  if (account.error || run.error || !account.data || !run.data || account.data.influencer_id !== run.data.influencer_id || account.data.platform !== job.platform
+    || username(account.data.normalized_username || account.data.handle || "") !== job.identifier) {
+    await fail(db, job, "cancelled", "account_not_verified_before_dispatch");
+    return;
+  }
+
+  let response: Response;
+  try {
+    response = await transport(config.baseUrl + "/v1/social/creators/profiles/analytics", {
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(90_000),
+      headers: {
+        Authorization: "Basic " + Buffer.from(config.clientId + ":" + config.secret).toString("base64"),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ identifier: job.identifier, work_platform_id: job.work_platform_id }),
+    });
+  } catch {
+    await fail(db, job, "uncertain", "provider_outcome_unknown");
+    return;
+  }
+  if (!response.ok) {
+    await fail(db, job, response.status >= 500 ? "uncertain" : "failed", "provider_http_" + response.status);
+    return;
+  }
+  let raw: unknown;
+  try {
+    raw = await response.json();
+  } catch {
+    await fail(db, job, "uncertain", "provider_response_unreadable");
+    return;
+  }
+  const saved = await db.rpc("save_profile_analytics_response", { p_request: job.id, p_raw: raw });
+  if (saved.error) {
+    await fail(db, job, "uncertain", "raw_response_persistence_failed");
+    return;
+  }
+  await publishSavedAnalytics(db, job, raw);
+}
