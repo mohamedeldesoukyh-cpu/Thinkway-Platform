@@ -226,7 +226,7 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
     }
   }
 
-  return <div ref={printRoot} data-analytics-print data-single-platform={printScope || undefined}>
+  return <ReportPrint.Provider value={print}><div ref={printRoot} data-analytics-print data-single-platform={printScope || undefined}>
     <header className={styles.report}>
       <div className={styles.heroBar}>
         <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
@@ -257,17 +257,15 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
       {notice}
       {!printScope && (panels.length > 1 || panels.every(panel => panel.status === "missing" || panel.status === "unavailable")) && printIndex}
     </header>
-    <ReportPrint.Provider value={print}>
-      <div>
+    <div>
       {panels.map(panel => <div key={panel.id} role={selected ? "tabpanel" : undefined} id={panelId(panel.id)}
         aria-labelledby={selected ? tabId(panel.id) : undefined} tabIndex={selected ? 0 : undefined}
         data-inactive={Boolean(selected && panel.id !== selected)} data-report-status={panel.status}
         data-skip-print={printScope && panel.id !== printScope ? true : undefined}>
         {panel.content}
       </div>)}
-      </div>
-    </ReportPrint.Provider>
-  </div>;
+    </div>
+  </div></ReportPrint.Provider>;
 }
 
 export function ReportMenu({ href, accountId, children }: { href: string; accountId?: string; children: ReactNode }) {
