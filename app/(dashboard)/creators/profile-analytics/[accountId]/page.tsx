@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDiscoveryShortlists } from "@/features/discovery/queries";
-import { CreatorReport, type CreatorReportPanel } from "@/features/profile-analytics/creator-report";
-import { AnalyticsReport, SavedFacebookProfile } from "@/features/profile-analytics/report";
+import { CreatorReport, ExportReport, type CreatorReportPanel } from "@/features/profile-analytics/creator-report";
+import { AnalyticsReport, ReportFreshness, SavedFacebookProfile } from "@/features/profile-analytics/report";
 import { ProfileAnalyticsActions } from "@/features/profile-analytics/actions";
 import { ReportShortlist } from "@/features/profile-analytics/report-shortlist";
 import styles from "@/features/profile-analytics/report.module.css";
@@ -104,37 +104,45 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
       reprocessRequestId={rows.find(row => row.snapshot_id === selectedAccount?.selected)?.id} reprocessOnly />}
   </section>;
 
+  const creatorName = creator?.data?.display_name ?? account.profile_display_name ?? account.handle ?? "Creator analytics";
+  const viewedAt = new Date().getTime();
   const panels = await Promise.all(entries.map(async ({ row, handle, selected }): Promise<CreatorReportPanel> => {
     const stored = selected ? savedById.get(selected) : null;
     const document = stored?.platform_account_id === row.id && stored.normalized_snapshot
       ? stored.normalized_snapshot as AnalyticsDocument : null;
     const label = platformLabel(row.platform);
     const ownHistory = row.id === accountId;
-    const href = analyticsReportLink(row.id, ownHistory ? snapshot : undefined);
+    const href = analyticsReportLink(row.id, stored?.id ?? (ownHistory ? snapshot : undefined));
     const historyLink = ownHistory ? "#history" : href + "#history";
     const savedProfile = facebookById.get(row.id);
     const status = document ? "saved" : savedProfile ? "profile"
       : (selected || active.error || (row.platform === "facebook" && facebook?.error) ? "unavailable" : "missing");
+    const actions = (document || savedProfile) && <>
+      {account.influencer_id && <ReportShortlist influencerId={account.influencer_id} accountId={row.id} options={shortlists} />}
+      <ExportReport href={href} accountId={row.id} />
+    </>;
+    const toolbar = <>
+      <ReportFreshness savedAt={stored?.fetched_at ?? document?.metadata.generatedAt ?? savedProfile?.savedAt} asOf={viewedAt} />
+      {(document && (!ownHistory || rows.length > 0)) &&
+        <Link className={styles.quietButton} href={historyLink} prefetch={false}>Analytics history</Link>}
+      {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
+    </>;
     const content = document && stored
       ? <AnalyticsReport document={document} sectionPrefix={row.id} accountLabel={row.profile_display_name ?? row.handle ?? label}
           platform={row.platform} platformLabel={label} savedAt={stored.fetched_at}
           relatedLinks={await getRelatedReportLinks(access, document, row.platform)}
           allowContact={auth.roleSlug === "admin" || auth.roleSlug === "super_admin"}
-          shortlistAction={account.influencer_id ? <ReportShortlist influencerId={account.influencer_id} accountId={row.id} options={shortlists} /> : undefined}
-          headerActions={<>
-            {(!ownHistory || rows.length > 0) && <Link className={styles.quietButton} href={historyLink} prefetch={false}>Analytics history</Link>}
-            {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
-          </>} />
-      : savedProfile ? <SavedFacebookProfile handle={handle} {...savedProfile} />
+          actions={actions} />
+      : savedProfile ? <SavedFacebookProfile name={creatorName} handle={handle} actions={actions} {...savedProfile} />
       : <div className={styles.report}><div className={styles.unavailable}>
           <h2>{label}{handle && " · @" + handle}</h2>
           <p>{status === "missing" ? "No saved analytics yet for this account." : "Saved analytics are temporarily unavailable for this account."}</p>
-          {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
+          <div className={styles.headerActions}><ExportReport href={href} /></div>
         </div></div>;
-    return { id: row.id, platform: row.platform, label, handle, status, href, content: <>{content}{ownHistory && anchorHistory}</> };
+    return { id: row.id, platform: row.platform, label, handle, status, toolbar, content: <>{content}{ownHistory && anchorHistory}</> };
   }));
 
   return <CreatorReport key={accountId + ":" + (snapshot ?? "")} initialAccountId={accountId} panels={panels}
-    name={creator?.data?.display_name ?? account.profile_display_name ?? account.handle ?? "Creator analytics"}
+    name={creatorName}
     platformsUnavailable={Boolean(linkedAccounts?.error)} />;
 }
