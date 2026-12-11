@@ -58,7 +58,7 @@ export function ReportNavigation({ sections, name, avatar }: {
     return () => window.removeEventListener("resize", layout);
   }, [active]);
 
-  return <div ref={navigation} className={styles.sticky}>
+  return <div ref={navigation} className={styles.sticky} data-report-navigation>
     {compact && <div className={styles.compactIdentity} aria-hidden="true">{avatar}<strong>{name}</strong></div>}
     <nav ref={links} className={styles.navigation} aria-label="Report sections">
       {sections.map(([id, title]) => <a key={id} href={"#" + id} onClick={() => setActive(id)}
@@ -254,7 +254,7 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
     onScrollCapture={event => {
       if (event.target instanceof HTMLElement && event.target.hasAttribute("data-print-limit")) updateRankFade(event.target);
     }}>
-    <header className={styles.report}>
+    <header className={styles.report} data-profile-analytics-report>
       <div className={styles.heroBar}>
         <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
         <div className={styles.headerActions}>{active?.toolbar}</div>

@@ -105,7 +105,7 @@ export function SavedFacebookProfile({ name, handle, values, savedAt, actions }:
   const secondary = [["average_likes", "Average likes per post"], ["average_comments", "Average comments per post"],
     ["average_views", "Average views per video"], ["following", "Following"]] as const;
   const hasSecondary = secondary.some(([key]) => values[key] != null);
-  return <section className={styles.report}>
+  return <section className={styles.report} data-profile-analytics-report>
     <header className={styles.hero}>
       <PrintHeader platform="Facebook" date={date} />
       <div className={styles.identity}>
@@ -343,7 +343,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
   const fullPrint = Array.isArray(fields.content.top_contents) && fields.content.top_contents.length >= 6
     && interests.length >= 10 && audienceBrands.length >= 10;
 
-  return <div className={styles.report} data-print-full={fullPrint}>
+  return <div className={styles.report} data-profile-analytics-report data-print-full={fullPrint}>
     <header className={styles.hero}>
       <PrintHeader platform={platformLabel} date={date} provider="Phyllo" />
       <div className={styles.identity}>
