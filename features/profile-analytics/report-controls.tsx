@@ -2,7 +2,6 @@
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
 import styles from "./report.module.css";
 
 export function ReportNavigation({ sections, name, avatar }: {
@@ -119,8 +118,13 @@ export function ContentRail({ title, count, children }: { title: string; count: 
       <p className={styles.caption} aria-live="polite">{(title === "Top content" ? "Ranked by engagement. " : "") + "Showing " + position.first + " to " + position.last + " of " + count}</p>
       <p className={styles.printOnly}>Showing {Math.min(6, count)} of {count} posts</p></div>
       <div className={styles.railButtons}>
-        <button type="button" aria-controls={id} aria-label="Previous posts" disabled={position.start} onClick={() => advance(-1)}><ChevronLeft size={16} /></button>
-        <button type="button" aria-controls={id} aria-label="Next posts" disabled={position.end} onClick={() => advance(1)}><ChevronRight size={16} /></button>
+        {([-1, 1] as const).map(direction => <button key={direction} type="button" aria-controls={id}
+          aria-label={direction < 0 ? "Previous posts" : "Next posts"} disabled={direction < 0 ? position.start : position.end}
+          onClick={() => advance(direction)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={direction < 0 ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+          </svg>
+        </button>)}
       </div>
     </div>
     <div id={id} ref={rail} className={styles.contentRail} aria-label={title + ", scroll sideways"} tabIndex={0} onKeyDown={event => {
@@ -348,14 +352,8 @@ export function RankScroller({ title, children, printLimit, amber }: {
   </div>;
 }
 
-export function AvatarImage({ url }: { url: string }) {
-  return <img src={url} alt="" referrerPolicy="no-referrer" className={styles.avatarPhoto}
-    onError={event => { event.currentTarget.style.visibility = "hidden"; }} />;
-}
-
-export function ThumbnailImage({ url, eager }: { url: string | null; eager: boolean }) {
-  const [failedUrl, setFailedUrl] = useState<string>();
-  return url && failedUrl !== url
-    ? <img src={url} loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" alt="" onError={() => setFailedUrl(url)} />
-    : <span className={styles.thumbnailFallback}><ImageIcon aria-hidden="true" size={18} /><span>Preview unavailable</span></span>;
+export function AvatarImage({ url, thumbnail }: { url: string; thumbnail?: "eager" | "lazy" }) {
+  return <img src={url} alt="" loading={thumbnail} referrerPolicy="no-referrer" className={thumbnail ? undefined : styles.avatarPhoto}
+    onLoad={event => { delete event.currentTarget.dataset.mediaFailed; }}
+    onError={event => { event.currentTarget.dataset.mediaFailed = ""; }} />;
 }

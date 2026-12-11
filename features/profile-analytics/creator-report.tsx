@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { ChevronDown, Download, Link2 } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
-import { CreatorPlatformTabs, ReportMenu } from "./report-controls";
-import { PrintHeader } from "./report";
+import { THINKWAY_LOGO_PUBLIC_PATHS } from "@/lib/reports/document/thinkway-report-logo";
+import { CreatorPlatformTabs, PrintDate, ReportMenu } from "./report-controls";
 import styles from "./report.module.css";
 
 const statusLabels = {
@@ -21,6 +21,20 @@ export type CreatorReportPanel = {
   toolbar?: ReactNode;
   content: ReactNode;
 };
+
+export function PrintHeader({ platform, date, provider }: { platform: string; date?: string | null; provider?: string }) {
+  return <div className={styles.printHeader}>
+    <div className={styles.printBrand}>
+      <img src={THINKWAY_LOGO_PUBLIC_PATHS.light} alt="Thinkway" />
+      <strong>Profile Analytics</strong>
+    </div>
+    <div className={styles.printDetails}>
+      <strong>{platform}</strong>
+      {date && <span>{provider ? provider + " snapshot saved " : "Saved "}{date}</span>}
+      <span>Exported <PrintDate /></span>
+    </div>
+  </div>;
+}
 
 export function ExportReport({ href, accountId }: { href: string; accountId?: string }) {
   return <ReportMenu href={href} accountId={accountId}>

@@ -172,6 +172,8 @@ a.contentCard:hover { border-color: var(--blue-light); }
 .thumbnail { position: relative; display: grid; place-items: center; height: 150px; background: var(--sunk); color: var(--muted); }
 .thumbnail img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .thumbnailFallback { display: grid; justify-items: center; gap: 4px; font-size: 11px; }
+.report img[data-media-failed] { visibility: hidden; }
+.thumbnail:has(img:not([data-media-failed])) .thumbnailFallback { visibility: hidden; }
 .postRank { position: absolute; inset-inline-end: 12px; inset-block-start: 10px; border-radius: 6px; background: var(--white); padding: 3px 8px; font-size: 12px; color: var(--ink); font-weight: 600; }
 .postKind { position: absolute; inset-inline-start: 12px; inset-block-end: 11px; border-radius: 5px; background: #374151db; color: white; padding: 2px 7px; font-size: 12px; font-weight: 600; }
 .contentBody { padding: 12px; }
@@ -264,11 +266,6 @@ a.contentCard:hover { border-color: var(--blue-light); }
 .ranked strong { font-weight: 600; white-space: nowrap; }
 .ranked li > i { margin-block-start: 4px; border-radius: 3px; }
 .ranked li > i b { background: var(--rank-fill, var(--blue)); }
-.brandGallery { margin-block-start: 16px; }
-.report .brandGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(110px,100%),1fr)); gap: 12px; padding: 0; margin-block-start: 12px; list-style: none; }
-.brandGrid li { display: grid; align-content: start; justify-items: center; gap: 7px; min-inline-size: 0; padding: 8px 6px; text-align: center; overflow-wrap: anywhere; font-size: 12px; font-weight: 600; }
-.brandAvatar { display: grid; place-items: center; inline-size: 48px; block-size: 48px; border: 1px solid var(--line); border-radius: 50%; background: var(--white); color: var(--blue-strong); }
-.brandAvatar img { inline-size: 30px; block-size: 30px; object-fit: contain; }
 .columns { display: grid; grid-template-columns: repeat(var(--column-count), minmax(0,1fr)); overflow: visible; min-inline-size: 0; margin-block: 14px 12px; }
 .columns[data-dense=true] { grid-template-columns: repeat(var(--column-count), minmax(38px,1fr)); overflow-x: auto; padding-block-start: 15px; }
 .column { display: grid; align-items: end; grid-template-rows: 170px minmax(22px,auto); min-inline-size: 0; appearance: none; padding: 0; border: 0; border-radius: 8px; background: transparent; font-size: 11px; color: var(--muted); line-height: 1.2; }
@@ -379,8 +376,6 @@ a.related:hover { background: var(--chip); }
   .postCaption[data-missing=false] { font-weight: 600; color: var(--ink); }
   .printPostLink { display: inline-block; margin-block-start: 6px; color: var(--blue-strong); text-decoration: underline; }
   .relatedList > li { break-inside: avoid; }
-  .brandGallery { break-inside: avoid; }
-  .report .brandGrid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
   .donutRing { inline-size: 110px; }
   .tabPanel[data-inactive=true] { display: block !important; }
   .tabPanel .printOnly { margin-block: 10px 2px; }

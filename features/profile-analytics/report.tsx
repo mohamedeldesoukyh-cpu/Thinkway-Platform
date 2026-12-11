@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import { BadgeCheck, ChevronRight } from "lucide-react";
+import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
 
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
-import { THINKWAY_LOGO_PUBLIC_PATHS } from "@/lib/reports/document/thinkway-report-logo";
 import { AudienceTabs } from "./audience-tabs";
-import { AvatarImage, ContentRail, PrintDate, ReportNavigation, ReportTooltip, ThumbnailImage } from "./report-controls";
+import { AvatarImage, ContentRail, ReportNavigation, ReportTooltip } from "./report-controls";
+import { PrintHeader } from "./creator-report";
 import { DonutInspector } from "./chart-inspector";
 import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, rankPoints, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
@@ -39,20 +39,6 @@ function safeLink(value: unknown) {
 function displayDate(value: unknown) {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return null;
   return dateFormat.format(new Date(value));
-}
-
-export function PrintHeader({ platform, date, provider }: { platform: string; date?: string | null; provider?: string }) {
-  return <div className={styles.printHeader}>
-    <div className={styles.printBrand}>
-      <img src={THINKWAY_LOGO_PUBLIC_PATHS.light} alt="Thinkway" />
-      <strong>Profile Analytics</strong>
-    </div>
-    <div className={styles.printDetails}>
-      <strong>{platform}</strong>
-      {date && <span>{provider ? provider + " snapshot saved " : "Saved "}{date}</span>}
-      <span>Exported <PrintDate /></span>
-    </div>
-  </div>;
 }
 
 export function ReportFreshness({ savedAt, asOf }: { savedAt?: string | null; asOf: number }) {
@@ -166,14 +152,15 @@ const audienceBrandMarks: Record<string, string> = {
 function AudienceBrandLogos({ brands }: { brands: ReturnType<typeof toPoints> }) {
   const visible = rankPoints(brands).filter(({ label }) => !/^others?$/i.test(label)).slice(0, 10);
   if (!visible.length) return null;
-  return <div className={styles.brandGallery} data-audience-brand-logos>
+  return <div data-audience-brand-logos>
+    <link rel="stylesheet" href="/report-assets/audience-brands/gallery.css" precedence="analytics" />
     <Panel title="Audience brand logos" small>
-      <ul className={styles.brandGrid}>
+      <ul>
         {visible.map(({ label }, index) => {
           const mark = audienceBrandMarks[label.trim().toLowerCase().replace(/\.$/, "")];
           const initials = label.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
           return <li key={label + index}>
-            <span className={styles.brandAvatar} aria-hidden="true">
+            <span data-brand-avatar aria-hidden="true">
               {typeof mark === "string" ? <img src={"/report-assets/audience-brands/" + mark + ".png"} alt="" /> : initials}
             </span>
             <span>{label}</span>
@@ -222,7 +209,8 @@ function ContentGroup({ name, rows, avatar, creatorName, platform }: { name: str
     const kind = typeof contentType === "string" ? humanize(contentType.toLowerCase()) : null;
     const card = <>
       <div className={styles.thumbnail}>
-        <ThumbnailImage url={image} eager={index < 6} />
+        <span className={styles.thumbnailFallback}><ImageIcon aria-hidden="true" size={18} />Preview unavailable</span>
+        {image && <AvatarImage url={image} thumbnail={index < 6 ? "eager" : "lazy"} />}
         <span className={styles.postRank}>{index + 1}</span>{kind && <span className={styles.postKind}>{kind}</span>}
       </div>
       <div className={styles.contentBody}>
