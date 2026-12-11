@@ -4,6 +4,8 @@ import type { UnifiedCreatorResult } from "@/lib/creators/types";
 import { resolveCreatorBrowsePlatformStats } from "@/lib/creators/resolve-browse-display-metrics";
 import { buildDiscoveryCreatorViewModel } from "@/features/discovery/view-models/discovery-creator-view-model";
 import { applySavedCreatorMetrics, type SavedCreatorMetrics, type StoredCreatorMetricAccount } from "./priority";
+import { blendReportSnapshot, newerApifyRefresh, type ApifyRefresh } from "./apify-refresh";
+import { normalizeAnalytics } from "./normalize";
 
 const count = (value: number) => ({ value, confidence: "estimated" as const });
 
@@ -91,7 +93,7 @@ test("account ownership, username and default platform isolation", () => {
   assert.equal(result.metrics, input.creator.metrics);
 });
 
-test("a later Apify refresh updates fallback fields while saved Phyllo retains priority", () => {
+test("without newer matching Apify evidence, the last saved Phyllo report keeps priority", () => {
   const input = fixture();
   input.creator.platforms[0] = { ...input.creator.platforms[0], follower_count: 110, avg_comments: 12, engagement_rate: 70 };
   input.account.follower_count = 110;
@@ -99,4 +101,49 @@ test("a later Apify refresh updates fallback fields while saved Phyllo retains p
   assert.equal(result.platforms[0].follower_count, 120);
   assert.equal(result.platforms[0].avg_comments, 12);
   assert.equal(result.platforms[0].engagement_rate, 173.22);
+});
+
+const apify: ApifyRefresh = {
+  platform_account_id: "instagram", platform: "instagram", fetched_at: "2026-12-10T00:00:00Z", handle: "account", run_id: "run",
+  followers: 110, following: null, postsCount: null, engagementRate: null, avgLikes: 30, avgComments: null,
+  avgViews: null, avgReelsPlays: null, hashtags: ["newtag"], mentions: [],
+  recentPublications: [{ url: "https://www.instagram.com/p/same/", caption: "New caption", likes: 12 }],
+};
+
+test("newer Apify metrics replace only fields it actually returned across Discovery, Shortlist and the report", () => {
+  const { creator, account, snapshot } = fixture();
+  Object.assign(account, { last_synced_at: apify.fetched_at, apify_run_id: "run", avatar_source: "apify",
+    avatar_last_synced_at: apify.fetched_at, profile_picture_url: "https://cdn.example/new-avatar.png" });
+  snapshot.saved_at = "2026-12-09T00:00:00Z";
+  const maps = [new Map([["instagram", account]]), new Map([["instagram", snapshot]]), new Map([["instagram", apify]])] as const;
+  const result = applySavedCreatorMetrics(creator, ...maps);
+  const platform = result.platforms[0];
+  for (const context of [undefined, { platformFilter: ["instagram"] }]) {
+    const stat = buildDiscoveryCreatorViewModel(result, context).platformStats.find(row => row.key === "instagram");
+    assert.equal(stat?.followers, 110);
+    assert.equal(stat?.engagement, 173.22);
+  }
+  assert.equal(platform.avg_likes, 30);
+  assert.equal(platform.avg_views, 195);
+  assert.equal(result.rate_card, creator.rate_card);
+  assert.equal(newerApifyRefresh(account, { ...apify, run_id: "other-run" }, snapshot.saved_at), undefined);
+
+  const raw = { id: "saved", work_platform: { id: "ig" }, profile: {
+    platform_username: "account", follower_count: 120, engagement_rate: 3, age_group: "25–34", image_url: "https://cdn.example/old.png",
+    audience: { cities: [{ name: "Cairo", value: 0.61 }], gender_age_distribution: [{ name: "25–34", value: 0.5 }] },
+    recent_contents: [{ url: "https://instagram.com/p/same", description: "Old caption", engagement: { likes: 9, comments: 5 } }],
+  }};
+  const paid = normalizeAnalytics(raw, { identifier: "account", work_platform_id: "ig" });
+  const before = structuredClone(paid);
+  const merged = blendReportSnapshot(paid, account, apify).document;
+  assert.deepEqual(merged.fields.audiences, paid.fields.audiences);
+  assert.deepEqual(merged.fields.classification, paid.fields.classification);
+  assert.equal(merged.fields.identity.image_url, account.profile_picture_url);
+  assert.deepEqual(merged.fields.topics.top_hashtags, ["newtag"]);
+  assert.deepEqual(merged.fields.content.recent_contents, [
+    { url: "https://www.instagram.com/p/same/", title: "New caption", description: "New caption", engagement: { likes: 12, comments: 5 } },
+  ]);
+  assert.equal(merged.fields.performance.follower_count, 110);
+  assert.equal(merged.fields.performance.engagement_rate, 3);
+  assert.deepEqual(paid, before);
 });

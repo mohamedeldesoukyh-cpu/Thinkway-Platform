@@ -36,7 +36,7 @@ export type UnifiedCreatorPlatform = {
   /** Values already selected for display, including metrics protected from provider precedence. */
   preferred_metrics?: Partial<Record<
     "follower_count" | "engagement_rate" | "avg_likes" | "avg_comments" | "avg_views" | "avg_reels_plays",
-    "phyllo" | "protected"
+    "apify" | "phyllo" | "protected"
   >>;
   id: string;
   platform: string;

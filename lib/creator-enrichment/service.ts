@@ -142,6 +142,8 @@ const SCOPE_FIELDS: Record<Exclude<EnrichmentScope, "all">, readonly string[]> =
   metrics: [
     ...APIFY_METRIC_FIELDS,
     "recent_publications",
+    "hashtags",
+    "mentions",
     "audience_country",
     "interest_categories",
     "audience_interests",
