@@ -50,7 +50,8 @@ test("binds a confirmation to actor, account, provider and billing period", () =
   process.env.PHYLLO_CONFIRMATION_SECRET = "local-fixture-signing-secret-32-characters";
   try {
     const binding = { actor: "person", account: "account", identifier: "sample", platformId: identity.work_platform_id, environment: "staging" };
-    const signed = signConfirmation(binding, "sample-period", "latest-snapshot");
+    const signed = signConfirmation(binding, "sample-period", "latest-snapshot", 0);
+    assert.equal(verifyConfirmation(signed, binding)?.maxUnits, 0);
     assert.ok(signed);
     const verified = verifyConfirmation(signed, binding);
     assert.equal(verified?.period, "sample-period");

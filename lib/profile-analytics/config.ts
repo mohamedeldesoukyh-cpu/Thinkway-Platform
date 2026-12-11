@@ -16,7 +16,7 @@ export function analyticsConfig() {
 }
 
 export function workPlatformId(platform: string) {
-  if (!["instagram", "tiktok", "youtube", "twitch", "snapchat", "rednote"].includes(platform.toLowerCase())) return null;
+  if (!["instagram", "tiktok", "youtube", "snapchat", "facebook"].includes(platform.toLowerCase())) return null;
   try {
     const value: unknown = JSON.parse(process.env.PHYLLO_WORK_PLATFORM_IDS ?? "{}")[platform.toLowerCase()];
     return isUuid(value) ? value.toLowerCase() : null;

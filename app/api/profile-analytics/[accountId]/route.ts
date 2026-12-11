@@ -91,23 +91,33 @@ export async function POST(request: Request, { params }: Context) {
       .eq("environment", config.environment).eq("accepting_requests", true)
       .lte("starts_at", now).gt("ends_at", now).maybeSingle();
     if (period.error || !period.data) return reply({ error: "No verified credit period is open." }, 409);
-    const usage = await db.rpc("profile_analytics_used_units", {p_period: period.data.id});
-    if (usage.error || typeof usage.data !== "number" || usage.data >= period.data.allocation) {
-      return reply({ error: "No premium allocation is available." }, 409);
-    }
+    const window = await db.rpc("profile_analytics_refresh_deadline", {
+      p_environment: config.environment, p_account: accountId, p_work_platform: platformId, p_identifier: identifier,
+    });
+    if (window.error) return reply({ error: "Credit estimate is unavailable." }, 503);
+    const deadline = typeof window.data === "string" ? Date.parse(window.data) : Number.NaN;
+    const nowMs = Date.parse(now);
+    const maxUnits = deadline > nowMs + 120_000 ? 0 : 1;
+    const usage = maxUnits ? await db.rpc("profile_analytics_used_units", {p_period: period.data.id}) : null;
+    if (usage && (usage.error || typeof usage.data !== "number")) return reply({ error: "Credit estimate is unavailable." }, 503);
+    const exhausted = typeof usage?.data === "number" && usage.data >= period.data.allocation;
     const active = await db.from("creator_dna_accounts").select("active_snapshot_id")
       .eq("platform_account_id", accountId).maybeSingle();
     if (active.error) return reply({ error: "Report history is unavailable." }, 503);
-    const token = signConfirmation(binding, period.data.id, active.data?.active_snapshot_id ?? null);
-    return token ? reply({ token, identifier, platform: account.platform }) : reply({ error: "Confirmation is unavailable." }, 503);
+    const token = exhausted ? null : signConfirmation(binding, period.data.id, active.data?.active_snapshot_id ?? null, maxUnits);
+    return token || exhausted ? reply({ token, identifier, platform: account.platform, maxUnits,
+      windowEnded: deadline <= nowMs, windowClosing: maxUnits === 1 && deadline > nowMs, exhausted,
+    }) : reply({ error: "Confirmation is unavailable." }, 503);
   }
   const claim = verifyConfirmation(body.token, binding);
   if (!claim) return reply({ error: "Confirmation expired or the selected account changed." }, 409);
-  const result = await db.rpc("reserve_profile_analytics", {
+  const result = await db.rpc("reserve_profile_analytics_quoted", {
     p_id: claim.id, p_actor: auth.userId, p_account: accountId,
     p_environment: config.environment, p_work_platform: platformId, p_identifier: identifier, p_period: claim.period, p_base_snapshot: claim.baseSnapshot,
+    p_max_units: claim.maxUnits,
   });
   return result.error ? reply({
-    error: result.error.message === "allocation_exhausted" ? "The premium allowance is exhausted." : "The analysis could not be reserved.",
+    error: result.error.message === "allocation_exhausted" ? "The premium allowance is exhausted." :
+      result.error.message === "credit_quote_changed" ? "The credit estimate changed. Cancel and preview the analysis again." : "The analysis could not be reserved.",
   }, 409) : reply({ requestId: result.data }, 202);
 }
