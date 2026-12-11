@@ -1,0 +1,32 @@
+.report { color: var(--foreground); display: grid; gap: 1.5rem; }
+.report section { scroll-margin-top: 5rem; display: grid; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; }
+.report h1 { font-size: clamp(1.6rem, 4vw, 2.6rem); font-weight: 750; }
+.report h2 { font-size: 1.45rem; font-weight: 700; }
+.report h3, .card figcaption { font-weight: 650; margin-block: .4rem; }
+.hero { display: flex; align-items: center; gap: 1.25rem; min-height: 8rem; }
+.avatar { width: 5rem; height: 5rem; border-radius: 50%; object-fit: cover; }
+.muted { color: var(--muted-foreground); }
+.navigation { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; padding: .75rem 0; background: var(--background); border-block: 1px solid var(--border); }
+.report a { text-decoration: underline; text-underline-offset: .2rem; }
+.kpis, .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; }
+.charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); }
+.card { border: 1px solid var(--border); background: var(--card); border-radius: .8rem; padding: 1rem; min-width: 0; }
+.card strong { display: block; font-size: 1.4rem; margin-top: .25rem; font-variant-numeric: tabular-nums; }
+.bars { list-style: none; padding: 0; margin: .75rem 0 0; max-height: 18rem; overflow: auto; }
+.bars li { display: grid; grid-template-columns: minmax(5rem, 1fr) 1.7fr minmax(3rem, auto); align-items: center; gap: .5rem; margin-block: .4rem; }
+.bars meter { width: 100%; accent-color: var(--primary); }
+.fields { overflow-wrap: anywhere; margin-block: .4rem; display: grid; gap: .45rem; }
+.fields dt { font-size: .8rem; font-weight: 650; color: var(--muted-foreground); }
+.fields dd { margin: 0; }
+.rows { padding-inline-start: 1.2rem; }
+.rows > li + li { margin-top: .45rem; }
+.contentRail { display: grid; grid-auto-flow: column; grid-auto-columns: min(19rem, 90%); gap: .75rem; overflow-x: auto; padding: .3rem 0 .75rem; scroll-snap-type: x mandatory; }
+.contentRail > article { scroll-snap-align: start; }
+.thumbnail { width: 100%; height: 10rem; object-fit: cover; border-radius: .4rem; }
+
+.priceRanges { display: grid; gap: .65rem; margin-block: .75rem 0; padding: 0; list-style: none; }
+.priceRanges li { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(4rem, 2fr) minmax(9rem, auto); gap: .6rem; align-items: center; }
+.priceTrack { height: .55rem; border-radius: 10rem; background: var(--muted); position: relative; }
+.priceTrack i { position: absolute; height: 100%; min-width: .15rem; background: var(--primary); border-radius: inherit; }
+.bars meter::-webkit-meter-optimum-value { background: var(--primary); }
+@media (max-width: 36rem) { .priceRanges li { grid-template-columns: 1fr auto; } .priceTrack { grid-row: 2; grid-column: 1 / -1; } }

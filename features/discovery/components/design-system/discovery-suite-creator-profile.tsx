@@ -1,5 +1,6 @@
 "use client";
 
+import { ProfileAnalyticsActions } from "@/features/profile-analytics/actions";
 import { CreatorCategoryEditor } from "../creator-category-editor";
 import { hasUgcCategory, toggleUgcCategory } from "@/lib/creators/ugc-category";
 import { useEffect, useRef, type ReactNode, type CSSProperties } from "react";
@@ -465,6 +466,9 @@ export function DiscoverySuiteCreatorProfile({
               <span className="tw-cs">{contextLabel}</span>
               <span className="tw-sp" />
               {headerActions}
+              {platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
+                <ProfileAnalyticsActions key={platform.id} accountId={platform.id} />
+              ))}
               <button
                 type="button"
                 className="tw-dr__x"

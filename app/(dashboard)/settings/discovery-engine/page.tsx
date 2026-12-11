@@ -1,3 +1,4 @@
+import { ProfileAnalyticsControlCenter } from "@/features/profile-analytics/control-center";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { PlatformErrorBoundary } from "@/components/platform/error-boundary";
 import { DiscoveryEngineSettingsSection } from "@/features/discovery/control-center/components/discovery-engine-settings-section";
@@ -13,6 +14,7 @@ export default async function DiscoveryEngineSettingsPage() {
     >
       <PlatformErrorBoundary surface="generic">
         <DiscoveryEngineSettingsSection settings={settings} />
+        <ProfileAnalyticsControlCenter />
       </PlatformErrorBoundary>
     </DashboardShell>
   );
