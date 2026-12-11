@@ -6,6 +6,23 @@
 }
 
 @media screen {
+  [data-report-toolbar] > :first-child {
+    align-items: center;
+    gap: 6px 12px;
+    padding-block: 6px;
+    font-size: 13px;
+  }
+
+  [data-report-toolbar] > :first-child > :last-child { gap: 4px 6px; }
+
+  [data-report-toolbar] > :first-child > :last-child :is(a, button) {
+    box-sizing: border-box;
+    min-block-size: 32px;
+    padding: 4px 9px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
   [data-profile-analytics-report] [data-report-cover] {
     position: relative;
     isolation: isolate;
@@ -51,6 +68,6 @@
     [data-profile-analytics-report] [data-report-cover] { margin-block-start: 12px; border-radius: 14px; }
     [data-report-cover] [data-report-cover-person] { flex-basis: 100%; }
     [data-report-cover-brand] img { height: 17px; }
-    [data-report-toolbar] a[download] { min-block-size: 42px; }
+    [data-report-toolbar] > :first-child > :last-child :is(a, button) { min-block-size: 44px; }
   }
 }
