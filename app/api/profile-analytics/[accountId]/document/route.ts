@@ -21,30 +21,32 @@ export async function GET(request: Request, { params }: { params: Promise<{ acco
   const access = await analyticsAccess(accountId, "read");
   if (!access || access.account.platform !== "instagram") return missing();
   const { db, account } = access;
-  const [publication, snapshot] = await Promise.all([
+  const [publication, snapshot, active] = await Promise.all([
     db.from("profile_analytics_requests").select("identifier").eq("account_id", accountId)
       .eq("snapshot_id", snapshotId).eq("state", "published").limit(1).maybeSingle(),
     db.from("ipl_snapshots").select("normalized_snapshot,fetched_at").eq("platform_account_id", accountId)
       .eq("provider", "phyllo").eq("id", snapshotId).maybeSingle(),
+    db.from("creator_dna_accounts").select("active_snapshot_id,identity_key:document->>identityKey")
+      .eq("platform_account_id", accountId).maybeSingle(),
   ]);
-  if (!publication.data || !snapshot.data?.normalized_snapshot) return missing();
+  const accountHandle = username(account.normalized_username || account.handle || "");
+  const snapshotIsActive = Boolean(accountHandle) && active.data?.active_snapshot_id === snapshotId
+    && active.data.identity_key === "instagram:" + accountHandle;
+  if ((!publication.data && !snapshotIsActive) || !snapshot.data?.normalized_snapshot) return missing();
 
   let document = snapshot.data.normalized_snapshot as AnalyticsDocument;
-  const handle = username(publication.data.identifier);
+  const handle = publication.data ? username(publication.data.identifier) : accountHandle;
   const storedHandle = object(object(document.fields).identity).platform_username;
   if (typeof storedHandle !== "string" || username(storedHandle) !== handle) return missing();
   let refreshedAt: string | undefined;
-  if (query.get("latest") === "1") {
-    const active = await db.from("creator_dna_accounts").select("active_snapshot_id").eq("platform_account_id", accountId).maybeSingle();
-    if (active.data?.active_snapshot_id === snapshotId) {
-      const recent = await db.from("ipl_snapshots").select(apifyRefreshProjection).eq("platform_account_id", accountId)
-        .eq("provider", "apify").eq("is_latest", true).eq("snapshot_type", "profile").returns<ApifyRefresh[]>().maybeSingle();
-      const refresh = newerApifyRefresh(account, recent.data ?? undefined, snapshot.data.fetched_at);
-      if (refresh) {
-        const blended = blendReportSnapshot(document, account, refresh);
-        document = blended.document;
-        refreshedAt = blended.refreshedAt;
-      }
+  if (query.get("latest") === "1" && snapshotIsActive) {
+    const recent = await db.from("ipl_snapshots").select(apifyRefreshProjection).eq("platform_account_id", accountId)
+      .eq("provider", "apify").eq("is_latest", true).eq("snapshot_type", "profile").returns<ApifyRefresh[]>().maybeSingle();
+    const refresh = newerApifyRefresh(account, recent.data ?? undefined, snapshot.data.fetched_at);
+    if (refresh) {
+      const blended = blendReportSnapshot(document, account, refresh);
+      document = blended.document;
+      refreshedAt = blended.refreshedAt;
     }
   }
   try {
