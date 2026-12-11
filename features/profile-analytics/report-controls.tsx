@@ -40,16 +40,19 @@ export function ReportNavigation({ sections, name, avatar }: {
     const hero = sticky?.previousElementSibling;
     const scroller = sticky?.closest("main");
     function update() {
-      if (!sticky) return;
+      if (!sticky || !sticky.offsetHeight) return;
       const edge = (scroller?.getBoundingClientRect().top ?? 0) + 1;
       const section = [...nodes].reverse().find(node => node && node.getBoundingClientRect().top <= edge + sticky.offsetHeight + 20);
       setActive(section?.id ?? sections[0]?.[0]);
       setCompact(Boolean(hero && hero.getBoundingClientRect().bottom <= edge));
     }
     update();
+    const observer = new ResizeObserver(update);
+    if (sticky) observer.observe(sticky);
     window.addEventListener("scroll", update, { capture: true, passive: true });
     window.addEventListener("resize", update);
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
     };
@@ -235,15 +238,28 @@ export function ExportReport({ reportHref }: { reportHref: string }) {
       <DropdownMenuTrigger asChild><button type="button" ref={trigger} data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} loop className={styles.menu}>
         <DropdownMenuItem ref={firstItem} className={styles.menuItem} onSelect={() => void copy()}><Link2 aria-hidden="true" />
-          <span><strong>Copy saved report link</strong><small>Opens this snapshot for signed-in teammates only</small></span>
+          <span><strong>Copy saved report link</strong><small>Opens this creator report on the selected platform</small></span>
         </DropdownMenuItem>
         <DropdownMenuItem className={styles.menuItem} onSelect={() => requestAnimationFrame(() => window.print())}><Download aria-hidden="true" />
-          <span><strong>Save as PDF</strong><small>Uses this saved report, no new credits</small></span>
+          <span><strong>Save all platforms as PDF</strong><small>Includes every saved platform and shows where data is missing</small></span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
     {!!toast && createPortal(<div role="status" className={styles.toast}>{toast === "Link copied" && <Check size={16} />}{toast}</div>, document.body)}
   </>;
+}
+
+export function SnapshotAge({ stamp }: { stamp: string }) {
+  const [days, setDays] = useState<number | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const day = 86400000;
+      setDays(Math.max(0, Math.floor(Date.now() / day) - Math.floor(Date.parse(stamp) / day)));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [stamp]);
+  if (days === null) return null;
+  return days === 0 ? ", today" : ", " + days + (days === 1 ? " day old" : " days old");
 }
 
 export function PrintDate() {

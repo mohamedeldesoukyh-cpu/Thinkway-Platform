@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDiscoveryShortlists } from "@/features/discovery/queries";
+import { CreatorReport, type CreatorReportPanel } from "@/features/profile-analytics/creator-report";
 import { AnalyticsReport } from "@/features/profile-analytics/report";
 import { ProfileAnalyticsActions } from "@/features/profile-analytics/actions";
 import { ReportShortlist } from "@/features/profile-analytics/report-shortlist";
@@ -14,29 +15,10 @@ type Props = {
   params: Promise<{ accountId: string }>;
   searchParams: Promise<{ snapshot?: string }>;
 };
-export default async function ProfileAnalyticsPage({ params, searchParams }: Props) {
-  const { accountId } = await params;
-  const { snapshot } = await searchParams;
-  const access = await analyticsAccess(accountId, "read");
-  if (!access || (snapshot && !isUuid(snapshot))) notFound();
-  const { db, account, auth, supabase } = access;
-  const [active, history] = await Promise.all([
-    db.from("creator_dna_accounts").select("active_snapshot_id").eq("platform_account_id", accountId).maybeSingle(),
-    db.from("profile_analytics_requests").select("id,snapshot_id,created_at,identifier")
-      .eq("account_id", accountId).eq("state", "published").order("created_at", { ascending: false }),
-  ]);
-  if (active.error || history.error) throw new Error("Saved analytics are temporarily unavailable");
-  const selected = snapshot ?? active.data?.active_snapshot_id;
-  const rows = history.data ?? [];
-  if (!selected || !rows.some(row => row.snapshot_id === selected)) notFound();
-  const [admin, { data: saved, error }, shortlists] = await Promise.all([
-    selected === active.data?.active_snapshot_id && analyticsAccess(accountId, "admin"),
-    db.from("ipl_snapshots").select("normalized_snapshot,fetched_at")
-      .eq("id", selected).eq("provider", "phyllo").eq("platform_account_id", accountId).maybeSingle(),
-    account.influencer_id ? getDiscoveryShortlists() : [],
-  ]);
-  if (error || !saved) notFound();
-  const report = saved.normalized_snapshot as AnalyticsDocument;
+
+type Access = NonNullable<Awaited<ReturnType<typeof analyticsAccess>>>;
+
+async function getRelatedReportLinks({ supabase, db }: Access, report: AnalyticsDocument, platform: string) {
   const audience = object(report.fields.audiences.audience ?? report.fields.audiences.root_audience);
   const handles = [...new Set([audience.lookalikes, report.fields.relatedProfiles.lookalikes].flatMap(group =>
     Array.isArray(group) ? group.map(object).flatMap(row => {
@@ -44,35 +26,106 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
       return typeof handle === "string" && handle.trim() ? [username(handle)] : [];
     }) : []))];
   const links: Record<string, string> = Object.create(null);
-  if (handles.length) {
-    // Scope candidate accounts through the same signed-in RLS lookup as analyticsAccess.
-    const { data: related } = await supabase.from("influencer_platform_accounts").select("id,normalized_username")
-      .eq("platform", account.platform).in("normalized_username", handles.slice(0, 100));
-    if (related?.length) {
-      const { data: reports } = await db.from("profile_analytics_requests").select("account_id,snapshot_id")
-        .in("account_id", related.map(row => row.id)).eq("state", "published").order("created_at", { ascending: false });
-      for (const row of related) {
-        const match = reports?.find(candidate => candidate.account_id === row.id && candidate.snapshot_id);
-        if (row.normalized_username && match?.snapshot_id) links[row.normalized_username] = analyticsReportLink(row.id, match.snapshot_id);
-      }
+  if (!handles.length) return links;
+  const { data: related } = await supabase.from("influencer_platform_accounts").select("id,normalized_username")
+    .eq("platform", platform).in("normalized_username", handles.slice(0, 100));
+  if (related?.length) {
+    const { data: reports } = await db.from("profile_analytics_requests").select("account_id,snapshot_id")
+      .in("account_id", related.map(row => row.id)).eq("state", "published").order("created_at", { ascending: false });
+    for (const row of related) {
+      const match = reports?.find(candidate => candidate.account_id === row.id && candidate.snapshot_id);
+      if (row.normalized_username && match?.snapshot_id) links[row.normalized_username] = analyticsReportLink(row.id, match.snapshot_id);
     }
   }
+  return links;
+}
 
-  return <>
-    <AnalyticsReport document={report} reportHref={analyticsReportLink(accountId, selected)}
-      accountLabel={account.profile_display_name ?? account.handle ?? account.platform} platform={account.platform}
-      platformLabel={platformLabel(account.platform)} savedAt={saved.fetched_at} relatedLinks={links}
-      allowContact={auth.roleSlug === "admin" || auth.roleSlug === "super_admin"}
-      shortlistAction={account.influencer_id ? <ReportShortlist influencerId={account.influencer_id} accountId={accountId} options={shortlists} /> : undefined}
-      headerActions={<><Link className={styles.quietButton} href="#history">Analytics history</Link>
-        <ProfileAnalyticsActions accountId={accountId} toolbarButtonClassName={styles.outlineButton} /></>} />
-    <section id="history" className={styles.historySection}>
-      <h2>Analytics history</h2>
-      <ul className="space-y-2">{rows.map(row => <li key={row.snapshot_id}><Link
-        href={analyticsReportLink(accountId, row.snapshot_id)} aria-current={row.snapshot_id === selected ? "page" : undefined}>
-        {row.created_at.slice(0, 10)} · @{row.identifier}{row.snapshot_id === active.data?.active_snapshot_id ? " · Latest" : ""}
-      </Link></li>)}</ul>
-      {admin && <ProfileAnalyticsActions accountId={accountId} reprocessRequestId={rows.find(row => row.snapshot_id === selected)?.id} reprocessOnly />}
-    </section>
-  </>;
+export default async function ProfileAnalyticsPage({ params, searchParams }: Props) {
+  const { accountId } = await params;
+  const { snapshot } = await searchParams;
+  const access = await analyticsAccess(accountId, "read");
+  if (!access || (snapshot && !isUuid(snapshot))) notFound();
+  const { db, account, auth, supabase } = access;
+  const [history, linkedAccounts, creator, shortlists] = await Promise.all([
+    db.from("profile_analytics_requests").select("id,snapshot_id,created_at,identifier")
+      .eq("account_id", accountId).eq("state", "published").order("created_at", { ascending: false }),
+    // Resolve linked account IDs through the signed-in RLS scope before reading premium data.
+    account.influencer_id ? supabase.from("influencer_platform_accounts")
+      .select("id,platform,handle,normalized_username,profile_display_name")
+      .eq("influencer_id", account.influencer_id).neq("id", accountId) : null,
+    account.influencer_id ? supabase.from("influencers").select("display_name").eq("id", account.influencer_id).maybeSingle() : null,
+    account.influencer_id ? getDiscoveryShortlists() : [],
+  ]);
+  if (history.error) throw new Error("Saved analytics are temporarily unavailable");
+  const rows = history.data ?? [];
+  if (snapshot && !rows.some(row => row.snapshot_id === snapshot)) notFound();
+
+  const accounts = [account, ...(linkedAccounts?.data ?? [])]
+    .sort((left, right) => left.platform.localeCompare(right.platform)
+      || (left.normalized_username ?? "").localeCompare(right.normalized_username ?? "")
+      || left.id.localeCompare(right.id));
+  const active = await db.from("creator_dna_accounts")
+    .select("platform_account_id,active_snapshot_id,identity_key:document->>identityKey")
+    .in("platform_account_id", accounts.map(row => row.id));
+  const activeByAccount = new Map((active.data ?? []).map(row => [row.platform_account_id, row]));
+  const entries = accounts.map(row => {
+    const handle = username(row.normalized_username || row.handle || "");
+    const current = activeByAccount.get(row.id);
+    const identity = row.platform.toLowerCase() + ":" + handle;
+    const latest: string | null = handle && current?.identity_key === identity ? current.active_snapshot_id : null;
+    const selected = row.id === accountId && snapshot ? snapshot : latest;
+    return { row, handle, latest, selected };
+  });
+  const selectedIds = entries.flatMap(entry => entry.selected ? [entry.selected] : []);
+  const selectedAccount = entries.find(entry => entry.row.id === accountId);
+  const [saved, admin] = await Promise.all([
+    selectedIds.length ? db.from("ipl_snapshots").select("id,platform_account_id,normalized_snapshot,fetched_at")
+      .eq("provider", "phyllo").in("id", selectedIds) : null,
+    selectedAccount?.selected && selectedAccount.selected === selectedAccount.latest && analyticsAccess(accountId, "admin"),
+  ]);
+  const savedById = new Map((saved?.data ?? []).map(row => [row.id, row]));
+  const explicit = snapshot ? savedById.get(snapshot) : null;
+  if (snapshot && saved?.error) throw new Error("Saved analytics are temporarily unavailable");
+  if (snapshot && explicit?.platform_account_id !== accountId) notFound();
+
+  const anchorHistory = rows.length > 0 && <section id="history" className={styles.historySection}>
+    <h2>Analytics history</h2>
+    <ul className="space-y-2">{rows.map(row => <li key={row.snapshot_id}><Link
+      href={analyticsReportLink(accountId, row.snapshot_id)} aria-current={row.snapshot_id === selectedAccount?.selected ? "page" : undefined}>
+      {row.created_at.slice(0, 10)} · @{row.identifier}{row.snapshot_id === selectedAccount?.latest ? " · Latest" : ""}
+    </Link></li>)}</ul>
+    {admin && <ProfileAnalyticsActions accountId={accountId}
+      reprocessRequestId={rows.find(row => row.snapshot_id === selectedAccount?.selected)?.id} reprocessOnly />}
+  </section>;
+
+  const panels = await Promise.all(entries.map(async ({ row, handle, selected }): Promise<CreatorReportPanel> => {
+    const stored = selected ? savedById.get(selected) : null;
+    const document = stored?.platform_account_id === row.id && stored.normalized_snapshot
+      ? stored.normalized_snapshot as AnalyticsDocument : null;
+    const label = platformLabel(row.platform);
+    const href = analyticsReportLink(row.id, document ? selected ?? undefined : undefined);
+    const ownHistory = row.id === accountId;
+    const historyLink = ownHistory ? "#history" : href + "#history";
+    const status = document ? "saved" : (selected || active.error ? "unavailable" : "missing");
+    const content = document && stored
+      ? <AnalyticsReport document={document} sectionPrefix={row.id} accountLabel={row.profile_display_name ?? row.handle ?? label}
+          platform={row.platform} platformLabel={label} savedAt={stored.fetched_at}
+          relatedLinks={await getRelatedReportLinks(access, document, row.platform)}
+          allowContact={auth.roleSlug === "admin" || auth.roleSlug === "super_admin"}
+          shortlistAction={account.influencer_id ? <ReportShortlist influencerId={account.influencer_id} accountId={row.id} options={shortlists} /> : undefined}
+          headerActions={<>
+            {(!ownHistory || rows.length > 0) && <Link className={styles.quietButton} href={historyLink} prefetch={false}>Analytics history</Link>}
+            {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
+          </>} />
+      : <div className={styles.report}><div className={styles.platformEmpty}>
+          <h2>{label}{handle && " · @" + handle}</h2>
+          <p>{status === "missing" ? "No saved analytics yet for this account." : "Saved analytics are temporarily unavailable for this account."}</p>
+          {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
+        </div></div>;
+    return { id: row.id, platform: row.platform, label, handle, status, href, content: <>{content}{ownHistory && anchorHistory}</> };
+  }));
+
+  return <CreatorReport key={accountId + ":" + (snapshot ?? "")} initialAccountId={accountId} panels={panels}
+    name={creator?.data?.display_name ?? account.profile_display_name ?? account.handle ?? "Creator analytics"}
+    platformsUnavailable={Boolean(linkedAccounts?.error)} />;
 }
