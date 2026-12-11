@@ -5,7 +5,7 @@ import copy from "./copy.json";
 import { allowedFeatures } from "./access";
 import { exploreCookie, guideStep } from "./preferences";
 import { Explore } from "./explore";
-import { FeatureBrief, FeatureGuide } from "./details";
+import { FeatureBrief, FeatureCard, FeatureGuide } from "./details";
 import "./explore.css";
 import "./integration.css";
 
@@ -21,6 +21,7 @@ export async function ExplorePage({ slug, query }: { slug?: string; query: Recor
   return <Explore key={`${language}:${slug || "catalog"}:${feature.id}`} copy={labels}
     features={features.map(({ id, slug, title, category, summary, preview }) => ({ id, slug, title, category, summary, preview }))}
     briefs={slug ? [] : features.map(f => <FeatureBrief key={f.id} feature={f} language={language} copy={labels} allowed={allowed} />)}
+    cards={slug ? [] : features.map((f, i) => <FeatureCard key={f.id} feature={f} language={language} copy={labels} allowed={allowed} index={i} />)}
     guide={slug ? <FeatureGuide feature={feature} language={language} copy={labels} allowed={allowed} step={step} /> : null}
     allowed={allowed} language={language} selectedId={feature.id} reader={Boolean(slug)} step={step}
     always={preference === "always"} welcome={!preference} />;
