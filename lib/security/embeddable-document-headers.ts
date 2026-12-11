@@ -24,10 +24,3 @@ export const EMBEDDABLE_DOCUMENT_FRAME_HEADERS = {
     "upgrade-insecure-requests",
   ].join("; "),
 } as const;
-
-/** Issued documents are inert snapshots, embedded only by the same application. */
-export const SAVED_DOCUMENT_FRAME_HEADERS = {
-  "X-Frame-Options": "SAMEORIGIN",
-  "Cache-Control": "private, no-store",
-  "Content-Security-Policy": "sandbox allow-same-origin; default-src 'none'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
-} as const;

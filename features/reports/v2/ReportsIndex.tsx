@@ -1,6 +1,7 @@
 // Inherits the client boundary from ReportsHubView.
 import "./reports.css";
 import { DiscoverySuiteMasthead } from "@/features/discovery/components/design-system/discovery-suite-masthead";
+import { ThinkwayLogo } from "@/components/brand/thinkway-logo";
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -289,6 +290,7 @@ function Header({ reports, settingsHref, known = true, navigation }: {
 }) {
   return (
     <DiscoverySuiteMasthead title="Performance reports" appearance="campaign"
+      titleSlot={<><Link href="/media" aria-label="Thinkway home"><ThinkwayLogo compact /></Link><h1>Performance reports</h1></>}
       hideJump freezeOnScroll={false}
       subtitle={known ? catalogueSummary(reports) : 'Finance, commercial, cash, talent and planning'}
       trailing={<nav className="rp-head__n" aria-label="Related pages">
