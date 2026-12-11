@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getDiscoveryShortlists } from "@/features/discovery/queries";
 import { AnalyticsReport } from "@/features/profile-analytics/report";
 import { ProfileAnalyticsActions } from "@/features/profile-analytics/actions";
@@ -59,14 +58,14 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
     }
   }
 
-  return <DashboardShell title="Profile Analytics" hidePageHeader platformV6 mainClassName="bg-white p-0 md:p-0">
+  return <>
     <AnalyticsReport document={report} reportHref={analyticsReportLink(accountId, selected)}
       accountLabel={account.profile_display_name ?? account.handle ?? account.platform} platform={account.platform}
       platformLabel={platformLabel(account.platform)} savedAt={saved.fetched_at} relatedLinks={links}
       allowContact={auth.roleSlug === "admin" || auth.roleSlug === "super_admin"}
       shortlistAction={account.influencer_id ? <ReportShortlist influencerId={account.influencer_id} accountId={accountId} options={shortlists} /> : undefined}
       headerActions={<><Link className={styles.quietButton} href="#history">Analytics history</Link>
-        <ProfileAnalyticsActions accountId={accountId} reportToolbar /></>} />
+        <ProfileAnalyticsActions accountId={accountId} toolbarButtonClassName={styles.outlineButton} /></>} />
     <section id="history" className={styles.historySection}>
       <h2>Analytics history</h2>
       <ul className="space-y-2">{rows.map(row => <li key={row.snapshot_id}><Link
@@ -75,5 +74,5 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
       </Link></li>)}</ul>
       {admin && <ProfileAnalyticsActions accountId={accountId} reprocessRequestId={rows.find(row => row.snapshot_id === selected)?.id} reprocessOnly />}
     </section>
-  </DashboardShell>;
+  </>;
 }

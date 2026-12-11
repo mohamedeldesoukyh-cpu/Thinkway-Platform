@@ -282,11 +282,3 @@ export function AvatarImage({ url }: { url: string }) {
   return <img src={url} alt="" referrerPolicy="no-referrer" className={styles.avatarPhoto}
     onError={event => { event.currentTarget.hidden = true; }} />;
 }
-export function ReportSkeleton() {
-  return <div className={styles.report} role="status" aria-label="Loading Profile Analytics">
-    <div className={styles.skeleton} aria-hidden="true">
-      <i /><b /><b /><b /><b />
-      <div className={styles.leadMetrics}><strong /><strong /><strong /></div>
-    </div>
-  </div>;
-}

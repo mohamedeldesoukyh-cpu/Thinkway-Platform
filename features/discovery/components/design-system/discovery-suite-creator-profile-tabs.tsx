@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { CreatorQuotationHistory } from "./creator-quotation-history";
 import { sortRecentPublications } from "@/lib/creators/sort-recent-publications";

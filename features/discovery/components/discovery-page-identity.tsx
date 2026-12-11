@@ -13,14 +13,8 @@ import {
 
 import { cn } from "@/lib/utils";
 
-export type DiscoveryPageKey =
-  | "search"
-  | "compare"
-  | "intelligence"
-  | "shortlists"
-  | "quotations"
-  | "campaign-match"
-  | "import";
+import { DISCOVERY_NAV_PAGES, type DiscoveryPageKey } from "./discovery-nav-pages";
+export type { DiscoveryPageKey } from "./discovery-nav-pages";
 
 export type DiscoveryPageIdentity = {
   key: DiscoveryPageKey;
@@ -35,11 +29,8 @@ export type DiscoveryPageIdentity = {
   iconSolidClass?: string;
 };
 
-export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIdentity> = {
+const DISCOVERY_PAGE_DETAILS: Record<DiscoveryPageKey, Omit<DiscoveryPageIdentity, "key" | "href" | "navLabel">> = {
   search: {
-    key: "search",
-    href: "/discovery/search",
-    navLabel: "Search",
     title: "Creator Search",
     description: "Browse, filter, and shortlist creators across platforms.",
     icon: SearchIcon,
@@ -48,9 +39,6 @@ export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIden
     iconSolidClass: "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300",
   },
   compare: {
-    key: "compare",
-    href: "/discovery/compare",
-    navLabel: "Compare",
     title: "Creator Comparison",
     description: "Compare creators side by side across metrics and platforms.",
     icon: ArrowLeftRightIcon,
@@ -59,9 +47,6 @@ export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIden
     iconSolidClass: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300",
   },
   intelligence: {
-    key: "intelligence",
-    href: "/discovery/intelligence/library",
-    navLabel: "Intelligence",
     title: "Campaign Intelligence Library",
     description: "Shared brief intelligence for Discovery, campaigns, Studio, and AI workflows.",
     icon: BrainIcon,
@@ -70,9 +55,6 @@ export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIden
     iconSolidClass: "bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300",
   },
   shortlists: {
-    key: "shortlists",
-    href: "/discovery/shortlists",
-    navLabel: "Shortlists",
     title: "Shortlists",
     description: "Build, review, approve, and move creators into campaigns.",
     icon: ListChecksIcon,
@@ -81,9 +63,6 @@ export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIden
     iconSolidClass: "bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300",
   },
   quotations: {
-    key: "quotations",
-    href: "/discovery/quotations",
-    navLabel: "Client Quotations",
     title: "Client Quotations",
     description: "Serial-numbered quotations (QT-YYYY-NNNN). Totals reported in EGP.",
     icon: FileTextIcon,
@@ -93,9 +72,6 @@ export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIden
       "bg-[var(--amber-bg)] text-[var(--amber-text)] dark:bg-amber-950/50 dark:text-amber-300",
   },
   "campaign-match": {
-    key: "campaign-match",
-    href: "/discovery/campaign-match",
-    navLabel: "Campaign Match",
     title: "Campaign Match",
     description: "Match discovered creators to campaign briefs with AI scoring.",
     icon: RadarIcon,
@@ -104,9 +80,6 @@ export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIden
     iconSolidClass: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300",
   },
   import: {
-    key: "import",
-    href: "/discovery/import",
-    navLabel: "Import Center",
     title: "Discovery Import Center",
     description: "Upload creator datasets from agencies, platforms, or clients.",
     icon: UploadIcon,
@@ -116,45 +89,9 @@ export const DISCOVERY_PAGE_IDENTITY: Record<DiscoveryPageKey, DiscoveryPageIden
   },
 };
 
-export const DISCOVERY_SUB_NAV_PAGES: DiscoveryPageIdentity[] = [
-  DISCOVERY_PAGE_IDENTITY.search,
-  DISCOVERY_PAGE_IDENTITY.compare,
-  DISCOVERY_PAGE_IDENTITY.intelligence,
-  DISCOVERY_PAGE_IDENTITY.shortlists,
-  DISCOVERY_PAGE_IDENTITY.quotations,
-  DISCOVERY_PAGE_IDENTITY["campaign-match"],
-  DISCOVERY_PAGE_IDENTITY.import,
-];
-
-/** Pack / shell nav active match — Search, Intelligence, Shortlists, Client Quotations, Campaign Match, Import Center. */
-export function isDiscoveryNavPageActive(
-  activeHref: string,
-  page: DiscoveryPageIdentity
-): boolean {
-  if (activeHref === page.href) return true;
-  if (page.key === "intelligence" && activeHref.startsWith("/discovery/intelligence")) {
-    return true;
-  }
-  if (page.key === "shortlists" && activeHref.startsWith("/discovery/shortlists")) {
-    return true;
-  }
-  if (page.key === "quotations" && activeHref.startsWith("/discovery/quotations")) {
-    return true;
-  }
-  if (page.key === "search" && activeHref.startsWith("/discovery/search")) {
-    return true;
-  }
-  if (page.key === "import" && activeHref.startsWith("/discovery/import")) {
-    return true;
-  }
-  if (
-    page.key === "campaign-match" &&
-    activeHref.startsWith("/discovery/campaign-match")
-  ) {
-    return true;
-  }
-  return false;
-}
+export const DISCOVERY_PAGE_IDENTITY = Object.fromEntries(
+  DISCOVERY_NAV_PAGES.map((page) => [page.key, { ...page, ...DISCOVERY_PAGE_DETAILS[page.key] }]),
+) as Record<DiscoveryPageKey, DiscoveryPageIdentity>;
 
 type DiscoveryPageIconBadgeProps = {
   identity: DiscoveryPageIdentity;

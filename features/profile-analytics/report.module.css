@@ -360,9 +360,6 @@ a.related:hover { background: var(--chip); }
 
 @media print {
   @page { size: A4; margin: 14mm 12mm 16mm; }
-  :global(body:has([data-analytics-print])) { background: white !important; overflow: visible !important; }
-  :global(body:has([data-analytics-print])) :global(:is([data-desktop-chrome],[data-mobile-chrome],[data-app-sidebar-root],.mobile-app-navigation,aside:not([data-report-safety]))) { display: none !important; }
-  :global(body:has([data-analytics-print])) :global(:has([data-analytics-print])) { height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; }
   .report { max-inline-size: none; padding: 0; font-size: 11.5px; print-color-adjust: exact; }
   .report *, .report *::before, .report *::after { animation: none !important; transition: none !important; }
   .heroBar,.headerActions,.sticky,.railButtons,.railProgress,.tabs,.tipButton,.feedback,.monthButtons,.tooltip,.toast,.menu,.details,.historySection { display: none !important; }

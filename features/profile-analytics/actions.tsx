@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import styles from "./report.module.css";
 
 type Summary = {
   canGenerate: boolean;
@@ -21,7 +20,7 @@ const statusLabels: Record<string, string> = {
   cancelled: "Analysis cancelled",
 };
 
-export function ProfileAnalyticsActions({ accountId, reprocessRequestId, reportToolbar = false, reprocessOnly = false }: { accountId: string; reprocessRequestId?: string; reportToolbar?: boolean; reprocessOnly?: boolean }) {
+export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbarButtonClassName, reprocessOnly = false }: { accountId: string; reprocessRequestId?: string; toolbarButtonClassName?: string; reprocessOnly?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<Summary>();
   const [confirmation, setConfirmation] = useState<{token: string; identifier: string; platform: string}>();
@@ -83,20 +82,20 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, reportT
   const followers = data.summary?.followers ?? data.summary?.subscribers;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {!reportToolbar && data.report && <Link className="font-semibold underline" href={data.report}>View Profile Analytics</Link>}
-      {!reportToolbar && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
-      {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className={reportToolbar ? styles.outlineButton : "rounded-md border px-3 py-1.5"}>
-        {data.report ? (reportToolbar ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Profile Analytics"}
+      {!toolbarButtonClassName && data.report && <Link className="font-semibold underline" href={data.report}>View Profile Analytics</Link>}
+      {!toolbarButtonClassName && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
+      {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className={toolbarButtonClassName ?? "rounded-md border px-3 py-1.5"}>
+        {data.report ? (toolbarButtonClassName ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Profile Analytics"}
       </button>}
       {confirmation && <div role="group" aria-label="Confirm premium analysis" className="basis-full rounded-md border p-3">
         <p>Analyze @{confirmation.identifier} on {confirmation.platform}? This reserves one analysis from the monthly Phyllo allowance.</p>
         <button type="button" disabled={busy} onClick={() => void submit("confirm")} className="me-3 font-semibold underline">Confirm analysis</button>
         <button type="button" disabled={busy} onClick={() => setConfirmation(undefined)}>Cancel</button>
       </div>}
-      {!reportToolbar && data.analyzedAt && <span className="basis-full text-xs text-muted-foreground">Phyllo · {new Date(data.analyzedAt).toLocaleDateString()}
+      {!toolbarButtonClassName && data.analyzedAt && <span className="basis-full text-xs text-muted-foreground">Phyllo · {new Date(data.analyzedAt).toLocaleDateString()}
         {typeof followers === "number" && " · " + new Intl.NumberFormat().format(followers) + (data.summary?.followers == null ? " subscribers" : " followers")}
       </span>}
-      {!reportToolbar && data.summary && <div className="basis-full space-y-1 text-xs text-muted-foreground">
+      {!toolbarButtonClassName && data.summary && <div className="basis-full space-y-1 text-xs text-muted-foreground">
         {typeof data.summary.displayName === "string" && <p>{data.summary.displayName}{data.summary.verified === true && " · Verified"}</p>}
         {typeof data.summary.bio === "string" && <p className="line-clamp-2">{data.summary.bio}</p>}
         {Array.isArray(data.summary.topAudience) && data.summary.topAudience.length > 0 &&
