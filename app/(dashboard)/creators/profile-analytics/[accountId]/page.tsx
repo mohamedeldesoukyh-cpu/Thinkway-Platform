@@ -117,7 +117,7 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
             {(!ownHistory || rows.length > 0) && <Link className={styles.quietButton} href={historyLink} prefetch={false}>Analytics history</Link>}
             {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
           </>} />
-      : <div className={styles.report}><div className={styles.platformEmpty}>
+      : <div className={styles.report}><div className={styles.unavailable}>
           <h2>{label}{handle && " · @" + handle}</h2>
           <p>{status === "missing" ? "No saved analytics yet for this account." : "Saved analytics are temporarily unavailable for this account."}</p>
           {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}

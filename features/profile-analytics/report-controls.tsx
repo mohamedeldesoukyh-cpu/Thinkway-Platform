@@ -203,6 +203,51 @@ export function PriceFeedback() {
   </div>;
 }
 
+export function CreatorPlatformTabs({ panels, initialAccountId, heading, printIndex }: {
+  panels: Array<{ id: string; label: ReactNode; status: string; href: string; content: ReactNode }>;
+  initialAccountId: string;
+  heading: ReactNode;
+  printIndex: ReactNode;
+}) {
+  const id = useId();
+  const [selected, setSelected] = useState(initialAccountId);
+  const active = panels.find(panel => panel.id === selected) ?? panels[0];
+  if (!active) return null;
+  const tabId = (account: string) => id + "-tab-" + account;
+  const panelId = (account: string) => id + "-panel-" + account;
+
+  return <div data-analytics-print>
+    <header className={styles.report}>
+      <div className={styles.heroBar}>
+        <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
+        <ExportReport reportHref={active.href} />
+      </div>
+      {heading}
+      <div role="tablist" aria-label="Creator platforms" data-creator-tabs>
+        {panels.map((panel, index) => <button key={panel.id} type="button" role="tab" id={tabId(panel.id)}
+          className={styles.outlineButton} aria-controls={panelId(panel.id)} aria-selected={panel === active}
+          tabIndex={panel === active ? 0 : -1} onClick={() => setSelected(panel.id)}
+          onKeyDown={event => {
+            const rtl = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+            const delta = event.key === "ArrowRight" ? rtl : event.key === "ArrowLeft" ? -rtl : 0;
+            if (!delta && event.key !== "Home" && event.key !== "End") return;
+            event.preventDefault();
+            const next = event.key === "Home" ? 0 : event.key === "End" ? panels.length - 1
+              : (index + delta + panels.length) % panels.length;
+            const nextId = panels[next].id;
+            setSelected(nextId);
+            document.getElementById(tabId(nextId))?.focus();
+          }}>{panel.label}</button>)}
+      </div>
+      {printIndex}
+    </header>
+    {panels.map(panel => <div key={panel.id} role="tabpanel" id={panelId(panel.id)} aria-labelledby={tabId(panel.id)}
+      tabIndex={0} data-inactive={panel !== active} data-report-status={panel.status}>
+      {panel.content}
+    </div>)}
+  </div>;
+}
+
 export function ExportReport({ reportHref }: { reportHref: string }) {
   const [toast, setToast] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);

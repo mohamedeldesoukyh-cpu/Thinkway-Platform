@@ -65,18 +65,11 @@
 .report :focus-visible, .menu [role=menuitem]:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
 .caption, .empty { color: var(--muted); font-size: 12.5px; }
 .empty { padding-block-start: 10px; }
-.creatorHeading { padding-block: 22px 12px; }
-.creatorHeading [role=status] { color: var(--muted); margin-block-start: 6px; }
-.platformTabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 12px; border-bottom: 1px solid var(--line); }
-.platformTabs button { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; max-inline-size: 90%; text-align: start; overflow-wrap: anywhere; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 8px; }
-.platformTabs button > :first-child { flex: none; inline-size: 22px; block-size: 22px; object-fit: contain; }
-.platformTabs button[aria-selected=true] { border-color: var(--blue); background: var(--blue-soft); color: var(--blue-strong); }
-.platformTabs small { display: block; color: var(--muted); font-size: 11px; }
-.platformEmpty { margin-block: 20px; padding: 24px; border: 1px solid var(--line); border-radius: 12px; }
-.platformEmpty p { margin-block: 8px; color: var(--muted); }
-@media screen {
-  .platformPanel[data-inactive=true] { display: none; }
-}
+[data-creator-tabs] { display: flex; overflow-x: auto; gap: 8px; padding: 4px; }
+[data-creator-tabs] button { text-align: start; flex: none; }
+[data-creator-tabs] img { width: 22px; height: 22px; }
+[data-creator-tabs] [aria-selected=true] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-strong); }
+@media screen { [data-report-status][data-inactive=true] { display: none; } }
 .hero { padding-block-end: 26px; }
 .heroBar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-block: 16px 14px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .heroBar strong, .heroBar :is(.quietButton,.outlineButton) { font-weight: 600; color: var(--ink); }
@@ -374,12 +367,8 @@ a.related:hover { background: var(--chip); }
   .report *, .report *::before, .report *::after { animation: none !important; transition: none !important; }
   .heroBar,.headerActions,.sticky,.railButtons,.railProgress,.tabs,.tipButton,.feedback,.monthButtons,.tooltip,.toast,.menu,.details,.historySection { display: none !important; }
   .printOnly { display: block; font-size: 12px; color: var(--muted); margin-block-end: 10px; }
-  .creatorHeading { padding-block: 0 8px; }
-  .platformTabs, .platformPanel:not([data-report-status=saved]) { display: none; }
-  .platformIndex { padding: 8px 0 16px; border-bottom: 1px solid var(--line); break-inside: avoid; }
-  .platformIndex h2 { font-size: 14px; margin-block-end: 4px; }
-  .platformIndex ul { display: flex; flex-wrap: wrap; gap: 2px 18px; list-style: none; padding: 0; }
-  .platformPanel[data-report-status=saved] ~ .platformPanel[data-report-status=saved] { break-before: page; }
+  [data-creator-tabs], [data-report-status]:not([data-report-status=saved]) { display: none; }
+  [data-report-status=saved] ~ [data-report-status=saved] { break-before: page; }
   .identity { padding-block-start: 8px; }
   .hero { padding-block-end: 0; }
   .section:not(:first-of-type) { break-before: page; border-top: 0; margin-block-start: 0; padding-block-start: 0; }
