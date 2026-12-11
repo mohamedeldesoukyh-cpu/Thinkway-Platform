@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
+import { BadgeCheck, ChevronRight } from "lucide-react";
 
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
+import { THINKWAY_LOGO_PUBLIC_PATHS } from "@/lib/reports/document/thinkway-report-logo";
 import { AudienceTabs } from "./audience-tabs";
-import { AvatarImage, ContentRail, PrintDate, ReportNavigation, ReportTooltip } from "./report-controls";
+import { AvatarImage, ContentRail, PrintDate, ReportNavigation, ReportTooltip, ThumbnailImage } from "./report-controls";
 import { DonutInspector } from "./chart-inspector";
 import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
@@ -38,6 +39,20 @@ function safeLink(value: unknown) {
 function displayDate(value: unknown) {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return null;
   return dateFormat.format(new Date(value));
+}
+
+export function PrintHeader({ platform, date, provider }: { platform: string; date?: string | null; provider?: string }) {
+  return <div className={styles.printHeader}>
+    <div className={styles.printBrand}>
+      <img src={THINKWAY_LOGO_PUBLIC_PATHS.light} alt="Thinkway" />
+      <strong>Profile Analytics</strong>
+    </div>
+    <div className={styles.printDetails}>
+      <strong>{platform}</strong>
+      {date && <span>{provider ? provider + " snapshot saved " : "Saved "}{date}</span>}
+      <span>Exported <PrintDate /></span>
+    </div>
+  </div>;
 }
 
 export function ReportFreshness({ savedAt, asOf }: { savedAt?: string | null; asOf: number }) {
@@ -106,7 +121,7 @@ export function SavedFacebookProfile({ name, handle, values, savedAt, actions }:
   const hasSecondary = secondary.some(([key]) => values[key] != null);
   return <section className={styles.report}>
     <header className={styles.hero}>
-      <div className={styles.printOnly}>Thinkway Profile Analytics · Facebook{date && " · Saved " + date} · Exported <PrintDate /></div>
+      <PrintHeader platform="Facebook" date={date} />
       <div className={styles.identity}>
         <div className={styles.identityPerson}><Avatar url={null} name={name} platform="facebook" size="hero" />
           <div className={styles.identityText}><h1>{name}</h1>
@@ -154,8 +169,17 @@ function Avatar({ url, name, platform, size }: { url: string | null; name: strin
     <span>{(initials.length === 1 ? initials[0].slice(0, 2) : initials.map(part => part[0]).join("")).toUpperCase()}</span>
     {url && <AvatarImage url={url} />}
     {size === "hero" && <svg className={styles.avatarRing} viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" pathLength="1" /></svg>}
-    {size !== "post" && <span className={styles.platformBadge}><PlatformIcon platform={platform} variant="logo" size="xs" /></span>}
+    {size !== "post" && <span className={styles.platformBadge}><ReportPlatformMark platform={platform} /></span>}
   </span>;
+}
+
+function ReportPlatformMark({ platform }: { platform: string }) {
+  if (platform !== "instagram") return <PlatformIcon platform={platform} variant="logo" size="xs" className={styles.platformMark} />;
+  return <svg className={styles.platformMark} viewBox="0 0 24 24" fill="none" stroke="#E1306C" strokeWidth="2" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.5" cy="6.8" r="1.1" fill="#E1306C" stroke="none" />
+  </svg>;
 }
 
 function ContentGroup({ name, rows, avatar, creatorName, platform }: { name: string; rows: unknown; avatar: string | null; creatorName: string; platform: string }) {
@@ -167,19 +191,21 @@ function ContentGroup({ name, rows, avatar, creatorName, platform }: { name: str
     const caption = [item.title, item.description, item.caption].find(value => typeof value === "string" && value.trim()) as string | undefined;
     const date = displayDate(item.published_at);
     const engagement = object(item.engagement);
-    const kind = typeof item.content_type === "string" ? humanize(item.content_type) : null;
+    const contentType = item.content_type ?? item.type;
+    const kind = typeof contentType === "string" ? humanize(contentType.toLowerCase()) : null;
     const card = <>
       <div className={styles.thumbnail}>
-        {image ? <img src={image} loading={index < 6 ? "eager" : "lazy"} referrerPolicy="no-referrer" alt="" /> : <ImageIcon aria-hidden="true" />}
+        <ThumbnailImage url={image} eager={index < 6} />
         <span className={styles.postRank}>{index + 1}</span>{kind && <span className={styles.postKind}>{kind}</span>}
       </div>
       <div className={styles.contentBody}>
         <div className={styles.postMeta}><Avatar name={creatorName} url={avatar} platform={platform} size="post" />
         <span>{date ? <time dateTime={String(item.published_at)}>{date}</time> : "—"}</span>
-        <PlatformIcon platform={platform} variant="logo" size="xs" /></div>
+        <ReportPlatformMark platform={platform} /></div>
         <p className={styles.postCaption} data-missing={!caption}>{caption ?? "No caption"}</p>
         <div className={styles.contentMetrics}>{Object.entries(engagement).flatMap(([key,value]) =>
           number(value) ? [<span key={key} title={formatPoint(value)}><b>{formatMetric(value)}</b> {key.replace(/_count$/, "").replaceAll("_", " ")}</span>] : [])}</div>
+        {link && <span className={styles.printPostLink}>View original post <span aria-hidden="true">↗</span></span>}
       </div>
     </>;
     return link ? <a className={styles.contentCard} key={index} href={link} target="_blank" rel="noreferrer">{card}</a>
@@ -206,15 +232,16 @@ function RelatedProfiles({ title, description, data, platform, links }: {
     const handle = profile.platform_username ?? profile.username;
     if (typeof handle !== "string" || !handle.trim()) return [];
     const key = handle.replace(/^@/, "");
-    return [{ key, image: safeLink(profile.image_url), size: profile.follower_count ?? profile.subscriber_count, isSubscriber: profile.follower_count == null }];
+    return [{ key, image: safeLink(profile.image_url), url: safeLink(profile.url), size: profile.follower_count ?? profile.subscriber_count, isSubscriber: profile.follower_count == null }];
   });
   return <Panel title={title} description={description} small>
-    {profiles.length ? <ul className={styles.relatedList}>{profiles.map(({key,image,size,isSubscriber},index) => {
-      const href = links[key.toLowerCase()];
+    {profiles.length ? <ul className={styles.relatedList}>{profiles.map(({key,image,url,size,isSubscriber},index) => {
+      const internal = links[key.toLowerCase()];
+      const href = internal ?? url;
       const row = <><Avatar url={image} name={"@" + key} platform={platform} size="related" />
         <strong>@{key}</strong>{number(size) && <small title={formatPoint(size)}>{formatMetric(size)} {isSubscriber ? "subscribers" : "followers"}</small>}
         {href && <ChevronRight aria-hidden="true" size={16} />}</>;
-      return <li key={index}>{href ? <a className={styles.related} href={href}>{row}</a> : <div className={styles.related}>{row}</div>}</li>;
+      return <li key={index}>{href ? <a className={styles.related} href={href} target={internal ? undefined : "_blank"} rel={internal ? undefined : "noreferrer"}>{row}</a> : <div className={styles.related}>{row}</div>}</li>;
     })}</ul> : <p className={styles.empty}>No similar creators were supplied for this snapshot.</p>}
   </Panel>;
 }
@@ -302,13 +329,13 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
 
   return <div className={styles.report} data-print-full={fullPrint}>
     <header className={styles.hero}>
-      <div className={styles.printOnly}>Thinkway Profile Analytics · {platformLabel}{date && " · Phyllo snapshot saved " + date} · Exported <PrintDate /></div>
+      <PrintHeader platform={platformLabel} date={date} provider="Phyllo" />
       <div className={styles.identity}>
         <div className={styles.identityPerson}><Avatar url={avatar} name={name} platform={platform} size="hero" />
           <div className={styles.identityText}><h1>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h1>
             <div className={styles.handleRow}>{username && (profileUrl ?
-              <a href={profileUrl} target="_blank" rel="noreferrer"><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</a> :
-              <span><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</span>)}
+              <a href={profileUrl} target="_blank" rel="noreferrer"><ReportPlatformMark platform={platform} />@{username}</a> :
+              <span><ReportPlatformMark platform={platform} />@{username}</span>)}
               {typeof bio === "string" && bio.trim() && <p>{bio}</p>}</div>
           </div>
         </div>

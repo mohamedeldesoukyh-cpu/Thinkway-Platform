@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { ChevronDown, Download, Link2 } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
-import { CreatorPlatformTabs, PrintDate, ReportMenu } from "./report-controls";
+import { CreatorPlatformTabs, ReportMenu } from "./report-controls";
+import { PrintHeader } from "./report";
 import styles from "./report.module.css";
 
 const statusLabels = {
@@ -58,7 +59,7 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
       <option key={panel.id} value={panel.id}>{panel.label}</option>)}</>}
     notice={platformsUnavailable && <p role="status" className={styles.caption}>Other linked platforms are temporarily unavailable.</p>}
     printIndex={<div className={styles.printOnly} style={{ paddingBlock: "0 10px", borderBottom: "1px solid var(--line)", breakInside: "avoid" }}>
-      <p>Thinkway · Creator Analytics · Exported <PrintDate /></p>
+      <PrintHeader platform="All linked platforms" />
       <h1>{name}</h1>
       <h3>Linked platforms</h3>
       <ul style={{ display: "flex", flexWrap: "wrap", gap: "2px 18px", listStyle: "none", padding: 0 }}>

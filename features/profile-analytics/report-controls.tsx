@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react";
 import styles from "./report.module.css";
 
 export function ReportNavigation({ sections, name, avatar }: {
@@ -193,6 +193,8 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
   const id = useId();
   const [selected, setSelected] = useState(initialAccountId);
   const [printScope, setPrintScope] = useState<string>();
+  const printRoot = useRef<HTMLDivElement>(null);
+  const printing = useRef(false);
   const active = panels.find(panel => panel.id === selected);
   const tabId = (account: string) => id + "-tab-" + account;
   const panelId = (account: string) => id + "-panel-" + account;
@@ -203,12 +205,28 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
     return () => window.removeEventListener("afterprint", reset);
   }, []);
 
-  function print(scope?: string) {
-    flushSync(() => setPrintScope(scope));
-    window.print();
+  async function print(scope?: string) {
+    if (printing.current) return;
+    printing.current = true;
+    let timeout: number | undefined;
+    try {
+      flushSync(() => setPrintScope(scope));
+      const images = Array.from(printRoot.current?.querySelectorAll<HTMLImageElement>(
+        ':scope > header img[alt="Thinkway"], :is([data-report-status="saved"],[data-report-status="profile"]):not([data-skip-print]) img'
+      ) ?? []).filter(image => !image.closest(`.${styles.contentRail} > :nth-child(n+7), details:not([open]), .${styles.sticky}`));
+      for (const image of images) image.loading = "eager";
+      await Promise.race([
+        Promise.allSettled([document.fonts.ready, ...images.map(image => image.decode())]),
+        new Promise<void>(resolve => { timeout = window.setTimeout(resolve, 3500); }),
+      ]);
+      window.print();
+    } finally {
+      window.clearTimeout(timeout);
+      printing.current = false;
+    }
   }
 
-  return <div data-analytics-print data-single-platform={printScope || undefined}>
+  return <div ref={printRoot} data-analytics-print data-single-platform={printScope || undefined}>
     <header className={styles.report}>
       <div className={styles.heroBar}>
         <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
@@ -334,5 +352,12 @@ export function RankScroller({ title, children, printLimit, amber }: {
 
 export function AvatarImage({ url }: { url: string }) {
   return <img src={url} alt="" referrerPolicy="no-referrer" className={styles.avatarPhoto}
-    onError={event => { event.currentTarget.hidden = true; }} />;
+    onError={event => { event.currentTarget.style.visibility = "hidden"; }} />;
+}
+
+export function ThumbnailImage({ url, eager }: { url: string | null; eager: boolean }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  return url && failedUrl !== url
+    ? <img src={url} loading={eager ? "eager" : "lazy"} referrerPolicy="no-referrer" alt="" onError={() => setFailedUrl(url)} />
+    : <span className={styles.thumbnailFallback}><ImageIcon aria-hidden="true" size={18} /><span>Preview unavailable</span></span>;
 }
