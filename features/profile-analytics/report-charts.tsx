@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { object } from "@/lib/profile-analytics/normalize";
 import { DonutInspector, FollowerSegments, HistoryInspector, PriceColumns } from "./chart-inspector";
 import { RankScroller, PriceFeedback } from "./report-controls";
@@ -169,7 +170,11 @@ export function PriceChart({ pricing, explanations }: { pricing: unknown; explan
       {entries.length > 0 && <><h3>What moves the estimate</h3><ul>{entries.map(({key,title,desc}) =>
         <li key={key}><span><strong>{title}</strong> {desc}</span></li>)}</ul></>}
     </div>
-    <div className={styles.priceChart}><PriceFeedback />
+    <div className={styles.priceChart}><PriceFeedback
+      prompt={<>Is this estimate useful?
+        <button type="button" aria-label="Yes, useful"><ThumbsUp size={15} /></button>
+        <button type="button" aria-label="No, not useful"><ThumbsDown size={15} /></button>
+      </>} confirmation={<span role="status">Thanks, your feedback helps tune the estimate.</span>} />
       <PriceColumns ranges={ranges} scale={scale} ticks={[4,3,2,1,0].map(i => format.format(i * scale / 4))} />
     </div>
   </article>;
