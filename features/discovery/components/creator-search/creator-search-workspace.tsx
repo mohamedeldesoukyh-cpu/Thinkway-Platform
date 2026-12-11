@@ -1449,6 +1449,8 @@ export function CreatorSearchWorkspace({
     setCompleteness(undefined);
     setPage(1);
     setHasMore(false);
+    setError(null);
+    setLoading(aiModeRef.current || Boolean(briefRequestRef.current) || hasNormalSearchContext({ ...filters, search: debouncedSearch }));
     // Debounce requests, not the input or clearing of stale results.
     const timer = window.setTimeout(() => {
       searchDispatchRef.current = null;
@@ -2317,6 +2319,7 @@ export function CreatorSearchWorkspace({
     [aiModeActive, filters]
   );
 
+  const searchIdle = !aiModeActive && !briefEnabled && !aiExtracting && !hasNormalSearchContext({ ...filters, search: debouncedSearch });
   const searchMastheadMetrics = useMemo(() => {
     const platformCount = new Set(
       displayCreators.flatMap((c) => c.platforms.map((p) => p.platform))
@@ -2331,11 +2334,11 @@ export function CreatorSearchWorkspace({
       ? `${headerTotal.toLocaleString()}+`
       : headerTotal;
     const metrics: Array<{ label: string; value: string | number; tone?: "g" | "r" | "y" | "s" }> = [
-      { label: "Creators", value: creatorsValue },
+      { label: "Creators", value: searchIdle ? "—" : creatorsValue },
       { label: "Selected", value: selectedCreators.length },
     ];
-    if (platformCount > 0) metrics.push({ label: "Platforms", value: platformCount });
-    if (countryCount > 0) metrics.push({ label: "Countries", value: countryCount });
+    if (!searchIdle && platformCount > 0) metrics.push({ label: "Platforms", value: platformCount });
+    if (!searchIdle && countryCount > 0) metrics.push({ label: "Countries", value: countryCount });
     if (shortlists.length > 0) metrics.push({ label: "Lists", value: shortlists.length });
     return metrics;
   }, [
@@ -2348,6 +2351,7 @@ export function CreatorSearchWorkspace({
     isExactCreatorSearch,
     selectedCreators.length,
     shortlists.length,
+    searchIdle,
   ]);
 
   const headerTotalBadge = useMemo(() => {
@@ -2367,7 +2371,7 @@ export function CreatorSearchWorkspace({
           subtitle="Browse, filter and shortlist creators across every connected platform"
           badge={
             <span className="st">
-              {headerTotalBadge}
+              {searchIdle ? "Ready to search" : headerTotalBadge}
             </span>
           }
           metrics={searchMastheadMetrics}
@@ -2479,6 +2483,8 @@ export function CreatorSearchWorkspace({
           </div>
         ) : null}
         <CreatorSearchResultList
+          welcome={searchIdle}
+          onOpenBrief={() => setBriefSidebarOpen(true)}
           creators={displayCreators}
           hybridListItems={hybridListItems}
           searchMode={aiModeActive ? searchIntent.mode : "discovery"}

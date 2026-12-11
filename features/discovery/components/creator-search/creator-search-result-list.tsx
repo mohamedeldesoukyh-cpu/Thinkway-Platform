@@ -37,11 +37,14 @@ import {
 } from "./creator-search-top-bar";
 import type { CreatorSearchSortState } from "./creator-search-types";
 import { resolveDiscoveryLoadMoreRoot } from "./creator-search-load-more-root";
+import { DiscoveryWelcome } from "./discovery-welcome";
 
 const ROW_ESTIMATE = 92;
 const SECTION_ESTIMATE = 52;
 
 type Props = {
+  welcome?: boolean;
+  onOpenBrief: () => void;
   completeness?: import("@/lib/discovery/normal-search").SearchCompleteness;
   relevanceLabel?: "Relevance" | "Match";
   showRelevance?: boolean;
@@ -162,6 +165,8 @@ const CreatorSearchVirtualRow = memo(function CreatorSearchVirtualRow({
 });
 
 export function CreatorSearchResultList({
+  welcome = false,
+  onOpenBrief,
   completeness,
   showRelevance,
   relevanceLabel = "Relevance",
@@ -203,6 +208,7 @@ export function CreatorSearchResultList({
   onToggleSelect,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const headerToolbar = <CreatorSearchToolbarControls {...toolbar} />;
 
   const listItems = useMemo<CreatorSearchHybridListItem[]>(() => {
@@ -310,14 +316,14 @@ export function CreatorSearchResultList({
   return (
     <div className="discovery-suite ds discovery-search-exact-root flex min-h-0 flex-1 flex-col">
       <div className="tw-c mb-0 shrink-0 rounded-b-none">
-        <div className="tw-ch">
+        <div className="tw-ch" style={welcome ? { display: "none" } : undefined}>
           <span className="tw-ct">Creators · {totalLabel}</span>
           <span className="tw-cs">
             {visibleCreatorIds.length} loaded · click a name for the full profile
           </span>
           <span className="tw-sp" />
         </div>
-        {headerToolbar ? <div className="cc-search-tools">{headerToolbar}</div> : null}
+        {headerToolbar ? <div ref={toolbarRef} className="cc-search-tools">{headerToolbar}</div> : null}
         {inFlightCount > 0 && onStopAllRefresh ? (
           <div className="flex justify-end pb-2">
             <Button
@@ -333,7 +339,14 @@ export function CreatorSearchResultList({
         ) : null}
       </div>
 
-      <div
+      {welcome ? <div className="min-h-0 flex-1 overflow-auto"><DiscoveryWelcome onOpenBrief={onOpenBrief} onStartExploring={() => {
+        const input = toolbarRef.current?.querySelector<HTMLInputElement>('input[aria-label="Search creators"]');
+        if (!input) return;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        input.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+        input.focus({ preventScroll: true });
+        if (!reduced) input.animate([{ boxShadow: "0 0 0 6px #1f5bf033" }, { boxShadow: "0 0 0 6px #1f5bf033", offset: .8 }, { boxShadow: "none" }], { duration: 1400 });
+      }}/></div> : <div
         ref={scrollRef}
         data-discovery-scroll
         className="discovery-search-exact-scroll min-h-0 flex-1 overflow-auto"
@@ -510,7 +523,7 @@ export function CreatorSearchResultList({
             </div>
           </div>
         ) : null}
-      </div>
+      </div>}
     </div>
   );
 }
