@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Link2, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import styles from "./report.module.css";
 
 export function ReportNavigation({ sections, name, avatar }: {
@@ -51,15 +51,11 @@ export function ReportNavigation({ sections, name, avatar }: {
       mark.style.transform = "translateX(" + current.offsetLeft + "px)";
     }
     layout();
-    const observer = new ResizeObserver(layout);
-    observer.observe(nav);
-    observer.observe(current);
-    if (nav.scrollWidth > nav.clientWidth && current.offsetLeft + current.offsetWidth > nav.scrollLeft + nav.clientWidth) {
-      nav.scrollTo({ left: current.offsetLeft + current.offsetWidth - nav.clientWidth, behavior: "instant" });
-    } else if (current.offsetLeft < nav.scrollLeft) {
-      nav.scrollTo({ left: current.offsetLeft, behavior: "instant" });
+    window.addEventListener("resize", layout);
+    if (current.offsetLeft < nav.scrollLeft || current.offsetLeft + current.offsetWidth > nav.scrollLeft + nav.clientWidth) {
+      nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
     }
-    return () => observer.disconnect();
+    return () => window.removeEventListener("resize", layout);
   }, [active]);
 
   return <div ref={navigation} className={styles.sticky}>
@@ -91,14 +87,14 @@ export function ContentRail({ title, count, children }: { title: string; count: 
       if (!element) return;
       const offset = Math.abs(element.scrollLeft);
       const width = element.clientWidth / element.scrollWidth * 100;
-      const box = element.getBoundingClientRect();
-      const visible = Array.from(element.children).flatMap((child, index) => {
-        const bounds = child.getBoundingClientRect();
-        return Math.min(box.right, bounds.right) - Math.max(box.left, bounds.left) >= bounds.width - 2 ? [index + 1] : [];
-      });
+      const card = (element.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
+      const gap = 14;
+      const step = card + gap;
+      const first = Math.min(count, Math.ceil((offset - 2) / step) + 1);
+      const last = Math.min(count, Math.max(first, Math.floor((offset + element.clientWidth + gap + 2) / step)));
       setPosition({
         start: offset <= 1, end: offset + element.clientWidth >= element.scrollWidth - 2,
-        first: visible[0] ?? 1, last: visible.at(-1) ?? count,
+        first, last,
         offset: offset / element.scrollWidth * 100, width,
       });
     }
@@ -176,20 +172,21 @@ export function ReportTooltip({ title, children, label, text }: { title: string;
   </>;
 }
 
-export function PriceFeedback() {
+export function PriceFeedback({ prompt, confirmation }: { prompt: ReactNode; confirmation: ReactNode }) {
   const [answered, setAnswered] = useState(false);
-  return <div className={styles.feedback}>
-    {answered ? <span role="status">Thanks, your feedback helps tune the estimate.</span> : <>Is this estimate useful?
-      <button type="button" aria-label="Yes, useful" onClick={() => setAnswered(true)}><ThumbsUp size={15} /></button>
-      <button type="button" aria-label="No, not useful" onClick={() => setAnswered(true)}><ThumbsDown size={15} /></button></>}
+  return <div className={styles.feedback} onClick={event => {
+    if ((event.target as Element).closest("button")) setAnswered(true);
+  }}>
+    {answered ? confirmation : prompt}
   </div>;
 }
 
 const ReportPrint = createContext<(scope?: string) => void>(() => window.print());
 
-export function CreatorPlatformTabs({ panels, initialAccountId, notice, printIndex }: {
-  panels: Array<{ id: string; label: ReactNode; option: string; status: string; toolbar?: ReactNode; content: ReactNode }>;
+export function CreatorPlatformTabs({ panels, initialAccountId, options, notice, printIndex }: {
+  panels: Array<{ id: string; label: ReactNode; status: string; toolbar?: ReactNode; content: ReactNode }>;
   initialAccountId: string;
+  options: ReactNode;
   notice?: ReactNode;
   printIndex: ReactNode;
 }) {
@@ -220,7 +217,7 @@ export function CreatorPlatformTabs({ panels, initialAccountId, notice, printInd
       {panels.length > 1 && <div data-platform-switcher>
         <label className={styles.caption}>Platform{" "}
           <select className={styles.outlineButton} value={selected} onChange={event => setSelected(event.target.value)}>
-            <option value="">All platforms</option>{panels.map(panel => <option key={panel.id} value={panel.id}>{panel.option}</option>)}
+            {options}
           </select>
         </label>
         <div role="tablist" aria-label="Creator platforms" data-creator-tabs>
@@ -255,11 +252,14 @@ export function CreatorPlatformTabs({ panels, initialAccountId, notice, printInd
   </div>;
 }
 
-export function ExportReport({ href, accountId }: { href: string; accountId?: string }) {
+export function ReportMenu({ href, accountId, children }: { href: string; accountId?: string; children: ReactNode }) {
   const print = useContext(ReportPrint);
   const [toast, setToast] = useState("");
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(""), 2200);
+    return () => clearTimeout(timer);
+  }, [toast]);
   return <><details data-report-options onToggle={event => {
       if (event.currentTarget.open) event.currentTarget.querySelector("button")?.focus({ preventScroll: true });
     }}
@@ -278,29 +278,25 @@ export function ExportReport({ href, accountId }: { href: string; accountId?: st
         const current = items.findIndex(item => item === event.target);
         items[(current + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
       }
-    }}>
-    <summary data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></summary>
-    <div className={styles.menu} onClick={event => {
-      const details = event.currentTarget.parentElement as HTMLDetailsElement;
+    }}
+    onClick={async event => {
+      const button = (event.target as Element).closest<HTMLElement>("[data-report-action]");
+      if (!button) return;
+      const details = event.currentTarget;
       details.open = false;
       details.querySelector("summary")?.focus({ preventScroll: true });
+      if (button.dataset.reportAction !== "copy") {
+        print(button.dataset.reportAction === "selected" ? accountId : undefined);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(new URL(href, location.origin).href);
+        setToast("Link copied");
+      } catch {
+        setToast("Couldn’t copy the link. Try again.");
+      }
     }}>
-      <button type="button" className={styles.menuItem} onClick={() => {
-        void navigator.clipboard.writeText(new URL(href, window.location.origin).href)
-          .then(() => "Link copied", () => "Couldn’t copy the link. Try again.")
-          .then(message => {
-            clearTimeout(timer.current);
-            setToast(message);
-            timer.current = setTimeout(() => setToast(""), 2200);
-          });
-      }}><Link2 aria-hidden="true" /><span><strong>Copy saved report link</strong><small>Opens this snapshot for signed-in teammates only</small></span></button>
-      {accountId && <button type="button" className={styles.menuItem} onClick={() => print(accountId)}>
-        <Download aria-hidden="true" /><span><strong>Save selected platform as PDF</strong><small>Uses this saved report, no new credits</small></span>
-      </button>}
-      <button type="button" className={styles.menuItem} onClick={() => print()}>
-        <Download aria-hidden="true" /><span><strong>Save all platforms as PDF</strong><small>Includes every linked platform with saved data</small></span>
-      </button>
-    </div>
+    {children}
   </details>{toast && createPortal(<div role="status" className={styles.toast}>{toast}</div>, document.body)}</>;
 }
 

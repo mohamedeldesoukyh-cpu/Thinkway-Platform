@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { ChevronDown, Download, Link2 } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
-import { CreatorPlatformTabs, PrintDate } from "./report-controls";
+import { CreatorPlatformTabs, PrintDate, ReportMenu } from "./report-controls";
 import styles from "./report.module.css";
 
 const statusLabels = {
@@ -20,6 +21,23 @@ export type CreatorReportPanel = {
   content: ReactNode;
 };
 
+export function ExportReport({ href, accountId }: { href: string; accountId?: string }) {
+  return <ReportMenu href={href} accountId={accountId}>
+    <summary data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></summary>
+    <div className={styles.menu}>
+      <button type="button" className={styles.menuItem} data-report-action="copy">
+        <Link2 aria-hidden="true" /><span><strong>Copy saved report link</strong><small>Opens this snapshot for signed-in teammates only</small></span>
+      </button>
+      {accountId && <button type="button" className={styles.menuItem} data-report-action="selected">
+        <Download aria-hidden="true" /><span><strong>Save selected platform as PDF</strong><small>Uses this saved report, no new credits</small></span>
+      </button>}
+      <button type="button" className={styles.menuItem} data-report-action="all">
+        <Download aria-hidden="true" /><span><strong>Save all platforms as PDF</strong><small>Includes every linked platform with saved data</small></span>
+      </button>
+    </div>
+  </ReportMenu>;
+}
+
 export function CreatorReport({ name, panels, initialAccountId, platformsUnavailable }: {
   name: string;
   panels: CreatorReportPanel[];
@@ -27,7 +45,7 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
   platformsUnavailable: boolean;
 }) {
   const entries = panels.map(({ id, platform, label, handle, status, toolbar, content }) => ({
-    id, status, toolbar, content, option: label,
+    id, status, toolbar, content,
     label: <><PlatformIcon platform={platform} size="xs" variant="logo" />
       <span title={handle ? "@" + handle + " · " + statusLabels[status] : statusLabels[status]}>
         <strong>{label}</strong>{(status === "missing" || status === "unavailable") &&
@@ -36,6 +54,8 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
   }));
 
   return <CreatorPlatformTabs panels={entries} initialAccountId={initialAccountId}
+    options={<><option value="">All platforms</option>{panels.map(panel =>
+      <option key={panel.id} value={panel.id}>{panel.label}</option>)}</>}
     notice={platformsUnavailable && <p role="status" className={styles.caption}>Other linked platforms are temporarily unavailable.</p>}
     printIndex={<div className={styles.printOnly} style={{ paddingBlock: "0 10px", borderBottom: "1px solid var(--line)", breakInside: "avoid" }}>
       <p>Thinkway · Creator Analytics · Exported <PrintDate /></p>

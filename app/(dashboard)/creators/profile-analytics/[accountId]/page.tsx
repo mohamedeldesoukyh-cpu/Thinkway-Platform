@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDiscoveryShortlists } from "@/features/discovery/queries";
-import { CreatorReport, type CreatorReportPanel } from "@/features/profile-analytics/creator-report";
+import { CreatorReport, ExportReport, type CreatorReportPanel } from "@/features/profile-analytics/creator-report";
 import { AnalyticsReport, ReportFreshness, SavedFacebookProfile } from "@/features/profile-analytics/report";
-import { ExportReport } from "@/features/profile-analytics/report-controls";
 import { ProfileAnalyticsActions } from "@/features/profile-analytics/actions";
 import { ReportShortlist } from "@/features/profile-analytics/report-shortlist";
 import styles from "@/features/profile-analytics/report.module.css";
