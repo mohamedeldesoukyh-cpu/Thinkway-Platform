@@ -1,0 +1,56 @@
+[data-report-cover-brand] { display: none; }
+
+@media print {
+  [data-profile-analytics-report] details[data-report-estimates] { display: block !important; }
+  details[data-report-estimates] summary { display: none; }
+}
+
+@media screen {
+  [data-profile-analytics-report] [data-report-cover] {
+    position: relative;
+    isolation: isolate;
+    margin-block-start: 20px;
+    padding: clamp(18px, 3vw, 38px);
+    border: 0;
+    border-radius: 18px;
+    color: #fff;
+    background: radial-gradient(circle at 98% 17%, #12419f 0, #0d2b6f 26%, transparent 48%), #08152f;
+  }
+
+  [data-profile-analytics-report] [data-report-cover-brand] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-block-end: 18px;
+    color: #d2e0ff;
+    font-size: 13px;
+  }
+
+  [data-report-cover-brand] img { display: block; height: 21px; width: auto; }
+  [data-report-cover] [data-report-cover-identity] { gap: 16px 24px; flex-wrap: wrap; }
+  [data-report-cover] [data-report-cover-person] { flex: 1 1 340px; }
+  [data-report-cover] [data-report-cover-person] h1 { font-size: clamp(23px, 4vw, 38px); color: #fff; }
+  [data-report-cover] [data-report-cover-person] :is(p, a, a:hover) { color: #d5e2ff; }
+  [data-report-cover] [data-report-cover-facts] { margin-block-start: 18px; border-color: #ffffff33; }
+  [data-report-cover] [data-report-cover-facts] dt { color: #b8cbea; }
+  [data-report-cover] [data-report-cover-facts] dd { color: #fff; }
+  [data-profile-analytics-report] [data-report-section] { border-top: 1px solid var(--line); }
+  [data-profile-analytics-report] [data-report-section-heading] { align-items: baseline; }
+  [data-report-section-heading] h2 { font-size: clamp(19px, 2.5vw, 26px); }
+  [data-report-navigation] [aria-current="location"] { box-shadow: inset 0 -2px var(--blue); }
+  [data-report-lead-metrics] > :first-child {
+    border-color: var(--blue-mid);
+    background: var(--blue-soft);
+  }
+
+  [data-report-lead-metrics] > :first-child strong { color: var(--blue-strong); }
+  [data-report-toolbar] a[download] { color: #fff; }
+
+  @media (max-width: 640px) {
+    [data-profile-analytics-report] [data-report-cover] { margin-block-start: 12px; border-radius: 14px; }
+    [data-report-cover] [data-report-cover-person] { flex-basis: 100%; }
+    [data-report-cover-brand] img { height: 17px; }
+    [data-report-toolbar] a[download] { min-block-size: 42px; }
+  }
+}

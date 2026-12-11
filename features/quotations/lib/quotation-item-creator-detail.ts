@@ -22,11 +22,11 @@ export function quotationItemCreatorRefId(item: QuotationCreatorRef): string | n
 /** Resolve a quotation line to the same unified creator record Discovery uses. */
 export async function fetchQuotationItemCreatorDetail(
   item: QuotationCreatorRef,
-  options?: { coreOnly?: boolean }
+  options?: { coreOnly?: boolean; includeSavedAnalytics?: boolean }
 ): Promise<UnifiedCreatorResult | null> {
   if (options?.coreOnly) {
     const ref = quotationItemCreatorRefId(item);
-    return ref ? loadCreatorProfile(ref) : null;
+    return ref ? loadCreatorProfile(ref, options.includeSavedAnalytics ? "discovery" : undefined) : null;
   }
   const unifiedId = item.unified_id?.trim();
   if (unifiedId) {
