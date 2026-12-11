@@ -40,7 +40,7 @@ export function ClientsListSection({
   newClientAction,
 }: ClientsListSectionProps) {
   return (
-    <div className="client-detail-suite">
+    <div className="client-detail-suite clients-list-page">
       <div className="tw-frozen">
         <div className="tw-mast">
           <div className="tw-mh">
