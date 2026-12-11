@@ -18,5 +18,5 @@ export default function DiscoveryLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <div className="discovery-suite flex h-full min-h-0 min-w-0 flex-1 flex-col">{children}</div>;
+  return <div className="discovery-suite ds flex h-full min-h-0 min-w-0 flex-1 flex-col">{children}</div>;
 }

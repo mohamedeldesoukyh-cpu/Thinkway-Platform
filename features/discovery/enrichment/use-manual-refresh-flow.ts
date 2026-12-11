@@ -47,6 +47,7 @@ export type ManualRefreshRequest = {
 };
 
 export type UseManualRefreshFlowOptions = {
+  includeSavedAnalytics?: boolean;
   onStatusChange?: (status: CreatorEnrichmentStatus) => void;
   onCreatorUpdated?: (creator: UnifiedCreatorResult) => void;
 };
@@ -92,6 +93,7 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
           void pollCreatorAfterRefresh(
             { unifiedId: request.unifiedId, influencerId: request.influencerId },
             {
+              includeSavedAnalytics: options.includeSavedAnalytics,
               onUpdated: (creator) => {
                 notifyUpdated?.(creator);
                 notifyStatus?.(resolveCreatorEnrichmentStatus(creator.enrichment_status));
@@ -130,6 +132,7 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
           void pollCreatorAfterRefresh(
             { unifiedId: request.unifiedId, influencerId: request.influencerId },
             {
+              includeSavedAnalytics: options.includeSavedAnalytics,
               onUpdated: (creator) => {
                 notifyUpdated?.(creator);
                 notifyStatus?.(resolveCreatorEnrichmentStatus(creator.enrichment_status));
@@ -160,6 +163,7 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
         void pollCreatorAfterRefresh(
           { unifiedId: request.unifiedId, influencerId: request.influencerId },
           {
+            includeSavedAnalytics: options.includeSavedAnalytics,
             onStatusChange: (syncStatus) => {
               logManualRefreshTrace("ui_poll_status", {
                 influencerId: request.influencerId,
@@ -233,7 +237,7 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
 
       toast.error("Could not refresh", { description: followUp.type === "error" ? followUp.message : result.message });
     },
-    [options.onCreatorUpdated, options.onStatusChange]
+    [options.includeSavedAnalytics, options.onCreatorUpdated, options.onStatusChange]
   );
 
   const executeRefresh = useCallback(

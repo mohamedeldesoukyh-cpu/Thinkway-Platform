@@ -48,6 +48,7 @@ const REFRESH_OPTIONS: Array<{
 ];
 
 type RefreshCreatorMenuProps = {
+  includeSavedAnalytics?: boolean;
   influencerId: string;
   unifiedId?: string | null;
   enrichmentStatus?: CreatorEnrichmentStatus | null;
@@ -68,6 +69,7 @@ export function RefreshCreatorMenu({
   variant = "outline",
   className,
   label = "Refresh",
+  includeSavedAnalytics,
   onStatusChange,
   onCreatorUpdated,
 }: RefreshCreatorMenuProps) {
@@ -82,6 +84,7 @@ export function RefreshCreatorMenu({
     requestRefresh,
     chooseRefreshSource,
   } = useManualRefreshFlow({
+    includeSavedAnalytics,
     onStatusChange,
     onCreatorUpdated,
   });
@@ -103,6 +106,7 @@ export function RefreshCreatorMenu({
     void pollCreatorAfterRefresh(
       { unifiedId, influencerId },
       {
+        includeSavedAnalytics,
         onStatusChange: (syncStatus) => {
           onStatusChange?.(syncStatusToEnrichmentStatus(syncStatus));
         },
@@ -119,7 +123,7 @@ export function RefreshCreatorMenu({
       pollActiveRef.current = false;
       onStatusChange?.("failed");
     });
-  }, [displayStatus, influencerId, onCreatorUpdated, onStatusChange, unifiedId]);
+  }, [displayStatus, includeSavedAnalytics, influencerId, onCreatorUpdated, onStatusChange, unifiedId]);
 
   return (
     <>

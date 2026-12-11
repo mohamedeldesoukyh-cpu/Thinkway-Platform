@@ -83,7 +83,7 @@ export function ClientWorkspaceShell({
   }
 
   return (
-    <div className="tw-review cw-redesign">
+    <div className="tw-review twr cw-redesign">
       <title>{`${clientLinkName(view.overview.campaignName)} | Thinkway`}</title>
       <div className="tw-review-body">
       <header className="bar">

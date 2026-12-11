@@ -6,7 +6,7 @@ export function ClientWorkspaceClosed({
   body?: string;
 } = {}) {
   return (
-    <div className="tw-review">
+    <div className="tw-review twr">
       <div className="entry-wrap">
         <div className="card entry-card" style={{ textAlign: "center" }}>
           <p className="ck">Thinkway Client Workspace</p>

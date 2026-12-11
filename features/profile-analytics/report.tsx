@@ -1,0 +1,323 @@
+import type { CSSProperties, ReactNode } from "react";
+import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
+import { PlatformIcon } from "@/lib/performance/platform-icon";
+import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
+import { AudienceTabs } from "./audience-tabs";
+import { AvatarImage, ContentRail, Entrance, ExportReport, PrintDate, ReportNavigation, ReportTooltip } from "./report-controls";
+import { DonutInspector } from "./chart-inspector";
+import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
+import styles from "./report.module.css";
+import { fullDistributionUnit, percentagePoints, readPercentUnit } from "./percent";
+
+const sections = [
+  ["performance", "Performance"],
+  ["estimates", "Price and safety"],
+  ["growth", "Growth and interests"],
+  ["audience", "Audience"],
+] as const;
+
+const factsLabels = ["Based in", "Age", "Language", "Gender", "Account"] as const;
+const contentNames: Record<string, string> = { top_contents: "Top content", recent_contents: "Recent content", sponsored_contents: "Sponsored content" };
+const averages = [
+  ["average_likes", "Average likes per post"], ["average_comments", "Average comments per post"],
+  ["average_views", "Average views per video"], ["average_reels_views", "Average views per reel"],
+] as const;
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+function safeLink(value: unknown) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function displayDate(value: unknown) {
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return null;
+  return dateFormat.format(new Date(value));
+}
+
+function humanize(value: string) {
+  return value.replaceAll("_"," ").replace(/^./, first => first.toUpperCase());
+}
+
+function DataValue({ value }: { value: unknown }) {
+  if (value == null) return <span className={styles.caption}>Unavailable</span>;
+  if (typeof value === "number") return formatPoint(value);
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "string") {
+    const url = safeLink(value);
+    return url ? <a href={url} target="_blank" rel="noreferrer">Open link</a> : value;
+  }
+  if (Array.isArray(value)) return value.length ? <ul>{value.map((item,index) => <li key={index}><DataValue value={item} /></li>)}</ul> : "No entries";
+  return <dl className={styles.fields}>{Object.entries(object(value)).map(([key,entry]) =>
+    <div key={key}><dt>{humanize(key)}</dt><dd><DataValue value={entry} /></dd></div>)}</dl>;
+}
+
+function Panel({ title, description, children, small = false }: { title: ReactNode; description?: string; children: ReactNode; small?: boolean }) {
+  return <article className={styles.panel}><h3 className={small ? styles.smallTitle : undefined}>{title}</h3>
+    {description && <p className={styles.caption}>{description}</p>}{children}</article>;
+}
+
+function ReportSection({ id, title, caption, children }: { id: string; title: string; caption: string; children: ReactNode }) {
+  return <section id={id} className={styles.section}>
+    <div className={styles.sectionHeading}><h2>{title}</h2><p>{caption}</p></div>{children}
+  </section>;
+}
+
+function Avatar({ url, name, platform, size }: { url: string | null; name: string; platform: string; size: "hero" | "compact" | "post" | "related" }) {
+  const initials = name.replace(/^@/,"").split(/\s+/).filter(Boolean).slice(0, 2);
+  return <span className={styles.avatar} data-size={size} aria-hidden="true">
+    <span>{(initials.length === 1 ? initials[0].slice(0, 2) : initials.map(part => part[0]).join("")).toUpperCase()}</span>
+    {url && <AvatarImage url={url} />}
+    {size === "hero" && <svg className={styles.avatarRing} viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" pathLength="1" /></svg>}
+    {size !== "post" && <span className={styles.platformBadge}><PlatformIcon platform={platform} variant="logo" size="xs" /></span>}
+  </span>;
+}
+
+function ContentGroup({ name, rows, avatar, creatorName, platform }: { name: string; rows: unknown; avatar: string | null; creatorName: string; platform: string }) {
+  const items = Array.isArray(rows) ? rows.map(object) : [];
+  if (!items.length) return null;
+  return <ContentRail title={contentNames[name]} count={items.length}>{items.map((item,index) => {
+    const image = safeLink(item.thumbnail_url);
+    const link = safeLink(item.url);
+    const caption = [item.title, item.description, item.caption].find(value => typeof value === "string" && value.trim()) as string | undefined;
+    const date = displayDate(item.published_at);
+    const engagement = object(item.engagement);
+    const kind = typeof item.content_type === "string" ? humanize(item.content_type) : null;
+    const card = <>
+      <div className={styles.thumbnail}>
+        {image ? <img src={image} loading={index < 6 ? "eager" : "lazy"} referrerPolicy="no-referrer" alt="" /> : <ImageIcon aria-hidden="true" />}
+        <span className={styles.postRank}>{index + 1}</span>{kind && <span className={styles.postKind}>{kind}</span>}
+      </div>
+      <div className={styles.contentBody}>
+        <div className={styles.postMeta}><Avatar name={creatorName} url={avatar} platform={platform} size="post" />
+        <span>{date ? <time dateTime={String(item.published_at)}>{date}</time> : "—"}</span>
+        <PlatformIcon platform={platform} variant="logo" size="xs" /></div>
+        <p className={styles.postCaption} data-missing={!caption}>{caption ?? "No caption"}</p>
+        <div className={styles.contentMetrics}>{Object.entries(engagement).flatMap(([key,value]) =>
+          number(value) ? [<span key={key} title={formatPoint(value)}><b>{formatMetric(value)}</b> {key.replace(/_count$/, "").replaceAll("_", " ")}</span>] : [])}</div>
+      </div>
+    </>;
+    return link ? <a className={styles.contentCard} key={index} href={link} target="_blank" rel="noreferrer">{card}</a>
+      : <article className={styles.contentCard} key={index}>{card}</article>;
+  })}</ContentRail>;
+}
+
+function TopicChips({ title, description, values, prefix }: { title: string; description: string; values: unknown; prefix: "#" | "@" }) {
+  const chips = Array.isArray(values) ? values.flatMap(value => {
+    const entry = object(value);
+    const name = typeof value === "string" ? value : entry.name;
+    return typeof name === "string" && name.trim() ? [{ name: prefix + name.replace(/^[#@]+/, ""), href: safeLink(entry.url) }] : [];
+  }) : [];
+  return <Panel title={title} description={description} small>
+    {chips.length ? <ul className={styles.chips}>{chips.map(({name,href},index) => <li key={index} data-tag={prefix === "#"}>
+      {href && prefix === "@" ? <a href={href} target="_blank" rel="noreferrer">{name}</a> : name}</li>)}</ul> : <p className={styles.empty}>No entries available.</p>}
+  </Panel>;
+}
+
+function RelatedProfiles({ title, description, data, platform, links }: {
+  title: string; description: string; data: unknown; platform: string; links: Record<string, string>;
+}) {
+  const profiles = (Array.isArray(data) ? data : []).map(object).flatMap(profile => {
+    const handle = profile.platform_username ?? profile.username;
+    if (typeof handle !== "string" || !handle.trim()) return [];
+    const key = handle.replace(/^@/, "");
+    return [{ key, image: safeLink(profile.image_url), size: profile.follower_count ?? profile.subscriber_count, isSubscriber: profile.follower_count == null }];
+  });
+  return <Panel title={title} description={description} small>
+    {profiles.length ? <ul className={styles.relatedList}>{profiles.map(({key,image,size,isSubscriber},index) => {
+      const href = links[key.toLowerCase()];
+      const row = <><Avatar url={image} name={"@" + key} platform={platform} size="related" />
+        <strong>@{key}</strong>{number(size) && <small title={formatPoint(size)}>{formatMetric(size)} {isSubscriber ? "subscribers" : "followers"}</small>}
+        {href && <ChevronRight aria-hidden="true" size={16} />}</>;
+      return <li key={index}>{href ? <a className={styles.related} href={href}>{row}</a> : <div className={styles.related}>{row}</div>}</li>;
+    })}</ul> : <p className={styles.empty}>No similar creators were supplied for this snapshot.</p>}
+  </Panel>;
+}
+
+function CommentAnalysis({ classification }: { classification: unknown }) {
+  const summary = object(classification);
+  const sentiment = object(summary.sentiment);
+  const counts = [sentiment.positive, sentiment.neutral, sentiment.negative];
+  const classified = summary.classified_count;
+  if (!Array.isArray(summary.classified_comments) && !(number(classified) && classified > 0 && counts.every(number))) {
+    return <article className={styles.unavailable}><h3>Comment analysis isn’t in this report</h3>
+      <p>Purchase intent and sentiment need individually classified comments. Aggregate comment counts can’t produce them, so nothing is estimated here.</p></article>;
+  }
+
+  const commentRows = Array.isArray(summary.classified_comments) ? summary.classified_comments.map(object)
+    .filter(row => row.sentiment === "positive" || row.sentiment === "neutral" || row.sentiment === "negative") : null;
+  const total = commentRows?.length ?? classified;
+  if (!number(total) || total <= 0) return <p className={styles.unavailable}>No individually classified comments were supplied.</p>;
+  const points = ["Positive", "Neutral", "Negative"].map((label,i) => {
+    const count = commentRows?.filter(row => row.sentiment === label.toLowerCase()).length ?? counts[i];
+    const value = number(count) ? count / total * 100 : 0;
+    return { label, value, count: number(count) ? count : undefined, displayValue: reportPercent(value, 2) };
+  });
+  const intent = commentRows?.every(row => typeof row.purchase_intent === "boolean")
+    ? commentRows.filter(row => row.purchase_intent === true).length : summary.purchase_intent_count;
+  const date = displayDate(summary.classified_at);
+  return <article className={styles.panel}>
+    <div className={styles.panelHead}><div><h3>Comment analysis</h3><p className={styles.caption}>
+      {formatPoint(total)} comments across the creator’s most relevant posts{date && ", classified on " + date}.
+      {total < 100 && " A small sample, so read it as a signal."}</p></div>
+      <ReportTooltip title="How comments are classified" label="How comments are classified" text="How it’s measured">Each comment is checked for relevance to the post, its sentiment, and whether it shows intent to buy. Counts come from individually classified comments only.</ReportTooltip>
+    </div>
+    <div className={styles.columnsTwo}>
+      <div className={styles.intent}>{number(intent) && intent >= 0 && intent <= total &&
+        <DonutInspector title="Intent to buy" centerOnly center={{ value: intent + " of " + total, label: "comments" }}
+          slices={[{ label: "Comments", value: intent / total * 100, displayValue: "", color: "var(--blue)" }]} />}
+        <div><h4>Intent to buy</h4><p className={styles.caption}>
+          {number(intent) ? "Comments where someone said they want the product or service." + (intent === 0 ? " None did." : "") : "Purchase intent was not supplied."}</p></div>
+      </div>
+      <DistributionDonut title="Audience sentiment" points={points} />
+    </div>
+  </article>;
+}
+
+export function AnalyticsReport({ document, accountLabel, platform, platformLabel, savedAt, allowContact, headerActions, shortlistAction, reportHref, relatedLinks = {} }: {
+  document: AnalyticsDocument; accountLabel: string; platform: string; platformLabel: string; savedAt?: string;
+  allowContact: boolean; headerActions?: ReactNode; shortlistAction?: ReactNode; reportHref: string; relatedLinks?: Record<string, string>;
+}) {
+  const { metadata, fields, extensions } = document;
+  const identity = fields.identity;
+  const classification = fields.classification;
+  const performance = fields.performance;
+  const audience = object(fields.audiences.audience ?? fields.audiences.root_audience);
+  const avatar = safeLink(identity.image_url);
+  const profileUrl = safeLink(identity.url);
+  const name = typeof identity.full_name === "string" && identity.full_name.trim() ? identity.full_name : accountLabel;
+  const username = typeof identity.platform_username === "string" ? identity.platform_username.replace(/^@/,"") : "";
+  const location = object(identity.location);
+  const bio = identity.introduction || identity.biography;
+  const facts = [[location.city,location.country].filter(value => typeof value === "string" && value.trim()).join(", "),
+    classification.age_group, classification.language, classification.gender, classification.platform_account_type];
+  const stamp = savedAt || metadata.generatedAt;
+  const date = displayDate(stamp);
+  const days = date && stamp ? Math.max(0, Math.floor(Date.now() / 86400000) - Math.floor(new Date(stamp).getTime() / 86400000)) : null;
+  const units = object(extensions.profile.metric_units);
+  const gender = toPoints(audience.gender_distribution ?? fields.audiences.gender_distribution);
+  const joint = audience.gender_age_distribution;
+  const countryPoints = toPoints(audience.countries);
+  const countryUnit = readPercentUnit(audience.countries_unit) ?? fullDistributionUnit(countryPoints.map(point => point.value));
+  const interests = toPoints(audience.interests);
+  const followerTypes = sharePoints(toPoints(audience.follower_types), { unit: audience.follower_types_unit, full: true });
+  const real = followerTypes.find(point => /^real(?:[ _]followers)?$/i.test(point.label));
+  const followerMetric = performance.follower_count == null && performance.subscriber_count != null ? "subscriber_count" : "follower_count";
+  const engagement = performance.engagement_rate;
+  const sponsored = performance.sponsored_posts_performance;
+  const benchmark = extensions.profile.engagement_rate_median ?? object(performance.is_median).value;
+  const benchmarkPoints = number(benchmark) ? percentagePoints(benchmark, readPercentUnit(units.engagement_rate_median) ?? "percentage_points") : null;
+  const engagementPoints = number(engagement) ? percentagePoints(engagement, readPercentUnit(units.engagement_rate ?? extensions.profile.engagement_rate_unit) ?? "percentage_points") : null;
+  const medianDelta = engagementPoints !== null && benchmarkPoints !== null && benchmarkPoints > 0 ? (engagementPoints / benchmarkPoints - 1) * 100 : null;
+  const verified = identity.is_verified === true;
+  const fullPrint = Array.isArray(fields.content.top_contents) && fields.content.top_contents.length >= 6
+    && interests.length >= 10 && toPoints(audience.brand_affinity).length >= 10;
+
+  return <div className={styles.report} data-analytics-print data-print-full={fullPrint}>
+    <header className={styles.hero}>
+      <div className={styles.heroBar}><div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
+        <div className={styles.heroUtilities}>{date && <time className={styles.freshness} dateTime={stamp ?? undefined}>Saved report from {date}{days !== null && (days === 0 ? ", today" : ", " + days + (days === 1 ? " day old" : " days old"))}</time>}{headerActions}</div>
+      </div>
+      <div className={styles.printOnly}>Thinkway Profile Analytics. Phyllo snapshot saved {date ?? "—"}, exported <PrintDate />.</div>
+      <div className={styles.identity}>
+        <div className={styles.identityPerson}><Avatar url={avatar} name={name} platform={platform} size="hero" />
+          <div className={styles.identityText}><h1>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h1>
+            <div className={styles.handleRow}>{username && (profileUrl ?
+              <a href={profileUrl} target="_blank" rel="noreferrer"><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</a> :
+              <span><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</span>)}
+              {typeof bio === "string" && bio.trim() && <p>{bio}</p>}</div>
+          </div>
+        </div>
+        <div className={styles.headerActions}>{shortlistAction}<ExportReport reportHref={reportHref} /></div>
+      </div>
+      {facts.some(value => typeof value === "string" && value.trim()) && <dl className={styles.facts}>{facts.map((value,i) =>
+        typeof value === "string" && value.trim() && <div key={i}><dt>{factsLabels[i]}</dt><dd>{humanize(value)}</dd></div>)}</dl>}
+    </header>
+
+    <ReportNavigation sections={sections} name={name} avatar={
+      <><Avatar url={avatar} name={name} platform={platform} size="compact" />{verified && <BadgeCheck className={styles.compactVerified} size={15} />}</>} />
+
+    <ReportSection id="performance" title="Performance" caption={date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
+      <div className={styles.leadMetrics}>
+        <Entrance className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
+          <strong title={number(performance[followerMetric]) ? formatPoint(performance[followerMetric]) : undefined}>{formatMetric(performance[followerMetric])}</strong>
+          {real && <><div className={styles.followerMeter} role="img" aria-label={real.displayValue + " real followers"}>
+            <i style={{ "--fill": Math.min(real.value, 100) + "%" } as CSSProperties} /></div><p className={styles.caption}>{real.displayValue} real followers</p></>}
+        </Entrance>
+        <div className={styles.metric}><span>Engagement rate <ReportTooltip title="Engagement rate" label="How engagement rate is measured">Total likes across posts divided by followers, as Phyllo defines it. It can pass 100% when posts get more likes than the creator has followers.</ReportTooltip></span>
+          <strong data-missing={engagementPoints == null} aria-label={engagementPoints == null ? "Not available" : undefined}>{engagementPoints == null ? "—" : reportPercent(engagementPoints, 2)}</strong>
+          {medianDelta != null && <div className={styles.median}><span className={styles.medianPill}>{reportPercent(Math.abs(medianDelta))} {medianDelta < 0 ? "below" : "above"} the median</span>
+            <ReportTooltip title="Median comparison" label="About the median comparison">Compared with the median of similarly sized {platformLabel} accounts in the same provider dataset.</ReportTooltip></div>}
+        </div>
+        <div className={styles.metric} data-unavailable={!number(sponsored)}><span>Sponsored post performance
+          <ReportTooltip title="Sponsored post performance" label="How sponsored performance is measured">Engagement on posts tagged #ad, #sponsored or #paid, divided by engagement on the creator’s other posts. 50% would mean sponsored posts perform half as well.</ReportTooltip></span>
+          <strong data-missing={!number(sponsored)} aria-label={!number(sponsored) ? "Not available" : undefined}>{number(sponsored) ? reportPercent(percentagePoints(sponsored, readPercentUnit(units.sponsored_posts_performance ?? extensions.profile.sponsored_posts_performance_unit) ?? "percentage_points"), 2) : "—"}</strong>
+          {!number(sponsored) && <p className={styles.caption}>No posts tagged #ad, #sponsored or #paid in this snapshot.</p>}
+        </div>
+      </div>
+      <div className={styles.secondaryMetrics}>{averages.map(([key,title]) => {
+        const value = performance[key];
+        return <div className={styles.metric} key={key}><span>{title}</span>
+          <strong data-missing={!number(value)} title={number(value) ? formatPoint(value) : undefined}>{formatMetric(value)}</strong></div>;
+      })}</div>
+      {Object.keys(contentNames).map(key => <ContentGroup key={key} name={key} rows={fields.content[key]} avatar={avatar} creatorName={name} platform={platform} />)}
+      {!Object.values(fields.content).some(value => Array.isArray(value) && value.length) && <p className={styles.unavailable}>Content is unavailable for this snapshot.</p>}
+      <div className={styles.comments}><CommentAnalysis classification={extensions.profile.comment_analysis ?? extensions.root.comment_analysis} /></div>
+    </ReportSection>
+
+    <ReportSection id="estimates" title="Price and safety" caption="Provider estimates to help scope a brief. Actual fees depend on negotiation.">
+      <PriceChart pricing={fields.estimates.pricing ?? extensions.profile.pricing} explanations={fields.estimates.pricing_explanations ?? extensions.profile.pricing_explanations} />
+      <aside data-report-safety className={styles.unavailable + " " + styles.safety}>
+        <div><h3>Brand safety screening isn’t in this report</h3><p>Thinkway hasn’t verified access to safety data for this account, so nothing here is a safety clearance. Continuous monitoring is off.</p></div>
+        <span className={styles.caption}>Ask your workspace admin to enable it</span>
+      </aside>
+    </ReportSection>
+
+    <ReportSection id="growth" title="Growth and interests" caption="Monthly readings. Hover, tap or use the arrow keys to read a month.">
+      <div className={styles.columnsTwo}>
+        <HistoryLine label={followerMetric === "follower_count" ? "Followers" : "Subscribers"} history={fields.growth.reputation_history} metric={followerMetric} />
+        <HistoryLine label="Likes" history={fields.growth.reputation_history} metric="average_likes" />
+      </div>
+      <div className={styles.columnsTwo}>
+        <TopicChips title="Most-used hashtags" description="From the creator’s own captions" values={fields.topics.top_hashtags} prefix="#" />
+        <TopicChips title="Most-tagged accounts" description="Mentions in the creator’s posts" values={fields.topics.top_mentions} prefix="@" />
+      </div>
+    </ReportSection>
+
+    <ReportSection id="audience" title="Audience" caption="Who follows the account. Locations describe followers.">
+      <div className={styles.audienceGrid}>
+        <Panel title="Gender" small><DistributionDonut title="Gender" points={sharePoints(gender.length ? gender : groupPoints(joint,"gender"), { unit: audience.gender_distribution_unit, full: true })} /></Panel>
+        <article className={styles.panel}><AudienceTabs name="Location view" title={<>Location <ReportTooltip title="Audience location" label="About audience location">Share of followers in each place, from location tags, language and recent activity.</ReportTooltip></>} items={[
+          { label: "Countries", chart: <RankedBars title="Countries" printLimit={6} points={sharePoints(countryPoints, { unit: countryUnit })} /> },
+          { label: "Cities", chart: <RankedBars title="Cities" printLimit={6} points={sharePoints(toPoints(audience.cities), { unit: audience.cities_unit, fallback: countryUnit })} /> },
+        ]} /></article>
+        <article className={styles.panel}><AudienceTabs name="Demographic view" title="Demographics" items={[
+          { label: "Age", chart: <Columns title="Audience age" points={sharePoints(toPoints(audience.age_distribution).length ? toPoints(audience.age_distribution) : groupPoints(joint,"age_range"), { unit: audience.age_distribution_unit ?? audience.gender_age_distribution_unit, full: true })} /> },
+          { label: "Language", chart: <Columns title="Audience languages" points={sharePoints(toPoints(audience.languages), { unit: audience.languages_unit, full: true, fallback: countryUnit })} /> },
+          { label: "Ethnicity", chart: <Columns title="Audience ethnicity" points={sharePoints(toPoints(audience.ethnicities), { unit: audience.ethnicities_unit, full: true, fallback: countryUnit })} /> },
+        ]} /><p className={styles.caption}>Inferred by the provider from public profile signals.</p></article>
+      </div>
+      <div className={styles.columnsTwo}>
+        <Panel title="What the audience posts about" description="People hold several interests, so shares overlap and can add up past 100%" small>
+          <RankedBars title="Audience interests" amber points={sharePoints(interests, { unit: audience.interests_unit, fallback: interests.some(point => point.value > 1) ? "percentage_points" : "fraction" })} /></Panel>
+        <Panel title={<>Brands the audience follows <ReportTooltip title="Brand affinity" label="About brand affinity">Based on brand mentions in captions, hashtags and mentions, weighted by location. It is an index, not a percentage of followers.</ReportTooltip></>} description="Affinity weight, not a share of followers" small>
+          <RankedBars title="Brand affinity" points={toPoints(audience.brand_affinity)} /></Panel>
+      </div>
+      <div className={styles.columnsTwo + " " + styles.alignStart}>
+        <Panel title="Who the followers are" description="Reported separately from the provider’s credibility score" small><FollowerTypes points={followerTypes} /></Panel>
+        <RelatedProfiles title="Creators with a similar audience" description="Audience lookalikes" data={audience.lookalikes} platform={platform} links={relatedLinks} />
+      </div>
+      {Array.isArray(fields.relatedProfiles.lookalikes) && fields.relatedProfiles.lookalikes.length > 0 &&
+        <RelatedProfiles title="Similar creators" description="Creator lookalikes" data={fields.relatedProfiles.lookalikes} platform={platform} links={relatedLinks} />}
+    </ReportSection>
+
+    <footer className={styles.footer} data-print-separate={fullPrint}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}. Viewing, sharing or exporting this report uses no credits.</footer>
+    <details className={styles.details}><summary>Additional saved report data</summary>
+      <DataValue value={{ ...fields, contacts: allowContact ? fields.contacts : undefined }} />
+    </details>
+  </div>;
+}

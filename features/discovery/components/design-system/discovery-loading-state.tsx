@@ -1,5 +1,3 @@
-"use client";
-
 import { ThinkwayPageLoader } from "@/components/layout/thinkway-page-loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";

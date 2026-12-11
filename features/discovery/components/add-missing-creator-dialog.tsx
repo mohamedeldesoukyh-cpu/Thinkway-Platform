@@ -159,7 +159,7 @@ export function AddMissingCreatorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "discovery-suite tw-dlg__w gap-0 border-0 p-0 sm:max-w-[520px]",
+          "discovery-suite ds tw-dlg__w gap-0 border-0 p-0 sm:max-w-[520px]",
           DISCOVERY_DIALOG_CONTENT_CLASS
         )}
       >

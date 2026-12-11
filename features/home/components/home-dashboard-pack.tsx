@@ -15,7 +15,7 @@ export function HomeDashboardSuite({
   return (
     <div
       className={cn(
-        "discovery-suite home-dashboard-suite flex min-h-0 min-w-0 flex-1 flex-col",
+        "discovery-suite ds home-dashboard-suite flex min-h-0 min-w-0 flex-1 flex-col",
         className
       )}
       data-discovery-scroll

@@ -24,3 +24,21 @@ for (const file of ['app/quotation-workspace-design.css', 'app/styles/responsive
     assert.deepEqual(after, before);
   });
 }
+
+test('compacts only private utilities and preserves registration and references', async () => {
+  const input = '@property --tw-gradient-from{syntax:"<color>";inherits:false;initial-value:transparent}.hero{--tw-gradient-from:red;--tw-brand:red;background:var(--tw-gradient-from)}';
+  const output = await postcss([minify()]).process(input, { from: 'app/globals.css' });
+  const name = output.root.nodes[0].params;
+  assert.match(name, /^--_/);
+  assert.ok(output.css.includes(name + ':red'));
+  assert.ok(output.css.includes('var(' + name + ')'));
+  assert.ok(output.css.includes('--tw-brand:red'));
+  assert.doesNotMatch(output.css, /--tw-gradient-from/);
+});
+
+test('shortens registered scope classes without matching longer class names', async () => {
+  const result = await postcss([minify({ scopeAliases: { 'discovery-suite': 'ds' } })])
+    .process('.discovery-suite .entry{color:red}.discovery-suite-details{color:blue}', { from: undefined });
+  assert.match(result.css, /[.]ds [.]entry/);
+  assert.match(result.css, /[.]discovery-suite-details/);
+});

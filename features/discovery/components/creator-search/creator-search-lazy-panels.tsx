@@ -36,13 +36,7 @@ export const CreateListDialog = dynamic(
   { ssr: false }
 );
 
-export const AddToShortlistDialog = dynamic(
-  () =>
-    import("@/features/discovery/shortlists/components/add-to-shortlist-dialog").then(
-      (m) => m.AddToShortlistDialog
-    ),
-  { ssr: false }
-);
+export { AddToShortlistDialog } from "@/features/discovery/shortlists/components/add-to-shortlist-dialog";
 
 export const SelectPlatformAccountsDialog = dynamic(
   () =>

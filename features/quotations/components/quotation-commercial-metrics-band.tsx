@@ -149,7 +149,7 @@ export function QuotationCommercialMetricsBand({
     Math.abs(totalRevenueEgp - savedClientCostEgp) >= 0.01;
 
   return (
-    <div className={embedded ? undefined : "discovery-suite px-4 pt-1"}>
+    <div className={embedded ? undefined : "discovery-suite ds px-4 pt-1"}>
     {hasDraftEdits ? (
       <p className="q-draft-notice" role="status">
         <span className="q-draft-notice__text"><b><QuotationText>Unsaved pricing changes</QuotationText></b></span>

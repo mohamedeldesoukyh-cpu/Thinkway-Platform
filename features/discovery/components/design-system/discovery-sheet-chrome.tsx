@@ -80,7 +80,7 @@ export function DiscoveryFilterSheet({
         }}
         className={cn(
           DISCOVERY_FILTER_SHEET_CLASS,
-          "discovery-suite border-l border-[var(--tw-hair,#EDF0F5)] bg-white shadow-[-18px_0_48px_-18px_rgba(11,15,26,.4)]",
+          "discovery-suite ds border-l border-[var(--tw-hair,#EDF0F5)] bg-white shadow-[-18px_0_48px_-18px_rgba(11,15,26,.4)]",
           className
         )}
       >

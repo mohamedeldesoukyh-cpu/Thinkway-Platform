@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { CreatorQuotationHistory } from "./creator-quotation-history";
 import { sortRecentPublications } from "@/lib/creators/sort-recent-publications";
@@ -252,6 +250,7 @@ function PackContactRows({ section }: { section: PlatformContactSection }) {
 }
 
 type Props = {
+  includeSavedAnalytics?: boolean;
   displayCreator: UnifiedCreatorResult;
   identityCreator: UnifiedCreatorResult;
   platformName: string | null;
@@ -276,6 +275,7 @@ type Props = {
 };
 
 export function DiscoverySuiteCreatorProfileTabs({
+  includeSavedAnalytics,
   displayCreator,
   identityCreator,
   platformName,
@@ -447,7 +447,7 @@ export function DiscoverySuiteCreatorProfileTabs({
               </p>
               <span style={{ display: "flex", gap: 8, justifyContent: "center" }}>
                 {canEnrich ? (
-                  <RefreshCreatorMenu
+                  <RefreshCreatorMenu includeSavedAnalytics={includeSavedAnalytics}
                     influencerId={identityCreator.influencer_id!}
                     unifiedId={identityCreator.unified_id}
                     enrichmentStatus={enrichmentStatus}

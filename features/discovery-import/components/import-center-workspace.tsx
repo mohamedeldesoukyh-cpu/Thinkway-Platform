@@ -93,7 +93,7 @@ export function ImportCenterWorkspace({
   }, [files]);
 
   return (
-    <div className="discovery-suite space-y-4 bg-[var(--tw-bg)] p-4">
+    <div className="discovery-suite ds space-y-4 bg-[var(--tw-bg)] p-4">
       <DiscoverySuiteMasthead
         title="Import center"
         subtitle="Upload creator datasets from agencies, platforms, or clients."

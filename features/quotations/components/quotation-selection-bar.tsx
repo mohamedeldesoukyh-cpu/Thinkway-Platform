@@ -58,7 +58,7 @@ export function QuotationSelectionBar({
   const gpTone = gp > 0 ? "g" : undefined;
 
   return (
-    <div className="discovery-suite">
+    <div className="discovery-suite ds">
       <div
         className="tw-selbar"
         role="toolbar"

@@ -521,19 +521,20 @@ function ShortlistWorkspaceBody({
           const result = await invokeRefreshAction(() => refreshCreatorAllAction(target.influencerId, dataSource));
           if (!result.ok) {
             // A multi-platform cached refresh can update one account and miss another.
-            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId);
+            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId, true);
             if (creator) patchCreatorInList(creator);
             throw new Error(result.message);
           }
           if (result.queued) {
             await pollCreatorsAfterBatchRefresh([target], {
+              includeSavedAnalytics: true,
               onUpdated: patchCreatorInList,
               onStatusChange: ({ unifiedId, status }) => setEnrichmentOverrides((prev) =>
                 new Map(prev).set(unifiedId, syncStatusToEnrichmentStatus(status))),
               onComplete: ({ status }) => { didFail = status === "failed"; },
             });
           } else {
-            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId);
+            const creator = await getUnifiedCreatorAfterRefreshAction(target.unifiedId, true);
             if (creator) patchCreatorInList(creator);
           }
         } catch (error) {
@@ -857,7 +858,7 @@ function ShortlistWorkspaceBody({
 
   return (
     <ShortlistMutationContext.Provider value={{ busy: mutationBusy || isPending, mutate }}>
-    <div data-discovery-workspace-scroll className="sl-ui shortlist-detail-workspace discovery-suite flex h-full min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
+    <div data-discovery-workspace-scroll className="sl-ui shortlist-detail-workspace discovery-suite ds flex h-full min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
       <ManualRefreshConfirmDialog
         open={refreshTargets.length > 0}
         onOpenChange={(open) => { if (!open) setRefreshTargets([]); }}
@@ -1226,6 +1227,7 @@ function ShortlistWorkspaceBody({
           setDetailCreator(next);
         }}
         presentation="discoveryPack"
+        includeSavedAnalytics
       />
 
       <ShortlistBulkToolbar

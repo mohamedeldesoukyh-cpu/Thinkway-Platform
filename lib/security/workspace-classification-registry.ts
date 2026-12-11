@@ -136,6 +136,7 @@ export const API_ROUTE_CLASSIFICATIONS: Record<string, WorkspaceClass> = {
   "/api/creators/publication-preview": "internal_workspace",
   "/api/creators/[unifiedId]/investment": "internal_workspace",
   "/api/creators/[unifiedId]/profile": "internal_workspace",
+  "/api/profile-analytics/[accountId]": "internal_workspace",
   "/api/review/media": "public",
   "/api/campaigns/[id]/review-schedule.pdf": "public", // signed review token required
   "/api/campaigns/[id]/review-schedule.xlsx": "public",
@@ -201,6 +202,7 @@ export const SERVER_ACTION_MODULE_CLASSIFICATIONS: Record<string, WorkspaceClass
   "features/campaign-intelligence-profile": "internal_workspace",
   "features/ai-workspace": "internal_workspace",
   "features/discovery": "internal_workspace",
+  "features/profile-analytics": "internal_workspace",
   "features/creators/picker": "internal_workspace",
   "features/discovery-import": "internal_workspace",
   "features/quotations": "internal_workspace",

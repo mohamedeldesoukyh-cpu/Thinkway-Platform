@@ -19,6 +19,7 @@ export type ProfileEngagementInputs = {
 
 export type PlatformEngagementSource = {
   engagement_rate?: number | null;
+  preferred_metrics?: { engagement_rate?: "phyllo" | "protected" };
   avg_likes?: number | null;
   avg_comments?: number | null;
   follower_count?: number | null;
@@ -73,6 +74,9 @@ function computeEngagementFromPublications(
 export function resolvePlatformEngagementRate(
   platform: PlatformEngagementSource
 ): number | null {
+  if (platform.preferred_metrics?.engagement_rate && Number.isFinite(platform.engagement_rate)) {
+    return platform.engagement_rate ?? null;
+  }
   const derivedFromAvgs = computeProfileEngagementRate({
     avgLikes: platform.avg_likes,
     avgComments: platform.avg_comments,
