@@ -9,7 +9,7 @@ export const username = (value: string) => value.trim().replace(/^@/, "").toLowe
 const PROFILE_GROUPS = {
   identity: ["external_id", "platform_username", "url", "image_url", "full_name", "biography", "introduction", "is_verified", "is_private", "is_protected", "location"],
   classification: ["platform_account_type", "gender", "age_group", "language", "is_official_artist", "category"],
-  performance: ["follower_count", "following_count", "subscriber_count", "video_count", "total_like_count", "friends_count", "total_views", "play_count", "content_count", "average_likes", "average_comments", "average_views", "average_reels_views", "average_dislikes", "engagement_rate", "sponsored_posts_performance", "posts_hidden_likes_percentage_value", "engagement_rate_histogram", "recent_posts_stat", "is_median", "views"],
+  performance: ["follower_count", "following_count", "subscriber_count", "video_count", "total_like_count", "friends_count", "total_views", "play_count", "content_count", "average_likes", "average_comments", "average_views", "average_reels_views", "average_dislikes", "average_shares", "average_saves", "engagement_rate", "sponsored_posts_performance", "posts_hidden_likes_percentage_value", "engagement_rate_histogram", "recent_posts_stat", "is_median", "views"],
   content: ["top_contents", "recent_contents", "sponsored_contents"],
   growth: ["reputation_history"],
   topics: ["top_hashtags", "top_mentions", "top_interests", "brand_affinity", "profile_relevant_tags"],
@@ -17,7 +17,7 @@ const PROFILE_GROUPS = {
   relatedProfiles: ["lookalikes"],
   contacts: ["contact_details"],
   livestream: ["livestream_metrics"],
-  estimates: ["creator_gmv", "pricing", "pricing_explanations", "base_rate", "base_cpm", "views_multiplier", "category_multiplier", "audience_location_multiplier", "content_type"],
+  estimates: ["creator_gmv", "shop_metrics", "pricing", "pricing_explanations", "base_rate", "base_cpm", "views_multiplier", "category_multiplier", "audience_location_multiplier", "content_type"],
 } as const;
 
 const ROOT_GROUPS = {
@@ -103,6 +103,12 @@ export function normalizeAnalytics(raw: unknown, expected: AnalysisIdentity) {
       : typeof value === "string" && value.trim().length > 0 && (kind !== "url" || /^https:\/\//i.test(value));
     if (valid) canonical[field] = { value, source: "phyllo", path: "profile." + actualKey, observedAt: updatedAt ?? generatedAt };
   }
+  const providerProfile = Object.fromEntries(Object.entries(profile).filter(([key]) => !assignedProfile.has(key)));
+  const metricUnits = object(providerProfile.metric_units);
+  if (typeof profile.engagement_rate === "number" && metricUnits.engagement_rate == null && providerProfile.engagement_rate_unit == null) {
+    // The Profile Analytics API returns a ratio, while Thinkway displays percentage points.
+    providerProfile.metric_units = { ...metricUnits, engagement_rate: "fraction" };
+  }
   return {
     schemaVersion: 1,
     metadata: { reportId, platform, generatedAt, updatedAt, method: "provider_default", isPartOfCreatorList: root.is_part_of_creator_list, status: root.status },
@@ -111,7 +117,7 @@ export function normalizeAnalytics(raw: unknown, expected: AnalysisIdentity) {
     fields,
     extensions: {
       root: Object.fromEntries(Object.entries(root).filter(([key]) => !assigned.has(key))),
-      profile: Object.fromEntries(Object.entries(profile).filter(([key]) => !assignedProfile.has(key))),
+      profile: providerProfile,
     },
   };
 }
