@@ -339,7 +339,7 @@ export function CreatorSearchResultList({
         ) : null}
       </div>
 
-      {welcome ? <div className="min-h-0 flex-1 overflow-auto"><DiscoveryWelcome onOpenBrief={onOpenBrief} onStartExploring={() => {
+      {welcome ? <div className="flex min-h-0 flex-1 flex-col overflow-auto"><DiscoveryWelcome onOpenBrief={onOpenBrief} onStartExploring={() => {
         const input = toolbarRef.current?.querySelector<HTMLInputElement>('input[aria-label="Search creators"]');
         if (!input) return;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
