@@ -198,6 +198,7 @@ type Props = {
    * Used only for IndexedDB cache key scoping — never a blocking client auth fetch.
    */
   cacheUserId?: string | null;
+  initialCreator?: UnifiedCreatorResult | null;
 };
 
 export function CreatorSearchWorkspace({
@@ -206,6 +207,7 @@ export function CreatorSearchWorkspace({
   searchTaxonomyTerms,
   initialBriefState = null,
   cacheUserId = null,
+  initialCreator = null,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -283,7 +285,7 @@ export function CreatorSearchWorkspace({
     closeIfShowing,
     patchOpenCreator,
     setCreator: setDetailCreator,
-  } = useCreatorDetailSheetState();
+  } = useCreatorDetailSheetState(initialCreator);
   const [filtersDrawerOpen, setFiltersDrawerOpen] = useState(false);
   const [createListOpen, setCreateListOpen] = useState(false);
   const [addToShortlistOpen, setAddToShortlistOpen] = useState(false);
@@ -2551,7 +2553,14 @@ export function CreatorSearchWorkspace({
         key={detailOpen && detailCreator ? detailCreator.unified_id : "closed"}
         creator={detailCreator}
         open={detailOpen}
-        onOpenChange={onDetailOpenChange}
+        onOpenChange={open => {
+          onDetailOpenChange(open);
+          if (!open && searchParams.has("creator")) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("creator");
+            replaceCreatorSearchUrlShallow(url.pathname + url.search + url.hash);
+          }
+        }}
         onCreatorUpdated={patchCreatorFromDetailSheet}
         presentation="discoveryPack"
         includeSavedAnalytics

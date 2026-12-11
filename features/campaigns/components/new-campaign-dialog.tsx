@@ -60,7 +60,7 @@ function FieldError({ messages }: { messages?: string[] }) {
   return <p className="text-xs text-destructive">{messages[0]}</p>;
 }
 
-type NewCampaignDialogProps = CampaignFormOptions;
+type NewCampaignDialogProps = CampaignFormOptions & { initialOpen?: boolean };
 
 export function NewCampaignDialog({
   groups,
@@ -68,9 +68,18 @@ export function NewCampaignDialog({
   brands,
   accountManagers,
   masterData,
+  initialOpen = false,
 }: NewCampaignDialogProps) {
   const currencyOptions = buildCurrencyOptions(masterData.currencies);
-  const [open, setOpen] = useState(false);
+  const [open, setDialogOpen] = useState(initialOpen);
+  function setOpen(nextOpen: boolean) {
+    if (!nextOpen && initialOpen) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("new");
+      window.history.replaceState(window.history.state, "", url);
+    }
+    setDialogOpen(nextOpen);
+  }
   const [groupId, setGroupId] = useState("");
   const [clientId, setClientId] = useState("");
   const [brandId, setBrandId] = useState("");

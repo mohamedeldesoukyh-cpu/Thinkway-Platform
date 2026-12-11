@@ -8,6 +8,7 @@ import { portalHomePath } from "@/lib/security/workspace-auth";
 import { createSupabaseServerClient, getRequestAuth } from "@/lib/supabase/server";
 import { loadModuleAccess, moduleHome } from "@/lib/auth/module-access";
 import { ModuleAccessProvider } from "@/components/layout/module-access-provider";
+import { getNavigationCatalog } from "@/lib/search/catalog";
 import { isTransientAuthError } from "@/lib/auth/transient-auth-error";
 
 /**
@@ -20,7 +21,7 @@ export async function InternalWorkspaceGate({
   children: React.ReactNode;
 }) {
   const supabase = await createSupabaseServerClient();
-  const { user, error } = await getRequestAuth();
+  const { user, error, roleSlug } = await getRequestAuth();
   if (!user && isTransientAuthError(error)) {
     throw new Error("Authentication is temporarily unavailable. Please try again shortly.");
   }
@@ -32,7 +33,7 @@ export async function InternalWorkspaceGate({
     }
     const access = await loadModuleAccess(supabase);
     if (!access.media) redirect(moduleHome(access));
-    return <ModuleAccessProvider value={access}>{children}</ModuleAccessProvider>;
+    return <ModuleAccessProvider value={access} search={{ items: await getNavigationCatalog(supabase, access, roleSlug).catch(() => []), actorId: user.id }}>{children}</ModuleAccessProvider>;
   }
 
   redirect("/login");

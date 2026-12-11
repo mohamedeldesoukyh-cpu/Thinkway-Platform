@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/auth/permissions-server";
 import {
   getDefaultDiscoveryControlSettings,
   getDiscoveryApifyDailyUsage,
+  readDiscoveryApifyDailyUsage,
   getDiscoveryControlSettings,
 } from "@/lib/discovery/control-center/discovery-control-service";
 import type { DiscoveryControlSettings } from "@/lib/discovery/control-center/discovery-control-types";
@@ -56,14 +57,48 @@ export type DiscoveryDiagnosticsSnapshot = {
   coverageDecisions: DiscoveryCoverageDecisionRow[];
 };
 
-export async function getDiscoveryEngineSettings(): Promise<DiscoveryControlSettings> {
+export async function loadDiscoveryControlCenter() {
   const supabase = await createSupabaseServerClient();
   const auth = await requirePermission(supabase, "discovery.admin");
-  if ("error" in auth) {
-    return getDefaultDiscoveryControlSettings();
-  }
-  return getDiscoveryControlSettings(supabase);
+  if ("error" in auth) return null;
+
+  const [settings, usage, active, withDna, recentScores, jobs, pending] = await Promise.all([
+    getDiscoveryControlSettings(supabase),
+    readDiscoveryApifyDailyUsage(supabase),
+    supabase.from("influencers").select("id", { count: "exact", head: true }).eq("status", "active"),
+    supabase.from("creator_dna").select("influencer_id,influencers!inner(status)", { count: "exact", head: true })
+      .eq("influencers.status", "active"),
+    supabase.from("creator_dna").select("dna_completeness_score,influencers!inner(status)")
+      .eq("influencers.status", "active").not("dna_completeness_score", "is", null)
+      .order("updated_at", { ascending: false }).limit(1000),
+    supabase.from("discovery_jobs").select("id,job_type,status,created_at,completed_at,profiles_discovered")
+      .order("created_at", { ascending: false }).limit(5),
+    supabase.from("discovery_jobs").select("id", { count: "exact", head: true }).in("status", ["pending", "running"]),
+  ]);
+  const scoreRows = (recentScores.data ?? []) as unknown as { dna_completeness_score: number | null }[];
+  const scores = scoreRows.flatMap(row =>
+    typeof row.dna_completeness_score === "number" ? [row.dna_completeness_score] : []);
+  const completeness = scores.length
+    ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
+  return {
+    settings, usage,
+    tokenConfigured: Boolean(getMetricsCollectorEnv().apifyToken),
+    fallbackEnabled: isDiscoveryCoverageApifyFallbackEnabled(settings),
+    inlineBackfillEnabled: isInlineDiscoveryBackfillEnabled(),
+    queueConfigured: isDiscoveryQueueAvailable(),
+    jobs: jobs.error ? null : jobs.data ?? [],
+    pendingJobs: pending.count,
+    dna: {
+      active: active.count,
+      total: withDna.count,
+      missing: active.count != null && withDna.count != null ? Math.max(0, active.count - withDna.count) : null,
+      completeness,
+      sampleSize: scores.length,
+    },
+  };
 }
+
+export type DiscoveryControlCenterData = NonNullable<Awaited<ReturnType<typeof loadDiscoveryControlCenter>>>;
 
 export async function getDiscoveryDiagnosticsSnapshot(): Promise<DiscoveryDiagnosticsSnapshot> {
   const supabase = await createSupabaseServerClient();

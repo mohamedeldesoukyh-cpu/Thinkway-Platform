@@ -1,3 +1,5 @@
+import { requirePermission } from "@/lib/auth/permissions-server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PageAlert } from "@/components/ui/page-alert";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { ClientsListSection } from "@/features/clients/components/clients-list-section";
@@ -10,11 +12,13 @@ type ClientsPageProps = {
   searchParams: Promise<{
     page?: string;
     q?: string;
+    new?: string;
   }>;
 };
 
 export default async function ClientsPage({ searchParams }: ClientsPageProps) {
   const params = await searchParams;
+  const openNew = params.new === "1" && "userId" in await requirePermission(await createSupabaseServerClient(), "clients.write");
   const page = Number(params.page) || 1;
   const search = params.q?.trim() ?? "";
 
@@ -69,7 +73,7 @@ export default async function ClientsPage({ searchParams }: ClientsPageProps) {
         totalPages={totalPages}
         search={search}
         newClientAction={
-          <NewClientDialog
+          <NewClientDialog key={String(openNew)} initialOpen={openNew}
             groups={groups}
             currencyOptions={currencyOptions}
             triggerClassName="tw-b sm pri"

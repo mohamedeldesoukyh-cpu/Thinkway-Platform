@@ -1,4 +1,5 @@
 "use client";
+import { SidebarNavigationContent } from "@/components/layout/sidebar-navigation-content";
 import { closeDocumentTab } from "@/lib/navigation/document-tab";
 import { FinanceAssistantWorkspace } from '@/features/finance-assistant/workspace';
 import { ExpenseVendorsDesk } from './expense-vendors-desk';
@@ -51,6 +52,36 @@ export function AccountingConsole({initial}:{initial:AccountingSetup}) {
   const [journalEpoch,setJournalEpoch] = useState(0);
   const [closingDraft,setClosingDraft]=useState<ClosingDraft|null>(null);
   const [cashNew,setCashNew] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    function openSearch(event: KeyboardEvent) {
+      if (event.defaultPrevented || (!(event.ctrlKey || event.metaKey)) || event.key.toLowerCase() !== "k") return;
+      if (document.querySelector('[role="dialog"], [role="menu"][data-state="open"]')) return;
+      event.preventDefault();
+      setSearchOpen(true);
+    }
+    window.addEventListener("keydown", openSearch);
+    return () => window.removeEventListener("keydown", openSearch);
+  }, []);
+  function navigateSearchResult(href: string) {
+    if (journalBusy || (journalDirty && !window.confirm("Discard unsaved journal changes?"))) return false;
+    const url = new URL(href, window.location.origin);
+    setJournalDirty(false);
+    setSearchOpen(false);
+    if (url.pathname !== "/accounting") return true;
+    const next = accountingNavigation.find(item => item.view === url.hash.slice(1) && item.navigation
+      && item.status === "Ready" && (item.permission !== "admin" || initial.access.admin));
+    if (!next?.view || !data.company) return true;
+    if (url.searchParams.has("journal")) {
+      // Reload even for the active view so its own authorized detail loader selects the new entry.
+      window.location.assign(url.href);
+      return false;
+    }
+    setClosingDraft(null);
+    setCashNew(false);
+    setCurrentView(next.view);
+    return false;
+  }
   function closeScreen() {if(journalBusy)return;if(journalDirty&&!window.confirm("Discard unsaved journal changes?"))return;closeDocumentTab(()=>{setJournalDirty(false);setClosingDraft(null);setCurrentView('home');});}
   function setView(next:View) {if(next===view||journalBusy)return;if(journalDirty&&!window.confirm("Discard unsaved journal changes?"))return;setJournalDirty(false);setClosingDraft(null);setCurrentView(next);}
   useEffect(()=>{const close=(e:KeyboardEvent)=>{if(e.defaultPrevented||document.querySelector('[role="dialog"], [role="menu"][data-state="open"]'))return;if(e.ctrlKey&&!e.shiftKey&&e.altKey&&e.key.toLowerCase()==='p'){const button=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-accounting-preview]')).find(b=>!b.disabled&&b.getClientRects().length);if(button){e.preventDefault();if(!e.repeat)button.click();}}else if(e.key==='Escape'&&view!=='home'){e.preventDefault();closeScreen();}};document.addEventListener('keydown',close);return()=>document.removeEventListener('keydown',close);},[view,journalBusy,journalDirty]);
@@ -123,6 +154,16 @@ export function AccountingConsole({initial}:{initial:AccountingSetup}) {
     {view==='years' && <section className="tw-ac-setup-panel"><h2>Financial years & periods</h2><p>Monthly calendar for {company?.name??'your company'}. Use Period controls to close or reopen posting periods.</p>{company && canManage && <form className="tw-ac-inline-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void save('year-create',{companyId:company.id,start:field(f,'start')});}}><label>New financial year starts<input name="start" type="date" required disabled={busy}/></label><button className="tw-ac-button tw-ac-primary" disabled={busy}>Add financial year</button></form>}{data.years.map(y=><details key={y.id} open className="tw-ac-year"><summary>{y.start_date} — {y.end_date}<span>12 monthly periods</span></summary><table><thead><tr><th>Period</th><th>Start date</th><th>End date</th></tr></thead><tbody>{data.periods.filter(p=>p.year_id===y.id).map(p=><tr key={p.id}><td>{String(p.period_number).padStart(2,'0')}</td><td>{p.start_date}</td><td>{p.end_date}</td></tr>)}</tbody></table></details>)}{!data.years.length && <p>No financial years configured.</p>}</section>}
     {view==='users' && data.access.admin && <section className="tw-ac-setup-panel"><h2>User module access</h2><p>One assigned module opens directly after login. Users with both modules get a choice. Accounting permissions apply to all company books in this Thinkway workspace.</p><p>Administrators retain both modules to prevent lockout. Existing operational permissions still apply inside TW Media.</p><div className="tw-ac-users">{data.users.map(u=><form key={`${u.id}-${u.version}`} onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void save('module-save',{profileId:u.id,version:u.version,media:f.get('media')==='on',accountingRole:field(f,'accounting')});}}><fieldset disabled={busy||u.locked}><div><strong>{u.full_name||u.email}</strong><small>{u.email} · {u.role.replaceAll('_',' ')}</small></div><label className="tw-ac-check"><input name="media" type="checkbox" defaultChecked={u.media}/> TW Media</label><label>TW Accounting<select name="accounting" defaultValue={u.accounting_role}><option value="none">Hidden / no access</option><option value="read">View only</option><option value="manage">Manage accounting</option></select></label>{u.locked ? <span>Administrator</span> : <button className="tw-ac-button">Save access</button>}</fieldset></form>)}</div></section>}
   </>;
-  return <><AccountingWorkspace key={company?.id??"unconfigured"} accounts={data.accounts} companyId={company?.id} companyName={company?.name??"Accounting setup"} controls={controls} sectionTitle={accountingNavigation.find(item=>item.view===view)?.en??'Accounting'} activeView={view} canAdmin={data.access.admin} onNavigate={v=>{setCashNew(false);setView(v as View);}} showChart={view==='chart'} canMedia={data.access.media} onEdit={canManage ? account=>{setError("");setEditing(account as SavedAccount);} : undefined}/>{editor}</>;
+  return <><AccountingWorkspace key={company?.id??"unconfigured"} accounts={data.accounts} companyId={company?.id} companyName={company?.name??"Accounting setup"} controls={controls} sectionTitle={accountingNavigation.find(item=>item.view===view)?.en??'Accounting'} activeView={view} canAdmin={data.access.admin} onNavigate={v=>{setCashNew(false);setView(v as View);}} showChart={view==='chart'} canMedia={data.access.media} onEdit={canManage ? account=>{setError("");setEditing(account as SavedAccount);} : undefined}/>    {editor}
+    <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+      <DialogContent className="tw-sb !block max-w-sm">
+        <DialogHeader><DialogTitle>Global Search</DialogTitle><DialogDescription>Find pages and records you have access to.</DialogDescription></DialogHeader>
+        <div className="flex max-h-[60vh] flex-col pt-2">
+          <SidebarNavigationContent searchOnly focusRequest={searchOpen ? 1 : 0} handleResult={navigateSearchResult}
+            onClose={() => setSearchOpen(false)} onNavigate={() => setSearchOpen(false)} />
+        </div>
+      </DialogContent>
+    </Dialog>
+  </>;
 }
 

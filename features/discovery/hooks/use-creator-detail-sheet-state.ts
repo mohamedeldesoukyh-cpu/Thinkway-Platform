@@ -6,9 +6,9 @@ import type { UnifiedCreatorResult } from "@/lib/creators/types";
 import { resolveCreatorAcrossPools } from "@/features/discovery/resolve-creator-across-pools";
 
 /** Decouple sheet open state from creator so switching rows updates content without closing. */
-export function useCreatorDetailSheetState() {
-  const [open, setOpen] = useState(false);
-  const [creator, setCreator] = useState<UnifiedCreatorResult | null>(null);
+export function useCreatorDetailSheetState(initialCreator: UnifiedCreatorResult | null = null) {
+  const [open, setOpen] = useState(Boolean(initialCreator));
+  const [creator, setCreator] = useState<UnifiedCreatorResult | null>(initialCreator);
 
   const openCreator = useCallback((next: UnifiedCreatorResult) => {
     setCreator(next);
