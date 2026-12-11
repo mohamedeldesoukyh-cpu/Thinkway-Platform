@@ -139,7 +139,7 @@
 .twx .mk-ar .u-rec-stats small, .twx .mk-ar .u-th, .twx .mk-ar .u-lab, .twx .mk-ar .u-stats small, .twx .mk-ar .u-int small, .twx .mk-ar .u-cli small, .twx .mk-ar .u-field small { letter-spacing:0; text-transform:none; }
 
 </style><div class="mk  " dir="ltr" role="img" aria-label="Illustrative example: Shortlists"><div class="mk-in">
-    
+
     <div class="u-rec">
       <div class="u-rec-top"><span class="u-id">SL-EX-04</span><b>Example campaign shortlist</b><span class="u-badge">Draft</span></div>
       <div class="u-rec-meta">Example brand · 12 creators</div>
@@ -149,7 +149,7 @@
       <div class="u-bar"><span class="u-search">Search creators</span><span class="u-sp"></span><span class="u-btn">Generate quotation</span></div>
       <div class="u-tbl u-c-sl">
         <div class="u-th"><span>Creator</span><span>Followers</span><span>Eng.</span><span>Status</span></div>
-        
+
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#2F6BFF">A</span><b>Creator A</b></span><span class="u-n">412K</span><span class="u-n">3.1%</span><span><span class="u-st ok">Quoted</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#7A5AF8">B</span><b>Creator B</b></span><span class="u-n">298K</span><span class="u-n">4.4%</span><span><span class="u-st ok">Quoted</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#0E9384">C</span><b>Creator C</b></span><span class="u-n">186K</span><span class="u-n">2.7%</span><span><span class="u-st ">Draft</span></span></div>

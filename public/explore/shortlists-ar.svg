@@ -139,7 +139,7 @@
 .twx .mk-ar .u-rec-stats small, .twx .mk-ar .u-th, .twx .mk-ar .u-lab, .twx .mk-ar .u-stats small, .twx .mk-ar .u-int small, .twx .mk-ar .u-cli small, .twx .mk-ar .u-field small { letter-spacing:0; text-transform:none; }
 
 </style><div class="mk mk-ar " dir="rtl" role="img" aria-label="مثال توضيحي: القوايم المختصرة"><div class="mk-in">
-    
+
     <div class="u-rec">
       <div class="u-rec-top"><span class="u-id">SL-EX-04</span><b>القايمة المختصرة للحملة التجريبية</b><span class="u-badge">مسودة</span></div>
       <div class="u-rec-meta">براند تجريبي · 12 صانع محتوى</div>
@@ -149,7 +149,7 @@
       <div class="u-bar"><span class="u-search">دوّر على صانع محتوى</span><span class="u-sp"></span><span class="u-btn">طلّع عرض سعر</span></div>
       <div class="u-tbl u-c-sl">
         <div class="u-th"><span>صانع المحتوى</span><span>المتابعين</span><span>التفاعل</span><span>الحالة</span></div>
-        
+
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#2F6BFF">A</span><b>صانع محتوى أ</b></span><span class="u-n">412K</span><span class="u-n">3.1%</span><span><span class="u-st ok">اتسعّر</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#7A5AF8">B</span><b>صانع محتوى ب</b></span><span class="u-n">298K</span><span class="u-n">4.4%</span><span><span class="u-st ok">اتسعّر</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#0E9384">C</span><b>صانع محتوى ج</b></span><span class="u-n">186K</span><span class="u-n">2.7%</span><span><span class="u-st ">مسودة</span></span></div>

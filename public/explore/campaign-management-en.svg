@@ -139,7 +139,7 @@
 .twx .mk-ar .u-rec-stats small, .twx .mk-ar .u-th, .twx .mk-ar .u-lab, .twx .mk-ar .u-stats small, .twx .mk-ar .u-int small, .twx .mk-ar .u-cli small, .twx .mk-ar .u-field small { letter-spacing:0; text-transform:none; }
 
 </style><div class="mk  " dir="ltr" role="img" aria-label="Illustrative example: Campaign Management"><div class="mk-in">
-    
+
     <div class="u-rec">
       <div class="u-rec-top"><span class="u-id">CMP-EX-12</span><b>Example campaign</b><span class="u-badge">Deliverables</span></div>
       <div class="u-rec-meta">From quotation QT-EX-01 · Client IO accepted · Waiting for creator</div>
@@ -149,7 +149,7 @@
     <div class="u-body">
       <div class="u-tbl u-c-cm">
         <div class="u-th"><span>Creator</span><span>Contracted</span><span>Due</span><span>Status</span></div>
-        
+
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#2F6BFF">A</span><b>Creator A</b></span><span class="u-mut">1× Reel · 1× Story</span><span class="u-n">3 Nov</span><span><span class="u-st ok">Posted</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#7A5AF8">B</span><b>Creator B</b></span><span class="u-mut">1× Video</span><span class="u-n">9 Nov</span><span><span class="u-st info">Scheduled</span></span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#0E9384">C</span><b>Creator C</b></span><span class="u-mut">1× Short · 2× Story</span><span class="u-n">14 Nov</span><span><span class="u-st warn">In review</span></span></div>

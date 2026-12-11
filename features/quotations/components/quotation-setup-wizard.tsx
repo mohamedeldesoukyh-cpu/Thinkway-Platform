@@ -97,7 +97,7 @@ export function QuotationSetupWizard({ detail, options }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="thinkway-campaign-workspace max-w-2xl gap-4 p-0 sm:max-w-2xl">
+      <DialogContent className="thinkway-campaign-workspace tcw max-w-2xl gap-4 p-0 sm:max-w-2xl">
         <div className="px-6 pt-6">
           <DialogHeader>
             <DialogTitle>Link client &amp; brand</DialogTitle>

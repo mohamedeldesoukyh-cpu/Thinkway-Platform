@@ -20,6 +20,7 @@ Source: owner-supplied Thinkway-Explore-Prototype.zip. The compact blue introduc
 6. Included English and Arabic/RTL, keyboard feature selection, native touch scrolling, reduced motion, accessible modal preview, permission states and invalid-step normalization. Uses the existing app error recovery boundary.
 7. Corrected an existing navigation test that still expected `/` to be a navigation item after Home moved to `/media`.
 8. Localized labels are server data; fictional previews are reusable self-contained SVG assets. Their illustration styles stay inside the images instead of expanding every route's stylesheet. Performance thresholds are unchanged.
+9. Extended the existing compact CSS scope convention to four workspace roots (platform, campaign, billing and legacy home). Original DOM classes remain alongside short CSS aliases, preserving scripts and specificity. A source-AST regression checks that every rendered scope has its alias. Removed unused prototype selectors and used small local SVG icons to keep the release within existing budgets.
 
 ## Verification
 

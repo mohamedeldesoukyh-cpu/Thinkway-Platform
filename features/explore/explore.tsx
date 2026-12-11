@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { ArrowLeft, ArrowRight, Check, Compass, LockKeyhole, X, ZoomIn } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { enterFromExplore, saveExplorePreference } from "./actions";
 
@@ -13,6 +12,11 @@ type Feature = {
 };
 type Props = { features: Feature[]; allowed: string[]; language: "en" | "ar"; selectedId: string;
   reader: boolean; step: number; always: boolean; welcome: boolean; copy: Record<string, string> };
+
+function Icon({ name, className }: { name: "left" | "right" | "check" | "compass" | "lock" | "close" | "zoom"; className?: string }) {
+  const paths = { left: "M19 12H5m6-6-6 6 6 6", right: "M5 12h14m-6-6 6 6-6 6", check: "m5 12 4 4L19 6", compass: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-6-3-2 4-4 2 2-4 4-2Z", lock: "M5 11h14v10H5V11Zm3 0V7a4 4 0 0 1 8 0v4", close: "m6 6 12 12M6 18 18 6", zoom: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 6 6M6 10h8m-4-4v8" };
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
+}
 
 function Submit({ children, className, disabled }: { children: React.ReactNode; className?: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
@@ -68,9 +72,9 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
 
   const openFeature = <form action={enterFromExplore}>
     <input type="hidden" name="feature" value={feature.id} />
-    <Submit disabled={saving}>{feature.id === "creator-analytics" ? copy.choose_a_campaign : copy.open + feature.title}<ArrowRight className="ico flip" /></Submit>
+    <Submit disabled={saving}>{feature.id === "creator-analytics" ? copy.choose_a_campaign : copy.open + feature.title}<Icon name="right" className="ico flip" /></Submit>
   </form>;
-  const accessNote = <p className="access"><LockKeyhole className="ico" />{copy.access_is_managed_by_your_administrator}</p>;
+  const accessNote = <p className="access"><Icon name="lock" className="ico" />{copy.access_is_managed_by_your_administrator}</p>;
   const preview = <Preview src={feature.preview} alt={feature.title} />;
 
   return <div className="twx explore-app" dir={ar ? "rtl" : "ltr"} lang={language}>
@@ -81,10 +85,10 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
     <main className="page wrap" id="explore-main">
       {!reader ? <>
         <section className="ph" aria-labelledby="explore-title">
-          <div className="ph-top"><span className="ph-ico"><Compass className="ico" /></span>
+          <div className="ph-top"><span className="ph-ico"><Icon name="compass" className="ico" /></span>
             <div className="ph-titles"><h1 id="explore-title">{welcome ? copy.welcome_to_thinkway : copy.explore_thinkway}</h1>
               <p className="ph-sub">{copy.eight_essential_tools_discover_what_you}</p></div>
-            <span className="ph-sp" /><form action={enterFromExplore}><Submit className="btn btn-white" disabled={saving}>{copy.enter_workspace}<ArrowRight className="ico flip" /></Submit></form>
+            <span className="ph-sp" /><form action={enterFromExplore}><Submit className="btn btn-white" disabled={saving}>{copy.enter_workspace}<Icon name="right" className="ico flip" /></Submit></form>
           </div>
         </section>
         <section className="feat" aria-labelledby="features-title">
@@ -99,20 +103,20 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
             {features.map((f, i) => <button key={f.id} type="button" className={`rcard ${f.id === selected ? "is-on" : ""} ${allowed.includes(f.id) ? "" : "is-restricted"}`}
               aria-pressed={f.id === selected} aria-controls="explore-brief" aria-label={f.title} onClick={() => choose(i)}>
               <span className="rc-shot" aria-hidden="true"><Preview src={f.preview} alt="" /></span>
-              <span className="rc-body"><span className="rc-meta"><span className="rc-n">{String(i + 1).padStart(2, "0")} / 08</span><span className="rc-cat">{f.category}</span>{!allowed.includes(f.id) && <LockKeyhole className="ico" />}</span>
+              <span className="rc-body"><span className="rc-meta"><span className="rc-n">{String(i + 1).padStart(2, "0")} / 08</span><span className="rc-cat">{f.category}</span>{!allowed.includes(f.id) && <Icon name="lock" className="ico" />}</span>
                 <span className="rc-title">{f.title}</span><span className="rc-sum">{f.summary}</span>
-                <span className="rc-cta">{f.id === selected ? copy.showing_brief : copy.view_brief}<ArrowRight className="ico flip" /></span></span>
+                <span className="rc-cta">{f.id === selected ? copy.showing_brief : copy.view_brief}<Icon name="right" className="ico flip" /></span></span>
             </button>)}
           </div></div>
           <div className="roll-nav"><div className="roll-dots" aria-hidden="true">{features.map(f => <i key={f.id} className={f.id === selected ? "on" : ""} />)}</div>
             <span className="roll-hint">{copy.swipe_to_browse_select_a_card}</span><span className="roll-sp" />
-            <button type="button" className="rbtn" disabled={index === 0} aria-label={copy.previous_feature} onClick={() => choose(index - 1)}><ArrowLeft className="ico flip" /></button>
-            <button type="button" className="rbtn" disabled={index === features.length - 1} aria-label={copy.next_feature} onClick={() => choose(index + 1)}><ArrowRight className="ico flip" /></button>
+            <button type="button" className="rbtn" disabled={index === 0} aria-label={copy.previous_feature} onClick={() => choose(index - 1)}><Icon name="left" className="ico flip" /></button>
+            <button type="button" className="rbtn" disabled={index === features.length - 1} aria-label={copy.next_feature} onClick={() => choose(index + 1)}><Icon name="right" className="ico flip" /></button>
           </div>
           <section className="panel brief" id="explore-brief" aria-labelledby="brief-title">
-            <div className="brief-in"><div className="br-shot">{preview}<button type="button" ref={zoomTrigger} className="btn btn-sm preview-zoom" onClick={() => dialog.current?.showModal()}><ZoomIn className="ico" />{copy.enlarge_preview}</button></div>
+            <div className="brief-in"><div className="br-shot">{preview}<button type="button" ref={zoomTrigger} className="btn btn-sm preview-zoom" onClick={() => dialog.current?.showModal()}><Icon name="zoom" className="ico" />{copy.enlarge_preview}</button></div>
               <div className="br-text"><p className="br-cat">{feature.category}</p><h2 id="brief-title" aria-live="polite">{feature.title}</h2><p className="br-sum">{feature.overview}</p>
-                <h3 className="br-h">{copy.what_you_can_do_here}</h3><ul className="br-list">{feature.steps.slice(0, 4).map(s => <li key={s.title}><Check className="ico" /><span>{s.title}</span></li>)}</ul>
+                <h3 className="br-h">{copy.what_you_can_do_here}</h3><ul className="br-list">{feature.steps.slice(0, 4).map(s => <li key={s.title}><Icon name="check" className="ico" /><span>{s.title}</span></li>)}</ul>
                 <div className="br-acts">{permitted ? openFeature : accessNote}<Link className="btn" href={guideUrl(0)}>{copy.stepbystep_guide}</Link>
                   {feature.id === "creator-analytics" && allowed.includes("creator-profile-report") && <form action={enterFromExplore}><input type="hidden" name="feature" value="creator-profile-report" /><Submit className="btn" disabled={saving}>{copy.creator_profile_reports}</Submit></form>}
                 </div>
@@ -120,7 +124,7 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
           </section>
         </section>
       </> : <>
-        <Link className="guide-back" href={catalogUrl}><ArrowLeft className="ico flip" />{copy.all_features}</Link>
+        <Link className="guide-back" href={catalogUrl}><Icon name="left" className="ico flip" />{copy.all_features}</Link>
         <header className="guide-heading"><p className="br-cat">{feature.category}</p><h1>{feature.title}</h1><p>{feature.overview}</p></header>
         <div className="guide-layout">
           <nav className="guide-steps" aria-label={copy.guide_steps}>{feature.steps.map((s, i) => <Link key={s.title} href={guideUrl(i)} aria-current={step === i ? "step" : undefined}><span>{String(i + 1).padStart(2, "0")}</span>{s.title}</Link>)}</nav>
@@ -129,8 +133,8 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
             <div className="guide-preview">{preview}</div><p className="preview-caption">{copy.illustrative_workspace_fictional_creators_and_figures}</p>
             <div className="guide-result"><h3>{copy.what_to_expect}</h3><p>{currentStep.expectedResult}</p>{currentStep.tip && <p>{currentStep.tip}</p>}</div>
             <nav className="guide-pagination" aria-label={copy.continue_the_guide}>
-              {step > 0 ? <Link className="btn" href={guideUrl(step - 1)}><ArrowLeft className="ico flip" />{copy.previous}</Link> : <span />}
-              {step < feature.steps.length - 1 ? <Link className="btn btn-primary" href={guideUrl(step + 1)}>{copy.next_step}<ArrowRight className="ico flip" /></Link> : permitted ? openFeature : accessNote}
+              {step > 0 ? <Link className="btn" href={guideUrl(step - 1)}><Icon name="left" className="ico flip" />{copy.previous}</Link> : <span />}
+              {step < feature.steps.length - 1 ? <Link className="btn btn-primary" href={guideUrl(step + 1)}>{copy.next_step}<Icon name="right" className="ico flip" /></Link> : permitted ? openFeature : accessNote}
             </nav>
           </section>
         </div>
@@ -141,7 +145,7 @@ export function Explore({ features, allowed, language, selectedId, reader, step,
       </footer>
     </main>
     <dialog ref={dialog} className="explore-dialog" aria-label={copy.feature_preview} onClose={() => zoomTrigger.current?.focus()} onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
-      <div className="dialog-head"><h2>{feature.title}</h2><button type="button" className="rbtn" autoFocus aria-label={copy.close_preview} onClick={() => dialog.current?.close()}><X className="ico" /></button></div>
+      <div className="dialog-head"><h2>{feature.title}</h2><button type="button" className="rbtn" autoFocus aria-label={copy.close_preview} onClick={() => dialog.current?.close()}><Icon name="close" className="ico" /></button></div>
       {preview}<p>{copy.illustrative_example_fictional_data}</p>
     </dialog>
   </div>;

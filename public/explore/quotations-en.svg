@@ -139,18 +139,18 @@
 .twx .mk-ar .u-rec-stats small, .twx .mk-ar .u-th, .twx .mk-ar .u-lab, .twx .mk-ar .u-stats small, .twx .mk-ar .u-int small, .twx .mk-ar .u-cli small, .twx .mk-ar .u-field small { letter-spacing:0; text-transform:none; }
 
 </style><div class="mk  " dir="ltr" role="img" aria-label="Illustrative example: Quotations"><div class="mk-in">
-    
+
     <div class="u-rec">
       <div class="u-rec-top"><span class="u-id">QT-EX-01</span><b>Quotation · Example campaign</b><span class="u-badge">Draft</span></div>
       <div class="u-rec-meta">Version 2 · 5 creators · 7 lines · Shortlist SL-EX-04</div>
-      
+
     </div>
     <div class="u-split"><div class="u-int"><small>Internal · never shown to the client</small><div class="u-mask"><i></i><i></i><i></i></div></div>
       <div class="u-cli"><small>Client-facing</small><div><span><em>Total investment</em><b>EGP 480,000</b></span><span><em>Lines</em><b>7</b></span></div></div></div>
     <div class="u-body">
       <div class="u-tbl u-c-q">
         <div class="u-th"><span>Creator</span><span>Service</span><span>Client price</span><span>Save</span></div>
-        
+
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#2F6BFF">A</span><b>Creator A</b></span><span class="u-mut">1× Reel + 1× Story</span><span class="u-n"><b>EGP 120,000</b></span><span class="u-ok">Saved</span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#7A5AF8">B</span><b>Creator B</b></span><span class="u-mut">1× Video</span><span class="u-n"><b>EGP 95,000</b></span><span class="u-ok">Saved</span></div>
         <div class="u-tr"><span class="u-who"><span class="u-av" style="--c:#0E9384">C</span><b>Creator C</b></span><span class="u-mut">1× Short + 2× Story</span><span class="u-n"><b>EGP 110,000</b></span><span class="u-ok">Saved</span></div>
