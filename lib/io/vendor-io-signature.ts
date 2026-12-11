@@ -23,7 +23,10 @@ export const signingInputSchema = z.object({
 export function typedSignatureSvg(name: string): string {
   const text = z.string().trim().min(2).max(160).parse(name);
   const size = Math.max(18, Math.min(76, 1800 / text.length));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200"><style>${SIGNATURE_FONT_CSS}</style><text x="300" y="120" text-anchor="middle" fill="#14213d" font-family="ThinkwaySignature, cursive" font-size="${size}"${text.length > 55 ? ' textLength="520" lengthAdjust="spacingAndGlyphs"' : ''}>${escape(text)}</text></svg>`;
+  // Font size alone cannot bound cursive glyph advances or fallback fonts.
+  // Fit every name inside the canvas, leaving room for decorative overhangs.
+  const width = Math.min(500, text.length * size * 0.6);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200"><style>${SIGNATURE_FONT_CSS}</style><text x="300" y="120" text-anchor="middle" fill="#14213d" font-family="ThinkwaySignature, cursive" font-size="${size}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${escape(text)}</text></svg>`;
 }
 
 function escape(value: string) {
