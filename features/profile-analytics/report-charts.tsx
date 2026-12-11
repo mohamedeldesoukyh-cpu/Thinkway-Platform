@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { object } from "@/lib/profile-analytics/normalize";
 import { DonutInspector, FollowerSegments, HistoryInspector, PriceColumns } from "./chart-inspector";
-import { RankScroller, PriceFeedback } from "./report-controls";
+import { PriceFeedback } from "./report-controls";
 import { fullDistributionUnit, percentagePoints, readPercentUnit, type PercentUnit } from "./percent";
 import styles from "./report.module.css";
 
@@ -51,19 +51,25 @@ export function sharePoints(points: Point[], options: { unit?: unknown; full?: b
   });
 }
 
+const other = (label: string) => /^others?$/i.test(label);
+
+export function rankPoints(points: Point[]) {
+  return [...points].sort((a,b) => Number(other(a.label)) - Number(other(b.label)) || b.value - a.value);
+}
+
 export function RankedBars({ title, points, printLimit = 10, amber = false }: {
   title: string; points: Point[]; printLimit?: 6 | 10; amber?: boolean;
 }) {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const maximum = Math.max(...points.map(item => item.value), .000001);
-  const other = (label: string) => /^others?$/i.test(label);
-  const sorted = [...points].sort((a,b) => Number(other(a.label)) - Number(other(b.label)) || b.value - a.value);
-  return <RankScroller title={title} printLimit={printLimit} amber={amber}>
-    {sorted.map(({label,value,displayValue}, index) => <li key={label + index}>
+  const sorted = rankPoints(points);
+  return <div tabIndex={0} aria-label={title} role="group" className={styles.rankScroller}
+    data-print-limit={printLimit} style={amber ? { "--rank-fill": "var(--amber)" } as CSSProperties : undefined}>
+    <ol className={styles.ranked}>{sorted.map(({label,value,displayValue}, index) => <li key={label + index}>
       <div><span>{!other(label) && <small>{index + 1}</small>}{label}</span><strong>{displayValue ?? indexFormat.format(value)}</strong></div>
       <i aria-hidden="true"><b style={{ "--fill": (value > 0 ? Math.max(1.5, value / maximum * 100) : 0) + "%" } as CSSProperties} /></i>
-    </li>)}
-  </RankScroller>;
+    </li>)}</ol>
+  </div>;
 }
 
 const series: Record<string,string> = {
@@ -92,8 +98,9 @@ export function Columns({ title, points }: { title: string; points: Point[] }) {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const max = Math.max(...points.map(point => point.value), .000001);
   const format = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+  const dense = points.length > 8;
   return <div>
-    <div role="group" aria-label={title} className={styles.columns}
+    <div role="group" aria-label={title} className={styles.columns} data-dense={dense}
       style={{ "--column-count": points.length } as CSSProperties}>
       {points.map(({label,value,displayValue},index) => {
         const reading = displayValue ? (value > 0 && value < .05 ? "<0.1%" : format.format(value) + "%") : formatPoint(value);
@@ -105,6 +112,7 @@ export function Columns({ title, points }: { title: string; points: Point[] }) {
         </button>;
       })}
     </div>
+    {dense && <div className={styles.printOnly + " " + styles.printColumnRanks}><RankedBars title={title} points={points} /></div>}
   </div>;
 }
 

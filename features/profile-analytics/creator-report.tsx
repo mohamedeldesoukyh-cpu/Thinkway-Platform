@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { ChevronDown, Download, Link2 } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
-import { CreatorPlatformTabs, PrintDate, ReportMenu } from "./report-controls";
+import { THINKWAY_LOGO_PUBLIC_PATHS } from "@/lib/reports/document/thinkway-report-logo";
+import { CreatorPlatformTabs, ReportMenu } from "./report-controls";
 import styles from "./report.module.css";
 
 const statusLabels = {
@@ -21,14 +22,30 @@ export type CreatorReportPanel = {
   content: ReactNode;
 };
 
-export function ExportReport({ href, accountId }: { href: string; accountId?: string }) {
+export function PrintHeader({ platform, date, provider }: { platform: string; date?: string | null; provider?: string }) {
+  return <div className={styles.printHeader}>
+    <div className={styles.printBrand}>
+      <img src={THINKWAY_LOGO_PUBLIC_PATHS.light} alt="Thinkway" />
+      <strong>Profile Analytics</strong>
+    </div>
+    <div className={styles.printDetails}>
+      <strong>{platform}</strong>
+      {date && <span>{provider ? provider + " snapshot saved " : "Saved "}{date}</span>}
+      <span>Exported <time data-report-export-date>{new Date().toLocaleDateString("en-GB", { dateStyle: "medium" })}</time></span>
+    </div>
+  </div>;
+}
+
+export function ExportReport({ href, accountId, pdfHref }: { href: string; accountId?: string; pdfHref?: string }) {
   return <ReportMenu href={href} accountId={accountId}>
     <summary data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></summary>
     <div className={styles.menu}>
       <button type="button" className={styles.menuItem} data-report-action="copy">
         <Link2 aria-hidden="true" /><span><strong>Copy saved report link</strong><small>Opens this snapshot for signed-in teammates only</small></span>
       </button>
-      {accountId && <button type="button" className={styles.menuItem} data-report-action="selected">
+      {pdfHref ? <a className={styles.menuItem} href={pdfHref} target="_blank" rel="noreferrer">
+        <Download aria-hidden="true" /><span><strong>Save selected platform as PDF</strong><small>Uses this saved report, no new credits</small></span>
+      </a> : accountId && <button type="button" className={styles.menuItem} data-report-action="selected">
         <Download aria-hidden="true" /><span><strong>Save selected platform as PDF</strong><small>Uses this saved report, no new credits</small></span>
       </button>}
       <button type="button" className={styles.menuItem} data-report-action="all">
@@ -58,7 +75,7 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
       <option key={panel.id} value={panel.id}>{panel.label}</option>)}</>}
     notice={platformsUnavailable && <p role="status" className={styles.caption}>Other linked platforms are temporarily unavailable.</p>}
     printIndex={<div className={styles.printOnly} style={{ paddingBlock: "0 10px", borderBottom: "1px solid var(--line)", breakInside: "avoid" }}>
-      <p>Thinkway · Creator Analytics · Exported <PrintDate /></p>
+      <PrintHeader platform="All linked platforms" />
       <h1>{name}</h1>
       <h3>Linked platforms</h3>
       <ul style={{ display: "flex", flexWrap: "wrap", gap: "2px 18px", listStyle: "none", padding: 0 }}>

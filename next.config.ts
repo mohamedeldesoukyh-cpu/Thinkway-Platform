@@ -76,6 +76,7 @@ const nextConfig: NextConfig = {
   // Each checkout is self-contained, including managed Git worktrees.
   turbopack: { root: __dirname },
   outputFileTracingIncludes: {
+    "/api/profile-analytics/*/document": ["./public/report-assets/creator-report/*", "./public/report-assets/audience-brands/*.png"],
     "/api/review/performance": ["./public/report-assets/performance-fonts/*"],
     "/api/campaigns/*/performance/document": ["./public/report-assets/performance-fonts/*"],
     '/api/accounting/assistant/**/*': ['./public/report-assets/statement-*'],
