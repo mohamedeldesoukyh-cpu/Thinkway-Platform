@@ -1,5 +1,10 @@
 [data-report-cover-brand] { display: none; }
 
+@media print {
+  [data-profile-analytics-report] details[data-report-estimates] { display: block !important; }
+  details[data-report-estimates] summary { display: none; }
+}
+
 @media screen {
   [data-profile-analytics-report] [data-report-cover] {
     position: relative;
@@ -33,6 +38,7 @@
   [data-profile-analytics-report] [data-report-section] { border-top: 1px solid var(--line); }
   [data-profile-analytics-report] [data-report-section-heading] { align-items: baseline; }
   [data-report-section-heading] h2 { font-size: clamp(19px, 2.5vw, 26px); }
+  [data-report-navigation] [aria-current="location"] { box-shadow: inset 0 -2px var(--blue); }
   [data-report-lead-metrics] > :first-child {
     border-color: var(--blue-mid);
     background: var(--blue-soft);

@@ -87,12 +87,8 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
   const followers = data.summary?.followers ?? data.summary?.subscribers;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {!toolbarButtonClassName && <Link className="font-semibold underline" href={data.view} onClick={event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const reportUrl = new URL(data.view, window.location.origin);
-        reportUrl.searchParams.set("from", "creator-card");
-        if (window.open(reportUrl.href, "_blank")) event.preventDefault();
-      }}>View Profile Analytics</Link>}
+      {!toolbarButtonClassName && <a className="font-semibold underline" href={data.view + "?from=creator-card"}
+        target="_blank" rel="opener">View Profile Analytics</a>}
       {!toolbarButtonClassName && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
       {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className={toolbarButtonClassName ?? "rounded-md border px-3 py-1.5"}>
         {data.report ? (toolbarButtonClassName ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Get report"}

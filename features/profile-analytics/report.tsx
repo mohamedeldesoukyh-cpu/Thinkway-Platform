@@ -394,7 +394,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         return <div className={styles.metric} key={key}><span>{title}</span>
           <strong data-missing={!number(value)} title={number(value) ? formatPoint(value) : undefined}>{formatMetric(value)}</strong></div>;
       })}</div>
-      <details className={styles.details} id={sectionId("estimates")} open>
+      <details className={styles.details} data-report-estimates id={sectionId("estimates")} open>
         <summary>Price and safety</summary>
         <PriceChart pricing={fields.estimates.pricing ?? extensions.profile.pricing} explanations={fields.estimates.pricing_explanations ?? extensions.profile.pricing_explanations} />
         {gmv != null && <article className={styles.panel}><h3>Estimated creator sales volume</h3><DataValue value={gmv} /></article>}
