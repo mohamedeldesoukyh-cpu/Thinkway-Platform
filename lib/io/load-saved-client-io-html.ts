@@ -9,9 +9,10 @@ export async function loadSavedClientIoHtml(db: SupabaseClient<Database>, id: st
   const {data, error} = await db.from("client_ios")
     .select("terms_html, generated_html_url").eq("id", id).maybeSingle();
   if (error) throw new Error("Unable to load the saved Client IO.");
-  if (data?.terms_html) return data.terms_html;
-  if (data?.generated_html_url) {
-    const file = await downloadIoDocumentBuffer(db, "client-io-documents", data.generated_html_url);
+  const saved = data as {terms_html: string | null; generated_html_url: string | null} | null;
+  if (saved?.terms_html) return saved.terms_html;
+  if (saved?.generated_html_url) {
+    const file = await downloadIoDocumentBuffer(db, "client-io-documents", saved.generated_html_url);
     if (file) return file.toString("utf8");
   }
   throw new Error("No saved document exists for this version.");
