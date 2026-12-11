@@ -9,8 +9,8 @@
 @media screen { [data-report-status][data-inactive=true] { display: none; } }
 
 @media print {
-  [data-creator-tabs], [data-skip-print], [data-report-status]:not([data-report-status=saved]) { display: none; }
-  [data-analytics-print]:not([data-single-platform]) [data-report-status=saved] ~ [data-report-status=saved] { break-before: page; }
+  [data-creator-tabs], [data-skip-print], [data-report-status]:is([data-report-status=missing],[data-report-status=unavailable]) { display: none; }
+  [data-analytics-print]:not([data-single-platform]) :is([data-report-status=saved],[data-report-status=profile]) ~ :is([data-report-status=saved],[data-report-status=profile]) { break-before: page; }
   body:has([data-analytics-print]) { background: white !important; overflow: visible !important; }
   body:has([data-analytics-print]) :is([data-desktop-chrome],[data-mobile-chrome],[data-app-sidebar-root],.mobile-app-navigation,aside:not([data-report-safety])) { display: none !important; }
   body:has([data-analytics-print]) :has([data-analytics-print]) { height: auto !important; max-height: none !important; overflow: visible !important; display: block !important; }

@@ -6,6 +6,7 @@ import Link from "next/link";
 
 type Summary = {
   canGenerate: boolean;
+  view: string;
   report: string | null;
   history: string | null;
   analyzedAt: string | null;
@@ -76,13 +77,13 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     <button type="button" disabled={busy} onClick={() => void submit("reprocess")} className="rounded-md border px-3 py-1.5">Reprocess saved analytics</button>
     {(notice || error) && <p role="status">{notice || error}</p>}
   </div> : null;
-  if (!data || (!data.canGenerate && !data.report && !data.job)) return null;
+  if (!data || (toolbarButtonClassName && !data.canGenerate && !data.report && !data.job)) return null;
   const inProgress = Boolean(jobId && !data.job) || Boolean(data.job && progressing.has(data.job.state));
   const canRequest = data.canGenerate && !inProgress && data.job?.state !== "uncertain";
   const followers = data.summary?.followers ?? data.summary?.subscribers;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {!toolbarButtonClassName && data.report && <Link className="font-semibold underline" href={data.report}>View Profile Analytics</Link>}
+      {!toolbarButtonClassName && <Link className="font-semibold underline" href={data.report ?? data.view}>View Profile Analytics</Link>}
       {!toolbarButtonClassName && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
       {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className={toolbarButtonClassName ?? "rounded-md border px-3 py-1.5"}>
         {data.report ? (toolbarButtonClassName ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Profile Analytics"}

@@ -286,6 +286,8 @@ a.contentCard:hover { border-color: var(--blue-light); }
 a.related:hover { background: var(--chip); }
 .related strong { min-inline-size: 0; flex: 1; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-weight: 600; }
 .related small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.providerAppendix article { margin-block: 18px; }
+.providerAppendix h3, .providerAppendix dt { break-after: avoid; }
 .footer { margin-block: 40px 24px; padding-block-start: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .details { margin-block-end: 24px; color: var(--muted); font-size: 13px; }
 .details summary { cursor: pointer; width: fit-content; }
@@ -369,7 +371,7 @@ a.related:hover { background: var(--chip); }
   .pricePanel { display: block; }
   .priceChart { margin-block-start: 22px; }
   .footer { break-inside: avoid; }
-  .report[data-print-full=true] .audienceGrid + .columnsTwo, .footer[data-print-separate=true] { break-before: page; }
+  .report[data-print-full=true] .audienceGrid + .columnsTwo { break-before: page; }
   .historyGraph, .ranges, .columnTrack { background: var(--white); }
   .chartArea { fill: var(--blue-soft); }
   .crosshair, .ranges em { display: none; }
