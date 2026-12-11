@@ -330,9 +330,9 @@ export function buildIoEmailLink(
 ): string {
   const base = resolveIoPublicAppOrigin();
   // Vercel's first-visit authentication redirect also uses `token`.
-  // Keep the vendor signing credential separate from that redirect parameter.
+  // Keep the IO signing credential separate from that redirect parameter.
   const params = new URLSearchParams();
-  params.set(type === "vendor" ? "signing_token" : "token", token);
+  params.set("signing_token", token);
   const email = options?.email?.trim().toLowerCase();
   if (email) params.set("email", email);
   return `${base}/io-approval/${type}?${params.toString()}`;

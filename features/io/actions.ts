@@ -602,7 +602,7 @@ export async function sendClientIoAction(
   if (requestedLayout != null && requestedLayout !== savedClientIoDocumentLayout(clientIo.terms_html)) {
     return { ok: false, message: "Generate the selected Client IO format before sending." };
   }
-  const prepared = await prepareClientIoEmailAttachment(supabase, clientIo);
+  const prepared = await prepareClientIoEmailAttachment(supabase, clientIo, clientIo.status === "approved" ? clientIo.approved_at ?? undefined : undefined);
   if (!prepared.ok) return { ok: false, message: prepared.error };
   const pdfAttachment = prepared.attachment;
 
@@ -630,10 +630,9 @@ export async function sendClientIoAction(
 
   // Token + status transition first (needed for approval links). If every email
   // fails we revert status so the IO is not stuck in "Waiting Client".
-  const { data, error: rpcError } = await (supabase as any).rpc("send_client_io", {
-    p_client_io_id: id,
-    p_actor_id: user.id,
-  });
+  const { data, error: rpcError } = clientIo.status === "approved"
+    ? { data: null, error: null }
+    : await (supabase as any).rpc("send_client_io", { p_client_io_id: id, p_actor_id: user.id });
 
   if (rpcError) return { ok: false, message: rpcError.message };
   const token = (data as string | null) ?? "";
