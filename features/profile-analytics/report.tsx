@@ -91,14 +91,14 @@ export function SavedFacebookProfile({ handle, values, savedAt }: {
   const date = displayDate(savedAt);
   return <section className={styles.report}>
     <div className={styles.identity}><h2>Facebook{handle && " · @" + handle}</h2></div>
-    <div className={styles.section}>
+    <section className={styles.section}>
       <div className={styles.sectionHeading}><h2>Saved profile metrics</h2>
         <p>Metrics stored in Thinkway{date && " · " + date}</p></div>
       <DataValue value={{
         ...values,
         ...(values.engagement_rate != null ? { engagement_rate: reportPercent(values.engagement_rate, 2) } : {}),
       }} />
-    </div>
+    </section>
   </section>;
 }
 
