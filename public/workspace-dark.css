@@ -1,0 +1,256 @@
+/* Dark-mode compatibility for workspaces with their own design tokens. */
+@media screen {
+  html.dark :is(.discovery-suite, .finance-suite, .collections-suite, .home-dashboard-suite.executive-redesign) {
+    background-color: var(--wr-bg);
+    color: var(--wr-ink);
+  }
+
+  html.dark :is(.discovery-suite, .finance-suite, .collections-suite, .home-dashboard-suite.executive-redesign)
+    :is(.tw-c, .tw-mast, .tw-ms2, .tw-mr, .tw-ft) {
+    background-color: var(--wr-surface);
+    border-color: var(--wr-hair);
+  }
+
+  html.dark :is(.discovery-suite, .finance-suite, .collections-suite, .home-dashboard-suite.executive-redesign)
+    :is(.tw-ms2 > div, .tw-gr, .tw-mr) { border-color: var(--wr-hair); }
+
+  html.dark .discovery-suite .tw-g.tw-r.bad {
+    background: var(--tw-badb);
+    color: var(--tw-bad);
+  }
+
+  html.dark .discovery-suite :is(.tw-selbar, .tw-cp__f, .tw-dr__f, .tw-adf) {
+    background-color: var(--wr-surface);
+    border-color: var(--wr-hair);
+  }
+
+  /* The welcome artwork uses inline styling for the animated cards. */
+  html.dark [aria-labelledby="discovery-welcome-heading"] {
+    background: radial-gradient(ellipse 60% 55% at 50% 48%, var(--wr-bg) 38%, transparent 72%),
+      linear-gradient(180deg, var(--wr-surface), var(--wr-bg)) !important;
+  }
+
+  html.dark [aria-labelledby="discovery-welcome-heading"] > div[aria-hidden]:first-child {
+    background: radial-gradient(var(--wr-hair) 1px, transparent 1px) 0 0 / 22px 22px !important;
+  }
+
+  html.dark [aria-labelledby="discovery-welcome-heading"] [data-welcome-card],
+  html.dark [aria-labelledby="discovery-welcome-heading"] button + button {
+    background: var(--wr-surface) !important;
+    border-color: var(--wr-line) !important;
+  }
+
+  html.dark [aria-labelledby="discovery-welcome-heading"] > div:not([aria-hidden]) > span,
+  html.dark [data-welcome-card] :is(div:first-child > span, div:nth-child(2) > span) {
+    background: var(--wr-lav) !important;
+    border-color: var(--wr-line) !important;
+    color: var(--wr-blue-ink) !important;
+  }
+
+  html.dark [data-welcome-card] > div:nth-child(n+3) { background: var(--wr-hair) !important; }
+  html.dark #discovery-welcome-heading { color: var(--wr-ink) !important; }
+  html.dark #discovery-welcome-heading span,
+  html.dark [aria-labelledby="discovery-welcome-heading"] button + button { color: var(--wr-blue-ink) !important; }
+
+  html.dark [aria-labelledby="discovery-welcome-heading"] > div:not([aria-hidden]) > :is(p, div:last-child),
+  html.dark [data-welcome-card] > div:nth-child(2) { color: var(--wr-muted) !important; }
+
+  html.dark [aria-labelledby="discovery-welcome-heading"] > div:not([aria-hidden]) > div:last-child svg {
+    color: var(--wr-blue-ink);
+  }
+
+  html.dark .home-dashboard-suite.executive-redesign {
+    --tw-ink: var(--wr-ink);
+    --tw-ink2: var(--secondary-foreground);
+    --tw-mut: var(--wr-muted);
+    --tw-bg: var(--wr-bg);
+    --tw-surface: var(--wr-surface);
+    --tw-soft: var(--wr-soft);
+    --tw-hair: var(--wr-hair);
+    --tw-line: var(--wr-line);
+    --tw-bi: var(--wr-blue-ink);
+  }
+
+  html.dark .executive-redesign :is(.tw-ch, .ed-chart) { background: var(--wr-surface); }
+  html.dark .executive-redesign :is(.tw-ch, .ed-chart, .ed-chart-data, .ed-pipeline-table td) { border-color: var(--wr-hair); }
+  html.dark .executive-redesign :is(.ed-balances, .ed-pipeline-table th, .ed-pipeline-table tbody tr:hover, .ed-pipeline-bar) {
+    background: var(--wr-soft);
+  }
+
+  html.dark .executive-redesign :is(.tw-ms2 i, .tw-cs, .ed-chart p, .ed-chart-readout, .ed-chart-empty, .ed-pipeline-note, .ed-pipeline-table th, .ed-pipeline-table td:first-child div) {
+    color: var(--wr-muted);
+  }
+
+  html.dark .executive-redesign :is(.ed-chart-data, .ed-basis) summary { color: var(--wr-blue-ink); }
+  html.dark .executive-redesign .ed-chart svg text { fill: var(--wr-muted); }
+  html.dark .executive-redesign .ed-chart svg g line { stroke: var(--wr-hair); }
+  html.dark .executive-redesign .ed-chart svg > line { stroke: var(--wr-line); }
+
+  html.dark .home-dashboard-suite.executive-redesign .tw-mr .tw-b.pri {
+    background: var(--wr-lav);
+    color: var(--wr-blue-ink);
+    border-color: var(--wr-line);
+  }
+
+  html.dark .home-dashboard-suite.executive-redesign .tw-mr .tw-b.pri:hover { background: var(--wr-soft); }
+
+  html.dark :is(.finance-suite, .tw-billing-v3, .twwr) .thinkway-campaign-op-table-header,
+  html.dark .tw-billing-v3.billing-related .po-filter-bar {
+    background: var(--wr-soft);
+    border-color: var(--wr-hair);
+  }
+
+  html.dark .tw-billing-v3.billing-related .thinkway-campaign-op-table-header .thinkway-campaign-op-table-head {
+    background: var(--wr-soft);
+    color: var(--wr-muted);
+  }
+
+  html.dark :is(.crm-list, .twwr .wr-register) :is([data-slot="input"], [data-slot="button"][data-variant="outline"], [data-slot="badge"][data-variant="outline"]) {
+    background-color: var(--wr-surface);
+    color: var(--wr-ink);
+    border-color: var(--wr-line);
+  }
+
+  html.dark :is(.crm-list, .twwr .wr-register) [data-slot="button"][data-variant="outline"]:hover:not(:disabled) {
+    background: var(--wr-soft);
+    color: var(--wr-blue-ink);
+    border-color: var(--wr-line);
+  }
+
+  html.dark .dcc-main { background: var(--wr-bg) !important; }
+  html.dark .dcc {
+    --dcc-ink: var(--wr-ink);
+    --dcc-muted: var(--wr-muted);
+    --dcc-line: var(--wr-hair);
+    --dcc-pale: var(--wr-lav);
+    background: var(--wr-bg);
+  }
+
+  html.dark .dcc :is(.dcc-card, .dcc-button, input[type="number"], select) {
+    background: var(--wr-surface);
+    border-color: var(--dcc-line);
+  }
+
+  html.dark .dcc :is(.dcc-button, .dcc-credit-head) { color: var(--dcc-ink); }
+  html.dark .dcc .dcc-button:hover { background: var(--wr-soft); }
+  html.dark .dcc :is(.dcc-tabs, .dcc-provider-footer, .dcc-activity li, .dcc-credit-head, .dcc-date-list, .dcc-credit-breakdown, .dcc-credit-breakdown .dcc-metric, .dcc-status-list > div, .dcc-action-icon, th, td) {
+    border-color: var(--dcc-line);
+  }
+
+  html.dark .dcc :is(.dcc-tabs a:hover, .dcc-tabs a[aria-current="page"], .dcc-provider-footer a, .dcc-link, .dcc-history summary, .dcc-action-icon) { color: var(--wr-blue-ink); }
+  html.dark .dcc :is(.dcc-credit-label, .dcc-status-list dt) { color: var(--dcc-muted); }
+  html.dark .dcc :is(.dcc-credit-head, .dcc-radio:has(input:checked)) { background: var(--dcc-pale); }
+  html.dark .dcc .dcc-radio:has(input:checked) { border-color: var(--wr-blue-ink); }
+  html.dark .dcc :is(.dcc-status, .dcc-meter) { background: var(--wr-soft); color: var(--dcc-ink); }
+  html.dark .dcc .dcc-meter::-webkit-progress-bar { background: var(--wr-soft); }
+  html.dark .dcc .dcc-meter-empty { background: repeating-linear-gradient(135deg, var(--wr-soft) 0 5px, var(--wr-hair) 5px 10px); }
+  html.dark .dcc .dcc-status[data-tone="good"] { background: #123b30; color: #6ee7b7; }
+  html.dark .dcc :is(.dcc-notice, .dcc-status[data-tone="warning"]) { background: var(--wr-warning-bg); color: #fde68a; border-color: #705627; }
+  html.dark .dcc .dcc-save span { color: #6ee7b7; }
+  html.dark .dcc .dcc-save span[data-error="true"] { color: #fca5a5; }
+
+  html.dark .rx {
+    --rx-blue-i: var(--wr-blue-ink);
+    --rx-lav: var(--wr-lav);
+    --rx-ink: var(--wr-ink);
+    --rx-ink2: var(--secondary-foreground);
+    --rx-mut: var(--wr-muted);
+    --rx-bg: var(--wr-bg);
+    --rx-surf: var(--wr-surface);
+    --rx-soft: var(--wr-soft);
+    --rx-hair: var(--wr-hair);
+    --rx-line: var(--wr-line);
+    --rx-ok: #6ee7b7;
+    --rx-ok-b: #123b30;
+    --rx-wrn: #fde68a;
+    --rx-wrn-b: var(--wr-warning-bg);
+    --rx-bad: #fca5a5;
+    --rx-bad-b: #43252c;
+    --rx-vio: #c4b5fd;
+    --rx-vio-b: #302847;
+    --rx-priv-b: var(--wr-warning-bg);
+    --rx-priv-line: #705627;
+    --rx-priv-ink: #fde68a;
+  }
+
+  html.dark .rx .rx-cell-priv { background: var(--rx-priv-b); }
+  html.dark .rx .rx-x--bo { background: var(--rx-lav); color: var(--rx-blue-i); border-color: var(--rx-line); }
+  html.dark .rx .rx-selbar { background: var(--rx-soft); color: var(--rx-ink); }
+  html.dark .rx .rx-ph .rx-b--pri,
+  html.dark .rx .rx-lang button[aria-pressed="true"] { color: var(--rx-blue-d); }
+  html.dark .rx .rx-formbar :is(input, select),
+  html.dark .rx.rx-dialog :is(input, select) { background: var(--rx-surf); }
+
+  html.dark .tw-accounting {
+    --ac-ink: var(--wr-ink);
+    --ac-muted: var(--wr-muted);
+    --ac-border: var(--wr-hair);
+    --ac-blue: var(--wr-blue-ink);
+    --ac-soft: var(--wr-soft);
+    background: var(--wr-bg);
+    color: var(--ac-ink);
+    color-scheme: dark;
+  }
+
+  html.dark .tw-accounting.tw-ac-module-picker { background: var(--wr-bg); }
+  html.dark .tw-accounting.tw-ac-edit-dialog,
+  html.dark .tw-accounting :is(.tw-ac-module-cards a, .tw-ac-sidebar, .tw-ac-register, .tw-ac-detail, .tw-ac-setup-panel, .tw-ac-navigation-bar, .tw-ac-menu-bar) {
+    background: var(--wr-surface);
+    border-color: var(--ac-border);
+    color: var(--ac-ink);
+  }
+
+  html.dark .tw-accounting :is(.tw-ac-button:not(.tw-ac-primary), .tw-ac-icon-button, .tw-ac-filter select, .tw-ac-setup-toolbar select, .tw-ac-form-grid :is(input,select,textarea), .tw-ac-inline-form :is(input,select,textarea), .tw-ac-users select, .tw-ac-journal-table :is(input, select), .tw-ac-report-filters :is(input, select), .tw-ac-control-reason input) {
+    background: var(--wr-surface);
+    border-color: var(--wr-line);
+    color: var(--ac-ink);
+  }
+
+  html.dark .tw-accounting :is(.tw-ac-tree, .tw-ac-notice, .tw-ac-table-scroll th, .tw-ac-group-row, .tw-ac-kind, .tw-ac-year summary, .tw-ac-journal-table th, .tw-ac-section-heading, .tw-ac-command-bar, .tw-ac-journal-status, .tw-ac-planned-group small, input:read-only) {
+    background: var(--ac-soft);
+    border-color: var(--ac-border);
+    color: var(--ac-muted);
+  }
+
+  html.dark .tw-accounting :is(.tw-ac-tree .is-active, .tw-ac-table-scroll tr.is-selected, .tw-ac-table-scroll tr:hover, .tw-ac-button:hover:not(.tw-ac-primary), .tw-ac-menu-trigger:hover, .tw-ac-menu-trigger[aria-current="true"], .tw-ac-grouped-navigation li button:hover, .tw-ac-grouped-navigation li button[aria-current="page"], .tw-ac-grouped-navigation .tw-ac-group-heading:hover, .tw-ac-language button[aria-pressed="true"], .tw-ac-grouped-navigation .is-current-group > .tw-ac-group-heading, .tw-ac-journal-table tr[data-side="D"]:focus-within) {
+    background: var(--wr-lav);
+    color: var(--ac-blue);
+  }
+
+  html.dark .tw-accounting :is(.tw-ac-title-row h1, .tw-ac-table-scroll td:first-child, .tw-ac-account-link, .tw-ac-menu-trigger, .tw-ac-group-heading, .tw-ac-grouped-navigation li button, .tw-ac-jv-identity, .tw-ac-journal-table input:disabled) { color: var(--ac-ink); }
+  html.dark .tw-accounting :is(.tw-ac-eyebrow, .tw-ac-search input::placeholder, .tw-ac-tree-label .tw-ac-code, .tw-ac-page-footer, .tw-ac-setup-toolbar > span, .tw-ac-setup-panel p, .tw-ac-form-grid small, .tw-ac-year summary span, .tw-ac-users small, .tw-ac-journal-table td small, .tw-ac-pagination > span, .tw-ac-language button, .tw-ac-entry-summary small) { color: var(--ac-muted); }
+  html.dark .tw-accounting :is(.tw-ac-module-cards span, .tw-ac-module-cards strong, .tw-ac-text-button, .tw-ac-entry .is-balanced) { color: #6ee7b7; }
+  html.dark .tw-accounting .tw-ac-module-cards p { color: var(--ac-muted); }
+  html.dark .tw-accounting :is(.tw-ac-kind-control, .tw-ac-success, .tw-ac-journal-status.posted) { background: #123b30; color: #6ee7b7; }
+  html.dark .tw-accounting :is(.tw-ac-error, .tw-ac-journal-status.cancelled) { background: #43252c; color: #fca5a5; }
+  html.dark .tw-accounting .tw-ac-kind-system { background: #302847; color: #c4b5fd; }
+  html.dark .tw-accounting :is(.tw-ac-entry-header > section, .tw-ac-entry-summary, .tw-ac-journal-status.pending, .tw-ac-unsettled-invoices, .tw-ac-unsettled-invoices th, .tw-ac-unsettled-invoices tr:nth-child(even), .tw-ac-unsettled-invoices tr:focus-within, .tw-ac-journal-table tr[data-side="C"]:focus-within) { background: var(--wr-warning-bg); color: #fde68a; }
+  html.dark .tw-accounting .tw-ac-entry .is-unbalanced { color: #fca5a5; }
+
+  html.dark [data-profile-analytics-report] {
+    --white: var(--wr-surface);
+    --sunk: var(--wr-bg);
+    --track: var(--wr-hair);
+    --chip: var(--wr-soft);
+    --line: var(--wr-hair);
+    --line-strong: var(--wr-line);
+    --grid: var(--wr-hair);
+    --ink: var(--wr-ink);
+    --text: var(--secondary-foreground);
+    --muted: var(--wr-muted);
+    --dim: var(--wr-muted);
+    --blue-strong: var(--wr-blue-ink);
+    --blue-soft: var(--wr-lav);
+    --amber-soft: var(--wr-warning-bg);
+    --amber-text: #fde68a;
+    --green-soft: #123b30;
+    --green-text: #6ee7b7;
+  }
+
+  html.dark [data-profile-analytics-report] :is([data-report-navigation], [data-report-menu], [data-audience-tab-knob]) {
+    background: var(--wr-soft);
+    color: var(--wr-ink);
+  }
+
+  html.dark [data-profile-analytics-report] [data-report-menu] :is(a, button) { color: var(--wr-ink); }
+}
