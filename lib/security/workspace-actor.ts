@@ -15,6 +15,7 @@ export type WorkspaceActor = {
 export async function resolveWorkspaceActor(
   supabase: SupabaseClient,
   userId: string | null | undefined,
+  options?: { failClosed?: boolean },
 ): Promise<WorkspaceActor> {
   if (!userId) {
     return { userId: null, kind: "anonymous" };
@@ -42,6 +43,9 @@ export async function resolveWorkspaceActor(
     return { userId, kind: "creator_portal" };
   }
 
+  if (options?.failClosed && (clientLink.error || creatorLink.error)) {
+    return { userId: null, kind: "anonymous" };
+  }
   return { userId, kind: "internal" };
 }
 

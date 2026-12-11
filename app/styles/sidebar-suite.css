@@ -363,3 +363,4 @@
 /* Desktop navigation is absent from the mobile layout and tab order. */
 [data-app-sidebar-root].tw-sb { display:none; }
 @media(min-width:1024px) { [data-app-sidebar-root].tw-sb { display:block; } }
+.sb__search-help{padding:8px 14px 10px;color:var(--s-mut);font-size:11px;text-align:center}

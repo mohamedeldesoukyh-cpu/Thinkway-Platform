@@ -66,6 +66,7 @@ const initialState: CreateClientFormState = { ok: false };
 type NewClientDialogProps = {
   groups: { id: string; name: string }[];
   currencyOptions: { value: string; label: string }[];
+  initialOpen?: boolean;
   triggerClassName?: string;
   triggerLabel?: string;
 };
@@ -75,9 +76,10 @@ export function NewClientDialog({
   currencyOptions,
   triggerClassName,
   triggerLabel = "New client",
+  initialOpen = false,
 }: NewClientDialogProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [groupId, setGroupId] = useState("");
   const [entityName, setEntityName] = useState("");
   const [agencyOrDirect, setAgencyOrDirect] = useState<AgencyOrDirect>("agency");
@@ -136,6 +138,11 @@ export function NewClientDialog({
   }
 
   function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen && initialOpen) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("new");
+      window.history.replaceState(window.history.state, "", url);
+    }
     setOpen(nextOpen);
     if (!nextOpen) {
       resetDialogForm();

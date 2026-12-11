@@ -1,3 +1,5 @@
+import { requirePermission } from "@/lib/auth/permissions-server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { EMPTY_CAMPAIGN_FORM_OPTIONS } from "@/features/campaigns/campaign-page-fallbacks";
 import { PageAlert } from "@/components/ui/page-alert";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
@@ -15,11 +17,13 @@ type CampaignsPageProps = {
   searchParams: Promise<{
     page?: string;
     q?: string;
+    new?: string;
   }>;
 };
 
 export default async function CampaignsPage({ searchParams }: CampaignsPageProps) {
   const params = await searchParams;
+  const openNew = params.new === "1" && "userId" in await requirePermission(await createSupabaseServerClient(), "campaigns.write");
   const page = Number(params.page) || 1;
   const search = params.q?.trim() ?? "";
 
@@ -72,7 +76,7 @@ export default async function CampaignsPage({ searchParams }: CampaignsPageProps
         {kpis ? (
           <CampaignsListMasthead
             kpis={kpis}
-            actions={<NewCampaignDialog {...formOptions} />}
+            actions={<NewCampaignDialog key={String(openNew)} initialOpen={openNew} {...formOptions} />}
           />
         ) : (
           <div className="tw-mast">
@@ -83,7 +87,7 @@ export default async function CampaignsPage({ searchParams }: CampaignsPageProps
                 work in its workspace
               </span>
               <span className="tw-sp" />
-              <NewCampaignDialog {...formOptions} />
+              <NewCampaignDialog key={String(openNew)} initialOpen={openNew} {...formOptions} />
             </div>
           </div>
         )}
