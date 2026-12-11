@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { Entrance } from "./report-controls";
 import styles from "./report.module.css";
 
 type HistoryPoint = { month: string; shortMonth: string; displayMonth: string; value: number; displayValue: string; y: number };
@@ -33,7 +32,7 @@ export function HistoryInspector({ label, unit, points, ticks }: {
     setIndex(Math.max(0, Math.min(points.length - 1, next)));
   }
 
-  return <Entrance className={styles.panel}>
+  return <div className={styles.panel}>
     <div className={styles.panelHead}>
       <div><h3 id={titleId}>{label}</h3><p className={styles.caption}>{unit === "likes" ? "Average per post" : "Total at month end"}</p></div>
       {selected && <div className={styles.chartReadout} aria-live="polite">
@@ -68,7 +67,7 @@ export function HistoryInspector({ label, unit, points, ticks }: {
           </svg>
           {(pointer || focused) && <i className={styles.crosshair} style={{ left: x(selectedIndex) + "%" }} />}
           {points.map((point,i) => <i key={point.month} className={styles.chartDot} data-selected={i === selectedIndex}
-            style={{ left: x(i) + "%", top: point.y + "%", "--dot-delay": .2 + i * .25 + "s" } as CSSProperties} />)}
+            style={{ left: x(i) + "%", top: point.y + "%" } as CSSProperties} />)}
         </div>
       </div>
       {points.length === 1 && <p className={styles.caption}>Only one month available</p>}
@@ -78,7 +77,7 @@ export function HistoryInspector({ label, unit, points, ticks }: {
       </div>
       <div className={styles.printTimes} aria-hidden="true">{points.map(point => <span key={point.month}>{point.shortMonth}</span>)}</div>
     </>}
-  </Entrance>;
+  </div>;
 }
 
 export function DonutInspector({ title, slices, center, centerOnly }: {
@@ -89,7 +88,7 @@ export function DonutInspector({ title, slices, center, centerOnly }: {
   const circumference = 2 * Math.PI * 57;
   const segmented = slices.filter(slice => slice.value > 0).length > 1;
   let offset = 0;
-  return <Entrance className={styles.donut}>
+  return <div className={styles.donut}>
     <div className={styles.donutRing} aria-hidden="true">
       <svg viewBox="0 0 150 150">
         <circle cx="75" cy="75" r="57" fill="none" stroke="var(--track)" strokeWidth="14" />
@@ -112,38 +111,38 @@ export function DonutInspector({ title, slices, center, centerOnly }: {
           {item.count != null && <small> {exact.format(item.count)} comments</small>}</span><strong>{item.displayValue}</strong>
       </button>
     </li>)}</ul>}
-  </Entrance>;
+  </div>;
 }
 
 export function FollowerSegments({ slices }: { slices: Breakdown[] }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const toggle = (i: number) => setChosen(i === chosen ? null : i);
-  return <Entrance>
+  return <div>
     <div className={styles.segments} role="group" aria-label="Follower types chart">
       {slices.map((slice,i) => slice.value > 0 && <button key={i} type="button" aria-label={slice.label + ": " + slice.displayValue}
         aria-pressed={i === chosen} data-dim={chosen !== null && i !== chosen} onClick={() => toggle(i)}
-        style={{ width: slice.value + "%", "--series": slice.color, "--series-delay": i * 120 + "ms" } as CSSProperties} />)}
+        style={{ width: slice.value + "%", "--series": slice.color } as CSSProperties} />)}
     </div>
     <ul className={styles.segmentLegend}>{slices.map((slice,i) => <li key={i}><button type="button" aria-pressed={i === chosen}
       data-dim={chosen !== null && i !== chosen} onClick={() => toggle(i)}>
       <strong>{slice.displayValue}</strong><span><i style={{background: slice.color}} />{slice.label}</span>
     </button></li>)}</ul>
-  </Entrance>;
+  </div>;
 }
 
 export function PriceColumns({ ranges, ticks, scale }: { ranges: Range[]; ticks: string[]; scale: number }) {
   const [chosen, setChosen] = useState(0);
-  return <Entrance>
+  return <div>
     <div className={styles.pricePlot}>
       <div className={styles.priceTicks} aria-hidden="true">{ticks.map(tick => <span key={tick}>{tick}</span>)}</div>
       <div className={styles.ranges} role="group" aria-label="Estimated range by format">
         {ranges.map((range,i) => <button key={range.label} type="button" aria-pressed={i === chosen} aria-label={range.label + ", " + range.exact}
           onClick={() => setChosen(i)} style={{ "--price-top": (1 - range.max / scale) * 100 + "%",
-            "--price-height": (range.max - range.min) / scale * 100 + "%", "--price-delay": i * 90 + "ms" } as CSSProperties}>
+            "--price-height": (range.max - range.min) / scale * 100 + "%" } as CSSProperties}>
           <i /><em>{range.display}</em>
         </button>)}
       </div>
     </div>
     <div className={styles.priceLabels}>{ranges.map(range => <div key={range.label}><strong>{range.label}</strong><span>{range.display}</span></div>)}</div>
-  </Entrance>;
+  </div>;
 }

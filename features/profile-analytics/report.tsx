@@ -4,7 +4,7 @@ import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
 import { AudienceTabs } from "./audience-tabs";
-import { AvatarImage, ContentRail, Entrance, ReportNavigation, ReportTooltip, SnapshotAge } from "./report-controls";
+import { AvatarImage, ContentRail, ReportNavigation, ReportTooltip, SnapshotAge } from "./report-controls";
 import { DonutInspector } from "./chart-inspector";
 import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
@@ -245,11 +245,11 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
 
     <ReportSection id={sectionId("performance")} title="Performance" caption={date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
       <div className={styles.leadMetrics}>
-        <Entrance className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
+        <div className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
           <strong title={number(performance[followerMetric]) ? formatPoint(performance[followerMetric]) : undefined}>{formatMetric(performance[followerMetric])}</strong>
           {real && <><div className={styles.followerMeter} role="img" aria-label={real.displayValue + " real followers"}>
             <i style={{ "--fill": Math.min(real.value, 100) + "%" } as CSSProperties} /></div><p className={styles.caption}>{real.displayValue} real followers</p></>}
-        </Entrance>
+        </div>
         <div className={styles.metric}><span>Engagement rate <ReportTooltip title="Engagement rate" label="How engagement rate is measured">Total likes across posts divided by followers, as Phyllo defines it. It can pass 100% when posts get more likes than the creator has followers.</ReportTooltip></span>
           <strong data-missing={engagementPoints == null} aria-label={engagementPoints == null ? "Not available" : undefined}>{engagementPoints == null ? "—" : reportPercent(engagementPoints, 2)}</strong>
           {medianDelta != null && <div className={styles.median}><span className={styles.medianPill}>{reportPercent(Math.abs(medianDelta))} {medianDelta < 0 ? "below" : "above"} the median</span>

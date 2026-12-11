@@ -6,23 +6,6 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Download, Link2, ThumbsD
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import styles from "./report.module.css";
 
-export function Entrance({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        node.dataset.entered = "true";
-        observer.disconnect();
-      }
-    }, { threshold: .15 });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return <div className={className} data-report-entrance ref={ref}>{children}</div>;
-}
-
 export function ReportNavigation({ sections, name, avatar }: {
   sections: ReadonlyArray<readonly [string, string]>;
   name: string;
@@ -251,7 +234,6 @@ export function CreatorPlatformTabs({ panels, initialAccountId, heading, printIn
 export function ExportReport({ reportHref }: { reportHref: string }) {
   const [toast, setToast] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const firstItem = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const button = trigger.current;
@@ -259,11 +241,6 @@ export function ExportReport({ reportHref }: { reportHref: string }) {
     button?.addEventListener("open-report-menu", open);
     return () => button?.removeEventListener("open-report-menu", open);
   }, []);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const frame = requestAnimationFrame(() => firstItem.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [menuOpen]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   async function copy() {
@@ -282,7 +259,7 @@ export function ExportReport({ reportHref }: { reportHref: string }) {
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild><button type="button" ref={trigger} data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} loop className={styles.menu}>
-        <DropdownMenuItem ref={firstItem} className={styles.menuItem} onSelect={() => void copy()}><Link2 aria-hidden="true" />
+        <DropdownMenuItem className={styles.menuItem} onSelect={() => void copy()}><Link2 aria-hidden="true" />
           <span><strong>Copy saved report link</strong><small>Opens this creator report on the selected platform</small></span>
         </DropdownMenuItem>
         <DropdownMenuItem className={styles.menuItem} onSelect={() => requestAnimationFrame(() => window.print())}><Download aria-hidden="true" />

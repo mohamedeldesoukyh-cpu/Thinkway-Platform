@@ -145,7 +145,6 @@
 .followerMeter + .caption { margin-block-start: 8px; }
 .followerMeter, .ranked li > i { position: relative; display: block; block-size: 6px; border-radius: 5px; background: var(--track); margin-block-start: 12px; overflow: hidden; }
 .followerMeter i, .ranked li > i b { display: block; block-size: 100%; inline-size: var(--fill); border-radius: inherit; background: var(--blue); transform-origin: left; }
-[data-entered=true] .followerMeter i { animation: growX 1.1s var(--ease) both; }
 .median { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-block-start: 14px; }
 .medianPill, .betaPill { display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .medianPill { background: var(--green-soft); color: var(--green-text); }
@@ -189,7 +188,6 @@ a.contentCard:hover { border-color: var(--blue-light); }
 .donutRing { position: relative; inline-size: 132px; flex: none; aspect-ratio: 1; }
 .donutRing svg { inline-size: 100%; block-size: 100%; transform: rotate(-90deg); }
 .donutArc { stroke-dasharray: var(--arc); transition: opacity .2s, stroke-width .2s; }
-[data-entered=true] .donutArc { animation: sweep 1s var(--ease) both; }
 .donutReadout { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 .donutReadout strong { font-size: 20px; font-weight: 700; line-height: 1.1; }
 .donutReadout span { color: var(--muted); font-size: 12px; }
@@ -216,7 +214,6 @@ a.contentCard:hover { border-color: var(--blue-light); }
 .ranges button { position: relative; border: 0; border-radius: 8px; }
 .ranges button:hover { background: #f59e0b0f; }
 .ranges i { position: absolute; inset-inline: 38%; top: var(--price-top); height: var(--price-height); min-height: 2px; background: var(--amber-light); border-radius: 6px; transform-origin: bottom; }
-[data-entered=true] .ranges i { animation: growY .9s var(--ease) var(--price-delay) both; }
 .ranges em { visibility: hidden; position: absolute; top: var(--price-top); left: 50%; transform: translate(-50%,-130%); color: var(--amber-text); font-size: 12px; font-weight: 600; font-style: normal; white-space: nowrap; }
 .ranges button[aria-pressed=true] i { background: var(--amber); }
 .ranges button:is([aria-pressed=true],:hover,:focus-visible) em { visibility: visible; }
@@ -237,12 +234,9 @@ a.contentCard:hover { border-color: var(--blue-light); }
 .historyTicks { color: var(--muted); font-size: 11px; display: flex; flex-direction: column; justify-content: space-between; padding-inline-end: 5px; margin-block: -8px; }
 .historyGraph { position: relative; background: repeating-linear-gradient(to top, transparent 0 calc(var(--tick-spacing) - 1px), var(--grid) calc(var(--tick-spacing) - 1px) var(--tick-spacing)); border-bottom: 1px solid var(--line); }
 .historyGraph svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.chartLine { fill: none; stroke: var(--blue); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; }
-[data-entered=true] .chartLine { animation: draw 1.3s var(--ease) both; }
-[data-entered=true] .chartArea { animation: show .7s var(--ease) .6s both; }
+.chartLine { fill: none; stroke: var(--blue); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 .chartDot { position: absolute; width: 10px; height: 10px; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid white; background: var(--blue); }
 .chartDot[data-selected=true] { width: 16px; height: 16px; border-width: 3px; background: var(--blue-strong); }
-[data-entered=true] .chartDot { animation: show .35s var(--ease) var(--dot-delay) both; }
 .crosshair { position: absolute; top: 0; bottom: 0; border-inline-start: 1px dashed var(--blue); }
 .monthButtons, .printTimes { margin-inline: 40px 6px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; }
 .monthButtons button { min-block-size: 34px; min-inline-size: 29px; flex: 1 0 auto; border-radius: 10px; padding-inline: 4px; font-size: 13px; font-weight: 500; color: var(--muted); }
@@ -268,13 +262,11 @@ a.contentCard:hover { border-color: var(--blue-light); }
 .ranked strong { font-weight: 600; white-space: nowrap; }
 .ranked li > i { margin-block-start: 4px; border-radius: 3px; }
 .ranked li > i b { background: var(--rank-fill, var(--blue)); }
-[data-entered=true] .ranked li > i b { animation: growX .8s var(--ease) var(--fill-delay) both; }
 .columns { display: grid; grid-template-columns: repeat(var(--column-count), minmax(0,1fr)); overflow: visible; min-inline-size: 0; margin-block: 14px 12px; }
 .column { display: grid; align-items: end; grid-template-rows: 170px minmax(22px,auto); min-inline-size: 0; border-radius: 8px; font-size: 11px; color: var(--muted); line-height: 1.2; }
 .column > span:last-child { display: block; min-inline-size: 0; align-self: start; margin-block-start: 5px; overflow-wrap: anywhere; }
 .columnTrack { position: relative; display: flex; height: 100%; align-items: flex-end; justify-content: center; background: repeating-linear-gradient(to top, transparent 0 41px, var(--grid) 41px 42px); border-bottom: 1px solid var(--line-strong); }
 .columnTrack i { position: relative; inline-size: min(100%,36px); block-size: var(--column-height); background: var(--blue-light); border-radius: 5px 5px 0 0; transform-origin: bottom; }
-[data-entered=true] .columnTrack i { animation: growY .7s var(--ease) var(--column-delay) both; }
 .columnTrack strong { visibility: hidden; position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); color: var(--blue-strong); font-size: 12px; font-style: normal; white-space: nowrap; }
 .column:is([data-peak=true],:hover,:focus-visible) i { background: var(--blue); }
 .column:is([data-peak=true],:hover,:focus-visible) strong { visibility: visible; }
@@ -283,7 +275,6 @@ a.contentCard:hover { border-color: var(--blue-light); }
 .segments button { background: var(--series); transform-origin: left; transition: opacity .2s; }
 .segments button[data-dim=true] { opacity: .3; }
 .segments button:focus-visible { outline-offset: -3px; outline-color: var(--ink); }
-[data-entered=true] .segments button { animation: growX 1s var(--ease) var(--series-delay) both; }
 .segmentLegend { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(95px,100%),1fr)); gap: 8px; list-style: none; padding: 0; }
 .report .segmentLegend { margin-block-start: 14px; }
 .segmentLegend button { text-align: start; }
@@ -328,9 +319,6 @@ a.related:hover { background: var(--chip); }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes show { from { opacity: 0; } }
 @keyframes draw { from { stroke-dashoffset: 1; } }
-@keyframes sweep { from { stroke-dasharray: 0 360; } }
-@keyframes growY { from { transform: scaleY(0); } }
-@keyframes growX { from { transform: scaleX(0); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes menuIn { from { opacity: 0; transform: scale(.96); } }
 @keyframes tooltipIn { from { opacity: 0; transform: translateY(4px); } }
@@ -391,7 +379,6 @@ a.related:hover { background: var(--chip); }
   .report[data-print-full=true] .audienceGrid + .columnsTwo, .footer[data-print-separate=true] { break-before: page; }
   .historyGraph, .ranges, .columnTrack { background: var(--white); }
   .chartArea { fill: var(--blue-soft); }
-  .chartLine { stroke-dasharray: none; }
   .crosshair, .ranges em { display: none; }
   .segments button[data-dim=true], .segmentLegend button[data-dim=true] { opacity: 1; }
 }
