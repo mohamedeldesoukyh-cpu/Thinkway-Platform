@@ -374,6 +374,8 @@ a.related:hover { background: var(--chip); }
   .pricePanel { display: block; }
   .priceChart { margin-block-start: 22px; }
   .footer { break-inside: avoid; }
+  .contentGroup .caption[aria-live] { display: none; }
+  .contentGroup .printOnly { margin: 0; font-size: 11px; }
   .report[data-print-full=true] .audienceGrid + .columnsTwo { break-before: page; }
   .historyGraph, .ranges, .columnTrack { background: var(--white); }
   .chartArea { fill: var(--blue-soft); }

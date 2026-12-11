@@ -120,7 +120,8 @@ export function ContentRail({ title, count, children }: { title: string; count: 
 
   return <div className={styles.contentGroup}>
     <div className={styles.groupHeading}><div><h3>{title}</h3>
-      <p className={styles.caption} aria-live="polite">{(title === "Top content" ? "Ranked by engagement. " : "") + "Showing " + position.first + " to " + position.last + " of " + count}</p></div>
+      <p className={styles.caption} aria-live="polite">{(title === "Top content" ? "Ranked by engagement. " : "") + "Showing " + position.first + " to " + position.last + " of " + count}</p>
+      <p className={styles.printOnly}>Showing {Math.min(6, count)} of {count} posts</p></div>
       <div className={styles.railButtons}>
         <button type="button" aria-controls={id} aria-label="Previous posts" disabled={position.start} onClick={() => advance(-1)}><ChevronLeft size={16} /></button>
         <button type="button" aria-controls={id} aria-label="Next posts" disabled={position.end} onClick={() => advance(1)}><ChevronRight size={16} /></button>
