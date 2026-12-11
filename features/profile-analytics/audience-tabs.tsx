@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { moveReportTab } from "./report-controls";
 import styles from "./report.module.css";
 
 export function AudienceTabs({ items, name, title }: { name: string; title: ReactNode; items: Array<{ label: string; chart: ReactNode }> }) {
@@ -38,11 +39,9 @@ export function AudienceTabs({ items, name, title }: { name: string; title: Reac
           aria-controls={id + "-panel-" + index} aria-selected={index === active} tabIndex={index === active ? 0 : -1}
           onClick={() => select(index)}
           onKeyDown={event => {
-            const rtl = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
-            const delta = event.key === "ArrowRight" ? rtl : event.key === "ArrowLeft" ? -rtl : 0;
-            if (!delta && event.key !== "Home" && event.key !== "End") return;
+            const next = moveReportTab(event, active, items.length);
+            if (next === undefined) return;
             event.preventDefault();
-            const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : (active + delta + items.length) % items.length;
             select(next);
             document.getElementById(id + "-tab-" + next)?.focus();
           }}>{label}</button>)}
