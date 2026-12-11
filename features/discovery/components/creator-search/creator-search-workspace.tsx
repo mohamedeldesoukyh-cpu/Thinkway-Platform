@@ -8,6 +8,8 @@ import { hasNormalSearchContext, sanitizeNormalFilters, type SearchCompleteness 
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { CompassIcon } from "lucide-react";
+import headerStyles from "./discovery-header.module.css";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
@@ -2356,9 +2358,12 @@ export function CreatorSearchWorkspace({
 
   return (
     <div className="discovery-suite ds creator-search-workspace flex h-full min-h-0 flex-col overflow-hidden bg-[var(--tw-bg)]">
-      <div className="shrink-0 px-4 pt-3">
+      <div className="shrink-0">
         <DiscoverySuiteMasthead
-          title="Creator search"
+          title="Discovery"
+          appearance="campaign"
+          className={headerStyles.header}
+          titleSlot={<h1 className={headerStyles.title}><span className={headerStyles.compass}><CompassIcon aria-hidden="true" /></span>Discovery</h1>}
           subtitle="Browse, filter and shortlist creators across every connected platform"
           badge={
             <span className="st">
@@ -2366,8 +2371,8 @@ export function CreatorSearchWorkspace({
             </span>
           }
           metrics={searchMastheadMetrics}
-          actions={
-            <>
+          trailing={
+            <div className={headerStyles.actions}>
               <Button
                 type="button"
                 variant="outline"
@@ -2386,7 +2391,7 @@ export function CreatorSearchWorkspace({
               >
                 Add to list
               </Button>
-            </>
+            </div>
           }
           freezeOnScroll={false}
         />
