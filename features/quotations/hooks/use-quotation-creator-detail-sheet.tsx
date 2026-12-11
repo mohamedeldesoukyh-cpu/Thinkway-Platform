@@ -90,7 +90,7 @@ export function useQuotationCreatorDetailSheet(options?: {
       onDetailOpenChange(false);
       setPendingItem(item);
       try {
-        const creator = await fetchQuotationItemCreatorDetail(item, { coreOnly: true });
+        const creator = await fetchQuotationItemCreatorDetail(item, { coreOnly: true, includeSavedAnalytics: true });
         if (request !== requestRef.current) return;
         setPendingItem(null);
         if (!creator) {
@@ -152,6 +152,7 @@ export function useQuotationCreatorDetailSheet(options?: {
       onCreatorUpdated={handleCreatorUpdated}
       preserveOpenOnCreatorRows={false}
       presentation="discoveryPack"
+      includeSavedAnalytics
     />
   );
 

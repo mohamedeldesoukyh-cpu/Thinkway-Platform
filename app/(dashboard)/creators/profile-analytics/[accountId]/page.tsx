@@ -15,7 +15,7 @@ import { platformLabel } from "@/lib/campaigns/line-assignment";
 
 type Props = {
   params: Promise<{ accountId: string }>;
-  searchParams: Promise<{ snapshot?: string }>;
+  searchParams: Promise<{ snapshot?: string; from?: string }>;
 };
 
 type Access = NonNullable<Awaited<ReturnType<typeof analyticsAccess>>>;
@@ -44,7 +44,7 @@ async function getRelatedReportLinks({ supabase, db }: Access, report: Analytics
 
 export default async function ProfileAnalyticsPage({ params, searchParams }: Props) {
   const { accountId } = await params;
-  const { snapshot } = await searchParams;
+  const { snapshot, from } = await searchParams;
   const access = await analyticsAccess(accountId, "read");
   if (!access || (snapshot && !isUuid(snapshot))) notFound();
   const { db, account, auth, supabase } = access;
@@ -152,10 +152,12 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
           <p>{status === "missing" ? "No saved analytics yet for this account." : "Saved analytics are temporarily unavailable for this account."}</p>
           <div className={styles.headerActions}><ExportReport href={href} /></div>
         </div></div>;
-    return { id: row.id, platform: row.platform, label, handle, status, toolbar, content: <>{content}{ownHistory && anchorHistory}</> };
+    return { id: row.id, platform: row.platform, label, handle, status, toolbar, pdfHref, content: <>{content}{ownHistory && anchorHistory}</> };
   }));
 
   return <CreatorReport key={accountId + ":" + (snapshot ?? "")} initialAccountId={accountId} panels={panels}
     name={creatorName}
+    closeHref={account.influencer_id ? "/discovery/search?creator=" + encodeURIComponent("inf:" + account.influencer_id) : "/discovery/search"}
+    openedFromCard={from === "creator-card"}
     platformsUnavailable={Boolean(linkedAccounts?.error)} />;
 }

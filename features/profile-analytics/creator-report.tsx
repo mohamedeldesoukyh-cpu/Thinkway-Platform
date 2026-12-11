@@ -18,6 +18,7 @@ export type CreatorReportPanel = {
   label: string;
   handle: string;
   status: keyof typeof statusLabels;
+  pdfHref?: string;
   toolbar?: ReactNode;
   content: ReactNode;
 };
@@ -43,8 +44,8 @@ export function ExportReport({ href, accountId, pdfHref }: { href: string; accou
       <button type="button" className={styles.menuItem} data-report-action="copy">
         <Link2 aria-hidden="true" /><span><strong>Copy saved report link</strong><small>Opens this snapshot for signed-in teammates only</small></span>
       </button>
-      {pdfHref ? <a className={styles.menuItem} href={pdfHref} target="_blank" rel="noreferrer">
-        <Download aria-hidden="true" /><span><strong>Save selected platform as PDF</strong><small>Uses this saved report, no new credits</small></span>
+      {pdfHref ? <a className={styles.menuItem} href={pdfHref}>
+        <Download aria-hidden="true" /><span><strong>Preview compact PDF</strong><small>Uses this saved report, no new credits</small></span>
       </a> : accountId && <button type="button" className={styles.menuItem} data-report-action="selected">
         <Download aria-hidden="true" /><span><strong>Save selected platform as PDF</strong><small>Uses this saved report, no new credits</small></span>
       </button>}
@@ -55,14 +56,16 @@ export function ExportReport({ href, accountId, pdfHref }: { href: string; accou
   </ReportMenu>;
 }
 
-export function CreatorReport({ name, panels, initialAccountId, platformsUnavailable }: {
+export function CreatorReport({ name, panels, initialAccountId, platformsUnavailable, closeHref, openedFromCard }: {
   name: string;
   panels: CreatorReportPanel[];
   initialAccountId: string;
   platformsUnavailable: boolean;
+  closeHref: string;
+  openedFromCard: boolean;
 }) {
-  const entries = panels.map(({ id, platform, label, handle, status, toolbar, content }) => ({
-    id, status, toolbar, content,
+  const entries = panels.map(({ id, platform, label, handle, status, toolbar, content, pdfHref }) => ({
+    id, status, toolbar, content, pdfHref,
     label: <><PlatformIcon platform={platform} size="xs" variant="logo" />
       <span title={handle ? "@" + handle + " · " + statusLabels[status] : statusLabels[status]}>
         <strong>{label}</strong>{(status === "missing" || status === "unavailable") &&
@@ -70,7 +73,7 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
       </span></>,
   }));
 
-  return <CreatorPlatformTabs panels={entries} initialAccountId={initialAccountId}
+  return <CreatorPlatformTabs panels={entries} initialAccountId={initialAccountId} closeHref={closeHref} openedFromCard={openedFromCard}
     options={<><option value="">All platforms</option>{panels.map(panel =>
       <option key={panel.id} value={panel.id}>{panel.label}</option>)}</>}
     notice={platformsUnavailable && <p role="status" className={styles.caption}>Other linked platforms are temporarily unavailable.</p>}
