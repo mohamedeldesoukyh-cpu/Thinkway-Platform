@@ -94,7 +94,8 @@ export async function processProfileAnalytics(db: SupabaseClient, transport = fe
   }
   let raw: unknown;
   try {
-    raw = await response.json();
+    const body = await response.text();
+    raw = body.trim() ? JSON.parse(body) : null;
   } catch {
     await fail(db, job, "uncertain", "provider_response_unreadable");
     return;

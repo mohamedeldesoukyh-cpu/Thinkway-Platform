@@ -79,6 +79,7 @@ test("one worker dispatch saves the complete response before publishing and leav
     const failures = [
       [new Response(null, { status: 504 }), "provider_http_504"],
       [new Response(null, { status: 204 }), "provider_profile_not_found"],
+      [new Response(""), "provider_profile_not_found"],
       [Response.json({}), "provider_profile_not_found"],
       [Response.json([]), "provider_profile_not_found"],
       [Response.json(null), "provider_profile_not_found"],
