@@ -7,6 +7,7 @@ import { ProfileAnalyticsActions } from "@/features/profile-analytics/actions";
 import { ReportShortlist } from "@/features/profile-analytics/report-shortlist";
 import styles from "@/features/profile-analytics/report.module.css";
 import { analyticsAccess, analyticsReportLink } from "@/lib/profile-analytics/access";
+import { apifyRefreshProjection, blendReportSnapshot, newerApifyRefresh, type ApifyRefresh } from "@/lib/profile-analytics/apify-refresh";
 import { savedFacebookMetrics } from "@/lib/profile-analytics/facebook-metrics";
 import { isUuid } from "@/lib/profile-analytics/config";
 import { object, username, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
@@ -52,7 +53,7 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
       .eq("account_id", accountId).eq("state", "published").order("created_at", { ascending: false }),
     // Resolve linked account IDs through the signed-in RLS scope before reading premium data.
     account.influencer_id ? supabase.from("influencer_platform_accounts")
-      .select("id,platform,handle,normalized_username,profile_display_name")
+      .select("id,platform,handle,normalized_username,profile_display_name,field_sources,metrics_is_manual_override,metrics_source,sync_source,last_synced_at,apify_run_id,avatar_source,avatar_last_synced_at,profile_picture_url")
       .eq("influencer_id", account.influencer_id).neq("id", accountId) : null,
     account.influencer_id ? supabase.from("influencers").select("display_name").eq("id", account.influencer_id).maybeSingle() : null,
     account.influencer_id ? getDiscoveryShortlists() : [],
@@ -80,13 +81,17 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
   const selectedIds = entries.flatMap(entry => entry.selected ? [entry.selected] : []);
   const selectedAccount = entries.find(entry => entry.row.id === accountId);
   const facebookIds = entries.filter(entry => entry.row.platform === "facebook").map(entry => entry.row.id);
-  const [saved, admin, facebook] = await Promise.all([
+  const refreshIds = entries.filter(entry => entry.selected && (entry.row.id !== accountId || !snapshot)).map(entry => entry.row.id);
+  const [saved, admin, facebook, refresh] = await Promise.all([
     selectedIds.length ? db.from("ipl_snapshots").select("id,platform_account_id,normalized_snapshot,fetched_at")
       .eq("provider", "phyllo").in("id", selectedIds) : null,
     selectedAccount?.selected && selectedAccount.selected === selectedAccount.latest && analyticsAccess(accountId, "admin"),
     facebookIds.length ? supabase.from("influencer_platform_accounts")
       .select("id,follower_count,following_count,posts_count,avg_views,avg_likes,avg_comments,engagement_rate,metrics_source,metrics_last_synced_at,metrics_is_manual_override")
       .in("id", facebookIds) : null,
+    refreshIds.length ? db.from("ipl_snapshots").select(apifyRefreshProjection)
+      .eq("provider", "apify").eq("is_latest", true).eq("snapshot_type", "profile")
+      .in("platform_account_id", refreshIds).returns<ApifyRefresh[]>() : null,
   ]);
   const facebookById = new Map((facebook?.data ?? []).map(row => [row.id, savedFacebookMetrics(row)]));
   const savedById = new Map((saved?.data ?? []).map(row => [row.id, row]));
@@ -105,11 +110,15 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
   </section>;
 
   const creatorName = creator?.data?.display_name ?? account.profile_display_name ?? account.handle ?? "Creator analytics";
+  const refreshByAccount = new Map((refresh?.data ?? []).map(item => [item.platform_account_id, item]));
   const viewedAt = new Date().getTime();
   const panels = await Promise.all(entries.map(async ({ row, handle, selected }): Promise<CreatorReportPanel> => {
     const stored = selected ? savedById.get(selected) : null;
-    const document = stored?.platform_account_id === row.id && stored.normalized_snapshot
+    const savedDocument = stored?.platform_account_id === row.id && stored.normalized_snapshot
       ? stored.normalized_snapshot as AnalyticsDocument : null;
+    const apify = newerApifyRefresh(row, refreshByAccount.get(row.id), stored?.fetched_at);
+    const blended = savedDocument && apify ? blendReportSnapshot(savedDocument, row, apify) : null;
+    const document = blended?.document ?? savedDocument;
     const label = platformLabel(row.platform);
     const ownHistory = row.id === accountId;
     const href = analyticsReportLink(row.id, stored?.id ?? (ownHistory ? snapshot : undefined));
@@ -130,6 +139,7 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
     const content = document && stored
       ? <AnalyticsReport document={document} sectionPrefix={row.id} accountLabel={row.profile_display_name ?? row.handle ?? label}
           platform={row.platform} platformLabel={label} savedAt={stored.fetched_at}
+          apifyUpdatedAt={blended?.refreshedAt} apifyEngagement={blended?.engagementRefreshed}
           relatedLinks={await getRelatedReportLinks(access, document, row.platform)}
           allowContact={auth.roleSlug === "admin" || auth.roleSlug === "super_admin"}
           actions={actions} />

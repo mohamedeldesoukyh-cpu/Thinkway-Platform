@@ -2,20 +2,19 @@ import { metricWithConfidence } from "@/lib/creators/confidence";
 import type { UnifiedCreatorPlatform, UnifiedCreatorResult } from "@/lib/creators/types";
 import { object, username } from "./normalize";
 import { percentagePoints, readPercentUnit } from "@/features/profile-analytics/percent";
+import { isProtectedAnalyticsField, newerApifyRefresh, type ApifyRefresh, type ApifyRefreshAccount } from "./apify-refresh";
 
 const comparable = [
-  ["follower_count", "follower_count", "followers"],
-  ["engagement_rate", "engagement_rate", "engagement_rate"],
-  ["avg_likes", "average_likes", "avg_likes"],
-  ["avg_comments", "average_comments", "avg_comments"],
-  ["avg_views", "average_views", "avg_views"],
+  ["follower_count", "follower_count", "followers", "followers"],
+  ["engagement_rate", "engagement_rate", "engagement_rate", "engagementRate"],
+  ["avg_likes", "average_likes", "avg_likes", "avgLikes"],
+  ["avg_comments", "average_comments", "avg_comments", "avgComments"],
+  ["avg_views", "average_views", "avg_views", "avgViews"],
 ] as const;
-
-const automatedSources = new Set(["apify", "phyllo"]);
 
 type MetricColumn = typeof comparable[number][0];
 
-export type StoredCreatorMetricAccount = Partial<Record<MetricColumn, number | null>> & {
+export type StoredCreatorMetricAccount = ApifyRefreshAccount & Partial<Record<MetricColumn, number | null>> & {
   id: string;
   influencer_id: string | null;
   platform: string | null;
@@ -34,21 +33,16 @@ export type SavedCreatorMetrics = {
   performance: unknown;
   engagement_unit: unknown;
   engagement_unit_fallback: unknown;
+  saved_at?: string | null;
 };
 
 const validMetric = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
-
-function isProtected(account: StoredCreatorMetricAccount, field: MetricColumn | "avg_reels_plays") {
-  const fieldSource = object(account.field_sources)[field];
-  const source = typeof fieldSource === "string" ? fieldSource : object(fieldSource).source;
-  return account.metrics_is_manual_override === true || account.metrics_source === "manual"
-    || (typeof source === "string" && !automatedSources.has(source.toLowerCase())) || ["oauth", "oauth_verified"].includes(account.sync_source ?? "");
-}
 
 export function applySavedCreatorMetrics(
   creator: UnifiedCreatorResult,
   accounts: ReadonlyMap<string, StoredCreatorMetricAccount>,
   saved: ReadonlyMap<string, SavedCreatorMetrics>,
+  apify?: ReadonlyMap<string, ApifyRefresh>,
 ): UnifiedCreatorResult {
   if (!creator.influencer_id) return creator;
   const defaultAccountId = creator.platforms.some(platform => platform.id === creator.default_metrics_platform_account_id)
@@ -65,32 +59,36 @@ export function applySavedCreatorMetrics(
       || username(platform.handle ?? "") !== handle || snapshot.identity_key !== platformKey + ":" + handle) return platform;
 
     const provider = object(snapshot.performance);
+    const refresh = newerApifyRefresh(account, apify?.get(platform.id), snapshot.saved_at);
     const chosenMetrics: NonNullable<UnifiedCreatorPlatform["preferred_metrics"]> = {};
     const next = { ...platform };
-    for (const [column, providerKey, metric] of comparable) {
+    for (const [column, providerKey, metric, apifyKey] of comparable) {
       // YouTube's subscriber count represents the same audience-size column.
       const incoming = column === "follower_count" && platformKey === "youtube"
         ? provider.subscriber_count ?? provider.follower_count : provider[providerKey];
-      const locked = isProtected(account, column);
-      const candidate = locked ? account[column] : incoming;
+      const locked = isProtectedAnalyticsField(account, column);
+      const refreshed = refresh?.[apifyKey];
+      const fromApify = !locked && validMetric(refreshed);
+      const candidate = locked ? account[column] : fromApify ? refreshed : incoming;
       if (!validMetric(candidate)) continue;
-      const value = !locked && column === "engagement_rate"
+      const value = !locked && !fromApify && column === "engagement_rate"
         ? percentagePoints(candidate, readPercentUnit(snapshot.engagement_unit ?? snapshot.engagement_unit_fallback) ?? "percentage_points")
         : candidate;
       if (!validMetric(value)) continue;
       next[column] = value;
-      chosenMetrics[column] = locked ? "protected" : "phyllo";
+      chosenMetrics[column] = locked ? "protected" : fromApify ? "apify" : "phyllo";
       if (platform.id === defaultAccountId) {
         const previous = metrics[metric];
         metrics = { ...metrics, [metric]: metricWithConfidence(value, locked ? previous.confidence : "estimated") };
       }
     }
 
-    const reelsLocked = isProtected(account, "avg_reels_plays") || isProtected(account, "avg_views");
-    const reels = reelsLocked ? account.avg_reels_plays : provider.average_reels_views;
+    const reelsLocked = isProtectedAnalyticsField(account, "avg_reels_plays") || isProtectedAnalyticsField(account, "avg_views");
+    const apifyReels = !reelsLocked && validMetric(refresh?.avgReelsPlays);
+    const reels = reelsLocked ? account.avg_reels_plays : apifyReels ? refresh?.avgReelsPlays : provider.average_reels_views;
     if (validMetric(reels)) {
       next.metadata = { ...next.metadata, avg_reels_plays: reels };
-      chosenMetrics.avg_reels_plays = reelsLocked ? "protected" : "phyllo";
+      chosenMetrics.avg_reels_plays = reelsLocked ? "protected" : apifyReels ? "apify" : "phyllo";
     }
     if (!Object.keys(chosenMetrics).length) return platform;
     hasChanges = true;

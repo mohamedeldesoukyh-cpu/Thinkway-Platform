@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { analyticsConfig, workPlatformId } from "./config";
 import { normalizeAnalytics, username } from "./normalize";
 
-type Job = {
+export type ProfileAnalyticsJob = {
   provider_run_id?: string;
   id: string;
   account_id: string;
@@ -12,12 +12,12 @@ type Job = {
   free_until?: string | null;
 };
 
-async function fail(db: SupabaseClient, job: Job, state: string, reason: string) {
+async function fail(db: SupabaseClient, job: ProfileAnalyticsJob, state: string, reason: string) {
   const result = await db.rpc("fail_profile_analytics", { p_request: job.id, p_state: state, p_reason: reason });
   if (result.error) throw new Error("premium_failure_persistence_failed");
 }
 
-export async function publishSavedAnalytics(db: SupabaseClient, job: Job, raw: unknown) {
+export async function publishSavedAnalytics(db: SupabaseClient, job: ProfileAnalyticsJob, raw: unknown) {
   let document;
   try {
     document = normalizeAnalytics(raw, job);
@@ -47,8 +47,14 @@ export async function processProfileAnalytics(db: SupabaseClient, transport = fe
 
   const claim = await db.rpc("claim_profile_analytics", { p_environment: config.environment });
   if (claim.error) throw new Error("premium_claim_failed");
-  const job = (claim.data as Job[] | null)?.[0];
+  const job = (claim.data as ProfileAnalyticsJob[] | null)?.[0];
   if (!job) return;
+  await dispatchClaimedProfileAnalytics(db, job, config, transport);
+}
+
+export async function dispatchClaimedProfileAnalytics(
+  db: SupabaseClient, job: ProfileAnalyticsJob, config: ReturnType<typeof analyticsConfig>, transport = fetch,
+) {
   if (workPlatformId(job.platform) !== job.work_platform_id) {
     await fail(db, job, "cancelled", "platform_configuration_changed");
     return;
