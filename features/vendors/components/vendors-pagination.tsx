@@ -14,11 +14,13 @@ type VendorsPaginationProps = {
   search?: string;
   status?: string;
   platform?: string;
+  completeness?: string;
+  pageSize?: number;
 };
 
 function buildHref(
   page: number,
-  filters: { search?: string; status?: string; platform?: string }
+  filters: { search?: string; status?: string; platform?: string; completeness?: string; pageSize?: number }
 ) {
   const params = new URLSearchParams();
 
@@ -38,6 +40,8 @@ function buildHref(
     params.set("page", String(page));
   }
 
+  if (filters.completeness) params.set("completeness", filters.completeness);
+  if (filters.pageSize) params.set("pageSize", String(filters.pageSize));
   const query = params.toString();
   return query ? `/vendors?${query}` : "/vendors";
 }
@@ -74,13 +78,15 @@ export function VendorsPagination({
   search,
   status,
   platform,
+  completeness,
+  pageSize,
 }: VendorsPaginationProps) {
   if (totalPages <= 1) {
     return null;
   }
 
   const pages = getPageNumbers(page, totalPages);
-  const filters = { search, status, platform };
+  const filters = { search, status, platform, completeness, pageSize };
 
   return (
     <Pagination className="justify-end text-[11px]">

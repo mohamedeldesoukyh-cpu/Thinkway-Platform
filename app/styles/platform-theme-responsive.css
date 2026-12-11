@@ -18,7 +18,7 @@
   --popover:#182231;--popover-foreground:#eef2f8;--foreground:#eef2f8;--muted-foreground:#a6b4c8;
   --background:#182231;--card:#182231;--border:#3a4a60;--input:#3a4a60;
 }
-.dark :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.collections-suite,.dv) {
+.dark :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.crm-list,.collections-suite,.dv) {
   --tw-ink:#eef2f8;--tw-ink2:#cbd5e1;--tw-mut:#a6b4c8;
   --tw-bg:#101620;--tw-surface:#182231;--tw-soft:#202d40;--tw-lav:#1d3152;
   --tw-line:#3a4a60;--tw-hair:#2c3a4e;--tw-bi:#8bb8ff;
@@ -27,7 +27,7 @@
   --tw-ring:0 0 0 1px var(--tw-hair),0 6px 20px #0002;
   color:var(--tw-ink);
 }
-.dark :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.collections-suite,.dv)
+.dark :is(.discovery-suite,.finance-suite,.twcd,.campaigns-list-suite,.client-detail-suite,.vendor-detail-suite,.crm-list,.collections-suite,.dv)
  :is(.tw-b:not(.pri),.tw-in,.tw-select,.tw-search,.tw-dr__x) {
   background:var(--tw-surface);color:var(--tw-ink2);border-color:var(--tw-line);
 }
@@ -103,7 +103,7 @@
   /* Desktop summary + toolbars together must not pin most of a phone screen. */
   .tq-redesign.discovery-suite.quotation-editor-rd4 > .q-frozen-summary,
   .tq-redesign .q-redesign-body.q-header-tools,
-  :is(.home-dashboard-suite,.finance-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.campaigns-list-suite,.collections-suite) > .tw-frozen {position:static;}
+  :is(.home-dashboard-suite,.finance-suite,.client-detail-suite,.vendor-detail-suite,.crm-list,.campaigns-list-suite,.collections-suite) > .tw-frozen {position:static;}
   .tq-redesign.quotation-editor-rd4 {--q-summary-visible:0px!important;}
   .tq-redesign.discovery-suite .q-redesign-body .q-lines__h {position:static;}
   .tq-redesign.discovery-suite .q-redesign-body .q-creator-service-tools,
@@ -114,8 +114,8 @@
   .tq-redesign .q-redesign-body .q-cell-status {max-width:none;}
   .tq-redesign .q-redesign-body :is(.q-cell-service,.q-cell-creator,.q-cell-option,.q-cell-price) {min-width:0;}
   .tq-redesign .q-redesign-body .q-lines__h input[type=search] {width:100%;max-width:100%;min-height:44px;font-size:16px;}
-  :is(.home-dashboard-suite,.finance-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.campaigns-list-suite,.collections-suite) .tw-main {padding-inline:12px;min-width:0;}
-  :is(.discovery-suite,.finance-suite,.client-detail-suite,.vendor-detail-suite,.vendors-list-suite,.campaigns-list-suite,.twcd,.collections-suite) .tw-sc {max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
+  :is(.home-dashboard-suite,.finance-suite,.client-detail-suite,.vendor-detail-suite,.crm-list,.campaigns-list-suite,.collections-suite) .tw-main {padding-inline:12px;min-width:0;}
+  :is(.discovery-suite,.finance-suite,.client-detail-suite,.vendor-detail-suite,.crm-list,.campaigns-list-suite,.twcd,.collections-suite) .tw-sc {max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
   .discovery-suite.tw-cp-root .tw-cp__l {overflow-x:hidden;}
   .discovery-suite.tw-cp-root .tw-cp__l :is(input,select) {max-width:100%;min-width:0;min-height:44px;font-size:16px;}
   .discovery-suite.tw-cp-root :is(.tw-cp__h .tw-b,.tw-cp__t button,.tw-platform-chip__remove) {min-height:44px;}

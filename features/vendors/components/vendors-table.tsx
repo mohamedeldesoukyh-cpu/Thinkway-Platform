@@ -44,6 +44,7 @@ type VendorRow = VendorsListResult["vendors"][number];
 export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[] = [
   {
     id: "document_number",
+    colWidth: "8%",
     label: "Vendor #",
     renderCell: (vendor) => (
       <Link href={vendorDetailPath({ ...vendor, name: vendor.display_name })} className="tw-id">
@@ -53,6 +54,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "creator",
+    colWidth: "19%",
     label: "Creator",
     renderCell: (vendor) => (
       <CreatorIdentityCell
@@ -60,7 +62,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
           avatarUrl: vendor.primary_avatar_url,
         })}
         size="sm"
-        showHandle={false}
+        showHandle
         stopPropagation
         nameClassName="tw-nm"
         nameHref={vendorDetailPath({ ...vendor, name: vendor.display_name })}
@@ -69,6 +71,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "agency",
+    colWidth: "9%",
     label: "Agency",
     renderCell: (vendor) =>
       vendor.legal_name?.trim() ? (
@@ -79,6 +82,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "platforms",
+    colWidth: "10%",
     label: "Platforms",
     renderCell: (vendor) => (
       <span className="tw-t">{formatPlatformsSummary(vendor.platform_accounts)}</span>
@@ -86,6 +90,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "followers",
+    colWidth: "6%",
     label: "Followers",
     headerClassName: "text-right",
     amountCell: true,
@@ -97,6 +102,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "assignments",
+    colWidth: "5%",
     label: "Assign.",
     headerClassName: "text-right",
     amountCell: true,
@@ -106,6 +112,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "niche",
+    colWidth: "10%",
     label: "Niche",
     renderCell: (vendor) => {
       const label = formatCategoriesList(vendor.categories);
@@ -121,6 +128,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "pricing",
+    colWidth: "6%",
     label: "Pricing",
     headerClassName: "text-right",
     amountCell: true,
@@ -134,6 +142,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "crm_status",
+    colWidth: "6%",
     label: "CRM",
     renderCell: (vendor) => (
       <span className="tw-t capitalize">
@@ -144,6 +153,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "completeness",
+    colWidth: "6%",
     label: "Complete",
     headerClassName: "text-right",
     amountCell: true,
@@ -162,11 +172,13 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "status",
+    colWidth: "5%",
     label: "Status",
     renderCell: (vendor) => <VendorListStatusCell status={vendor.status} />,
   },
   {
     id: "country",
+    colWidth: "7%",
     label: "Country",
     renderCell: (vendor) => {
       const label = formatVendorCountryLabels(vendor.country_codes, vendor.country_code);
@@ -180,6 +192,7 @@ export const VENDORS_TABLE_COLUMNS: OperationalConfigurableColumnDef<VendorRow>[
   },
   {
     id: "actions",
+    colWidth: "3%",
     label: "Act",
     locked: true,
     headerClassName: "text-right",

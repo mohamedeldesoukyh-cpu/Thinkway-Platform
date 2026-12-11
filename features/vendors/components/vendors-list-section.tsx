@@ -3,6 +3,10 @@
 import { BeneficiaryExport } from '@/features/creator-payments/beneficiary-export';
 
 import { Suspense, type ReactNode } from "react";
+import Link from "next/link";
+import { DiscoverySuiteMasthead } from "@/features/discovery/components/design-system/discovery-suite-masthead";
+import { useSearchParams } from "next/navigation";
+import { OperationalTableUrlSelect } from "@/components/tables/operational-table-url-select";
 
 import "@/app/styles/vendors-list-suite.css";
 
@@ -12,7 +16,6 @@ import {
 } from "@/components/platform/platform-v6-layout";
 import { OperationalTableToolbar } from "@/components/tables/operational-table-toolbar";
 import { OperationalTableSuiteProvider } from "@/components/tables/operational-table-suite-provider";
-import { VendorsEmptyState } from "@/features/vendors/components/vendors-empty-state";
 import { VendorsFilters } from "@/features/vendors/components/vendors-filters";
 import { VendorsPagination } from "@/features/vendors/components/vendors-pagination";
 import { VendorsSearch } from "@/features/vendors/components/vendors-search";
@@ -26,6 +29,11 @@ import type { InfluencerStatus } from "@/types/database";
 type VendorsListSectionProps = {
   vendors: VendorsListResult["vendors"];
   total: number;
+  summaryVendors: VendorsListResult["vendors"];
+  completedCount: number;
+  incompleteCount: number;
+  completeness: "completed" | "incomplete";
+  pageSize: number;
   meta: string;
   hasFilters: boolean;
   page: number;
@@ -91,6 +99,7 @@ function buildKpis(vendors: VendorsListResult["vendors"], total: number, totalPa
 export function VendorsListSection({
   vendors,
   total,
+  summaryVendors, completedCount, incompleteCount, completeness, pageSize,
   meta,
   hasFilters,
   page,
@@ -102,7 +111,13 @@ export function VendorsListSection({
   errorSlot,
   headerActions,
 }: VendorsListSectionProps) {
-  const kpis = buildKpis(vendors, total, totalPages);
+  const searchParams = useSearchParams();
+  const tabHref = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("completeness", value); params.delete("page");
+    return "/vendors?" + params.toString();
+  };
+  const kpis = buildKpis(summaryVendors, total, totalPages);
   const incompleteHint =
     vendors.length > 0 &&
     vendors.every(
@@ -113,41 +128,23 @@ export function VendorsListSection({
     );
 
   return (
-    <div className="vendors-list-suite">
-      <div className="tw-frozen">
-        <div className="tw-mast">
-          <div className="tw-mh">
-            <span className="tw-hmk" aria-hidden>
-              <i />
-              <u />
-            </span>
-            <span className="tw-hwd">
-              THINK<em>WAY</em>
-            </span>
-            <span className="tw-hdv" />
-            <h1>Commercial CRM</h1>
-            <span className="st">{total} creators</span>
-            <span className="sub">
-              {crmOnly
-                ? "vendors and creators used in Media assignments — Discovery stays separate"
-                : "full identity inventory (Commercial CRM filter temporarily off)"}
-            </span>
-            <span style={{ flex: 1 }} />
-            {headerActions}
-            <BeneficiaryExport creators={vendors} />
-          </div>
-          <div className="tw-ms2" aria-label="Commercial CRM metrics">
-            {kpis.map(([label, value, tone]) => (
-              <div key={label}>
-                <i>{label}</i>
-                <b className={tone || undefined}>{value}</b>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    <div className="crm-list">
+      <DiscoverySuiteMasthead
+        title="Commercial CRM"
+        appearance="campaign"
+        subtitle={total + " " + completeness + " creators · Media assignments"}
+        hideJump
+        freezeOnScroll={false}
+        metrics={kpis.map(([label,value,tone]) => ({label,value,tone:tone || undefined}))}
+        trailing={<>{headerActions}<BeneficiaryExport creators={summaryVendors} /></>}
+      />
 
       <div className="tw-main">
+        <nav aria-label="Creator completeness" className="flex flex-wrap gap-2 py-3">
+          <Link href={tabHref("completed")} aria-current={completeness === "completed" ? "page" : undefined} className={"tw-b " + (completeness === "completed" ? "on" : "")}>Completed ({completedCount})</Link>
+          <Link href={tabHref("incomplete")} aria-current={completeness === "incomplete" ? "page" : undefined} className={"tw-b " + (completeness === "incomplete" ? "on" : "")}>Incomplete ({incompleteCount})</Link>
+          <span className="text-xs text-muted-foreground">Completed profiles have 100% profile completeness.</span>
+        </nav>
         <OperationalTableSuiteProvider
           tableId={OPERATIONAL_TABLE_IDS.vendors}
           columns={VENDORS_TABLE_COLUMNS}
@@ -167,6 +164,7 @@ export function VendorsListSection({
                 <OperationalTableToolbar contextLabel="Commercial CRM">
                   <VendorsSearch />
                   <VendorsFilters />
+                  <OperationalTableUrlSelect paramKey="pageSize" defaultValue="10" aria-label="Creators per page" options={[10,25,50,100].map(n => ({value:String(n),label:n+" per page"}))} />
                 </OperationalTableToolbar>
               </Suspense>
             </PlatformV6Toolbar>
@@ -185,13 +183,15 @@ export function VendorsListSection({
               ) : null}
 
               {vendors.length === 0 ? (
-                <VendorsEmptyState hasFilters={hasFilters} crmOnly={crmOnly} />
+                <div className="px-4 py-10 text-center text-sm text-muted-foreground">No {completeness} creators{hasFilters ? " match your filters" : " yet"}. {completeness === "completed" ? "Complete the profile details in the Incomplete tab to move creators here." : "Creators with missing profile details appear here."}</div>
               ) : (
                 <>
                   <VendorsTable vendors={vendors} />
                   <div className="tw-pg">
                     <VendorsPagination
                       page={page}
+                      pageSize={pageSize}
+                      completeness={completeness}
                       totalPages={totalPages}
                       search={search}
                       status={status}
