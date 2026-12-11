@@ -4,7 +4,7 @@ import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
 import { AudienceTabs } from "./audience-tabs";
-import { AvatarImage, ContentRail, ReportNavigation, ReportTooltip } from "./report-controls";
+import { AvatarImage, ContentRail, PrintDate, ReportNavigation, ReportTooltip } from "./report-controls";
 import { DonutInspector } from "./chart-inspector";
 import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
@@ -15,7 +15,6 @@ const sections = [
   ["estimates", "Price and safety"],
   ["growth", "Growth and interests"],
   ["audience", "Audience"],
-  ["provider-data", "Saved data"],
 ] as const;
 
 const factsLabels = ["Based in", "Age", "Language", "Gender", "Account"] as const;
@@ -39,6 +38,15 @@ function safeLink(value: unknown) {
 function displayDate(value: unknown) {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return null;
   return dateFormat.format(new Date(value));
+}
+
+export function ReportFreshness({ savedAt, asOf }: { savedAt?: string | null; asOf: number }) {
+  const date = displayDate(savedAt);
+  if (!date || !savedAt) return null;
+  const days = Math.max(0, Math.floor((asOf - Date.parse(savedAt)) / 86_400_000));
+  return <time className={styles.freshness} dateTime={savedAt}>
+    Saved report from {date}{days === 0 ? "" : ", " + days + (days === 1 ? " day old" : " days old")}
+  </time>;
 }
 
 function humanize(value: string) {
@@ -71,34 +79,61 @@ const appendixGroups = [
   ["Similar creators", "relatedProfiles"],
 ] as const;
 
-function ProviderAppendix({ id, fields }: { id: string; fields: AnalyticsDocument["fields"] }) {
-  return <section id={id} className={styles.section + " " + styles.providerAppendix}>
-    <div className={styles.sectionHeading}><h2>Additional saved analytics</h2><p>Values use the original provider units.</p></div>
+function ProviderAppendix({ fields }: { fields: AnalyticsDocument["fields"] }) {
+  return <details className={styles.details + " " + styles.providerAppendix}>
+    <summary>Additional saved analytics</summary>
+    <p className={styles.caption}>Values use the original provider units. Leave this section open to include it in the PDF.</p>
     {appendixGroups.map(([title, ...groups]) => {
       const entries = groups.flatMap(group => Object.entries(fields[group] ?? {})).filter(([, value]) => value != null);
       return entries.length > 0 && <article key={title}>
         <h3>{title}</h3><DataValue value={Object.fromEntries(entries)} />
       </article>;
     })}
-  </section>;
+  </details>;
 }
 
-export function SavedFacebookProfile({ handle, values, savedAt }: {
+export function SavedFacebookProfile({ name, handle, values, savedAt, actions }: {
+  name: string;
   handle: string;
   values: Record<string, number | null>;
   savedAt: string | null;
+  actions?: ReactNode;
 }) {
   const date = displayDate(savedAt);
+  const primary = [["followers", "Followers"], ["engagement_rate", "Engagement rate"], ["posts", "Posts"]] as const;
+  const secondary = [["average_likes", "Average likes per post"], ["average_comments", "Average comments per post"],
+    ["average_views", "Average views per video"], ["following", "Following"]] as const;
+  const hasSecondary = secondary.some(([key]) => values[key] != null);
   return <section className={styles.report}>
-    <div className={styles.identity}><h2>Facebook{handle && " · @" + handle}</h2></div>
+    <header className={styles.hero}>
+      <div className={styles.printOnly}>Thinkway Profile Analytics · Facebook{date && " · Saved " + date} · Exported <PrintDate /></div>
+      <div className={styles.identity}>
+        <div className={styles.identityPerson}><Avatar url={null} name={name} platform="facebook" size="hero" />
+          <div className={styles.identityText}><h1>{name}</h1>
+            <div className={styles.handleRow}><span><PlatformIcon platform="facebook" size="xs" variant="logo" />
+              {handle ? "@" + handle : "Facebook"}</span></div>
+          </div>
+        </div>
+        <div className={styles.headerActions}>{actions}</div>
+      </div>
+    </header>
     <section className={styles.section}>
       <div className={styles.sectionHeading}><h2>Saved profile metrics</h2>
         <p>Metrics stored in Thinkway{date && " · " + date}</p></div>
-      <DataValue value={{
-        ...values,
-        ...(values.engagement_rate != null ? { engagement_rate: reportPercent(values.engagement_rate, 2) } : {}),
-      }} />
+      <div className={styles.leadMetrics}>{primary.map(([key, label]) => {
+        const value = values[key];
+        return <div className={styles.metric} key={key}><span>{label}</span>
+          <strong data-missing={!number(value)} title={number(value) ? formatPoint(value) : undefined}>
+            {key === "engagement_rate" && number(value) ? reportPercent(value, 2) : formatMetric(value)}
+          </strong></div>;
+      })}</div>
+      {hasSecondary && <div className={styles.secondaryMetrics}>{secondary.map(([key, label]) => {
+        const value = values[key];
+        return <div className={styles.metric} key={key}><span>{label}</span>
+          <strong data-missing={!number(value)} title={number(value) ? formatPoint(value) : undefined}>{formatMetric(value)}</strong></div>;
+      })}</div>}
     </section>
+    <footer className={styles.footer}>Thinkway account metrics{handle && " for @" + handle} on Facebook. Viewing, sharing or exporting this report uses no credits.</footer>
   </section>;
 }
 
@@ -224,9 +259,9 @@ function CommentAnalysis({ classification }: { classification: unknown }) {
   </article>;
 }
 
-export function AnalyticsReport({ document, sectionPrefix, accountLabel, platform, platformLabel, savedAt, allowContact, headerActions, shortlistAction, relatedLinks = {} }: {
+export function AnalyticsReport({ document, sectionPrefix, accountLabel, platform, platformLabel, savedAt, allowContact, actions, relatedLinks = {} }: {
   document: AnalyticsDocument; sectionPrefix: string; accountLabel: string; platform: string; platformLabel: string; savedAt?: string;
-  allowContact: boolean; headerActions?: ReactNode; shortlistAction?: ReactNode; relatedLinks?: Record<string, string>;
+  allowContact: boolean; actions?: ReactNode; relatedLinks?: Record<string, string>;
 }) {
   const sectionId = (section: string) => section + "-" + sectionPrefix;
   const { metadata, fields, extensions } = document;
@@ -267,20 +302,17 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
 
   return <div className={styles.report} data-print-full={fullPrint}>
     <header className={styles.hero}>
-      <div className={styles.printOnly}><strong>{platformLabel}{username && " · @" + username}</strong>{date && " · Saved " + date}</div>
+      <div className={styles.printOnly}>Thinkway Profile Analytics · {platformLabel}{date && " · Phyllo snapshot saved " + date} · Exported <PrintDate /></div>
       <div className={styles.identity}>
         <div className={styles.identityPerson}><Avatar url={avatar} name={name} platform={platform} size="hero" />
-          <div className={styles.identityText}><h2>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h2>
+          <div className={styles.identityText}><h1>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h1>
             <div className={styles.handleRow}>{username && (profileUrl ?
               <a href={profileUrl} target="_blank" rel="noreferrer"><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</a> :
               <span><PlatformIcon platform={platform} size="xs" variant="logo" />@{username}</span>)}
               {typeof bio === "string" && bio.trim() && <p>{bio}</p>}</div>
           </div>
         </div>
-        <div className={styles.headerActions}>
-          {date && <time className={styles.freshness} dateTime={stamp ?? undefined}>Saved {date}</time>}
-          {headerActions}{shortlistAction}
-        </div>
+        <div className={styles.headerActions}>{actions}</div>
       </div>
       {facts.some(value => typeof value === "string" && value.trim()) && <dl className={styles.facts}>{facts.map((value,i) =>
         typeof value === "string" && value.trim() && <div key={i}><dt>{factsLabels[i]}</dt><dd>{humanize(value)}</dd></div>)}</dl>}
@@ -364,8 +396,8 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         <RelatedProfiles title="Similar creators" description="Creator lookalikes" data={fields.relatedProfiles.lookalikes} platform={platform} links={relatedLinks} />}
     </ReportSection>
 
-    <ProviderAppendix id={sectionId("provider-data")} fields={{ ...fields, estimates: { ...fields.estimates, creator_gmv: gmv } }} />
     <footer className={styles.footer}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}. Viewing, sharing or exporting this report uses no credits.</footer>
+    <ProviderAppendix fields={{ ...fields, estimates: { ...fields.estimates, creator_gmv: gmv } }} />
     {allowContact && <details className={styles.details}><summary>Contact and unmapped provider data</summary>
       <DataValue value={{ contacts: fields.contacts, extensions }} allowPrivate />
     </details>}

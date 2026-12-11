@@ -84,8 +84,8 @@
 .identity { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; padding-block-start: 28px; }
 .identityPerson { display: flex; align-items: center; gap: 22px; min-inline-size: 0; max-inline-size: 100%; }
 .identityText { min-inline-size: 0; overflow-wrap: anywhere; }
-.identityText h2 { display: flex; align-items: center; gap: 10px; }
-.identityText h2 svg, .compactVerified { color: var(--blue); flex: none; }
+.identityText h1 { display: flex; align-items: center; gap: 10px; }
+.identityText h1 svg, .compactVerified { color: var(--blue); flex: none; }
 .handleRow { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-block-start: 4px; color: var(--muted); }
 .handleRow :is(a,span) { display: inline-flex; align-items: center; gap: 6px; color: var(--blue); font-weight: 600; min-inline-size: 0; }
 .handleRow img, .postMeta > :last-child { inline-size: 15px; block-size: 15px; }
@@ -287,7 +287,6 @@ a.related:hover { background: var(--chip); }
 .related strong { min-inline-size: 0; flex: 1; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-weight: 600; }
 .related small { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .providerAppendix article { margin-block: 18px; }
-.providerAppendix h3, .providerAppendix dt { break-after: avoid; }
 .footer { margin-block: 40px 24px; padding-block-start: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .details { margin-block-end: 24px; color: var(--muted); font-size: 13px; }
 .details summary { cursor: pointer; width: fit-content; }
@@ -309,8 +308,10 @@ a.related:hover { background: var(--chip); }
 .menuItem { display: flex; border-radius: 8px; color: #111827; padding: 10px 8px; align-items: flex-start; font-size: 13px; gap: 9px; cursor: pointer; }
 .menuItem:is(:hover,:focus-visible) { background: #EFF4FF; color: #1D4ED8; }
 .menuItem svg { margin-top: 2px; flex: none; width: 18px; height: 18px; }
-.tooltip { position: fixed; z-index: 100; background: #111827; color: #F2F3EF; font-size: 13px; line-height: 1.45; }
-.tooltip { max-width: min(280px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 10px; pointer-events: none; animation: tooltipIn .15s ease both; }
+.menuItem small { display: block; color: var(--muted); }
+.tooltip, .toast { position: fixed; z-index: 100; background: #111827; color: #F2F3EF; font-size: 13px; line-height: 1.45; border-radius: 12px; padding: 10px 12px; }
+.toast { inset: auto auto 28px 50%; transform: translateX(-50%); }
+.tooltip { max-width: min(280px, calc(100vw - 24px)); pointer-events: none; animation: tooltipIn .15s ease both; }
 .tooltip strong { display: block; font-weight: 600; margin-bottom: 2px; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
@@ -320,11 +321,11 @@ a.related:hover { background: var(--chip); }
 @keyframes tooltipIn { from { opacity: 0; transform: translateY(4px); } }
 
 @media (max-width: 1100px) { .compactIdentity { display: none; } }
-@media (min-width: 641px) { .sticky .navigation { margin-inline-end: 148px; } }
+@media (max-width: 860px) { .compactActions { display: none; } }
+@media (min-width: 861px) { .sticky .navigation { margin-inline-end: 148px; } }
 @media (max-width: 640px) {
   .report { --gutter: 18px; }
   .navigation { gap: 24px; }
-  .compactActions { display: none; }
   .heroBar { align-items: flex-start; }
   .identity { gap: 24px; }
   .report .facts { gap: 0 40px; }
@@ -343,7 +344,9 @@ a.related:hover { background: var(--chip); }
   @page { size: A4; margin: 14mm 12mm 16mm; }
   .report { max-inline-size: none; padding: 0; font: 400 11.5px/1.55 Arial, sans-serif; print-color-adjust: exact; }
   .report *, .report *::before, .report *::after { animation: none !important; transition: none !important; }
-  .heroBar,.headerActions,.sticky,.railButtons,.railProgress,.tabs,.tipButton,.feedback,.monthButtons,.tooltip,.menu,.details,.historySection { display: none !important; }
+  .heroBar,.headerActions,.sticky,.railButtons,.railProgress,.tabs,.tipButton,.feedback,.monthButtons,.tooltip,.toast,.menu,.details,.historySection { display: none !important; }
+  .providerAppendix[open] { display: block !important; break-before: page; }
+  .providerAppendix > p { display: none; }
   .printOnly { display: block; font-size: 12px; color: var(--muted); margin-block-end: 10px; }
   .identity { padding-block-start: 8px; }
   .hero { padding-block-end: 0; }

@@ -16,7 +16,7 @@ export type CreatorReportPanel = {
   label: string;
   handle: string;
   status: keyof typeof statusLabels;
-  href: string;
+  toolbar?: ReactNode;
   content: ReactNode;
 };
 
@@ -26,20 +26,20 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
   initialAccountId: string;
   platformsUnavailable: boolean;
 }) {
-  const entries = panels.map(({ id, platform, label, handle, status, href, content }) => ({
-    id, status, href, content, option: label + (handle ? " · @" + handle : ""),
+  const entries = panels.map(({ id, platform, label, handle, status, toolbar, content }) => ({
+    id, status, toolbar, content, option: label,
     label: <><PlatformIcon platform={platform} size="xs" variant="logo" />
-      <span><strong>{label}{handle && " · @" + handle}</strong>
-        <small className={styles.caption} style={{ display: "block" }}>{statusLabels[status]}</small></span></>,
+      <span title={handle ? "@" + handle + " · " + statusLabels[status] : statusLabels[status]}>
+        <strong>{label}</strong>{(status === "missing" || status === "unavailable") &&
+          <small className={styles.caption} style={{ display: "block" }}>{statusLabels[status]}</small>}
+      </span></>,
   }));
 
   return <CreatorPlatformTabs panels={entries} initialAccountId={initialAccountId}
-    heading={<div style={{ paddingBlock: "16px 10px" }}>
-      <p className={styles.printOnly}>Thinkway · Creator Analytics · Exported <PrintDate /></p>
-      <h1>{name}</h1>
-      {platformsUnavailable && <p role="status" className={styles.caption}>Other linked platforms are temporarily unavailable.</p>}
-    </div>}
+    notice={platformsUnavailable && <p role="status" className={styles.caption}>Other linked platforms are temporarily unavailable.</p>}
     printIndex={<div className={styles.printOnly} style={{ paddingBlock: "0 10px", borderBottom: "1px solid var(--line)", breakInside: "avoid" }}>
+      <p>Thinkway · Creator Analytics · Exported <PrintDate /></p>
+      <h1>{name}</h1>
       <h3>Linked platforms</h3>
       <ul style={{ display: "flex", flexWrap: "wrap", gap: "2px 18px", listStyle: "none", padding: 0 }}>
         {panels.map(panel => <li key={panel.id}>
