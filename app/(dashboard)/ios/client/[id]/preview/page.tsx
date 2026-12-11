@@ -9,6 +9,8 @@ import { ClientIoPreviewLayoutToggle } from "@/features/io/components/client-io-
 import { resolveClientIoDocumentLayout } from "@/lib/io/client-io-document-layout";
 import { renderLiveClientIoHtml } from "@/lib/io/render-live-client-io-html";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/auth/permissions-server";
+import { loadSavedClientIoHtml } from "@/lib/io/load-saved-client-io-html";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -21,6 +23,8 @@ export default async function ClientIoPreviewPage({ params, searchParams }: Page
   const saved = query.saved === "1";
   const layout = resolveClientIoDocumentLayout(query.layout);
   const supabase = await createSupabaseServerClient();
+  const auth = await requirePermission(supabase, "client_ios.read");
+  if ("error" in auth) notFound();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -51,7 +55,7 @@ export default async function ClientIoPreviewPage({ params, searchParams }: Page
   let errorMessage: string | null = null;
 
   try {
-    html = saved ? "" : await renderLiveClientIoHtml(supabase, id, layout, user?.id);
+    html = saved ? await loadSavedClientIoHtml(supabase, id) : await renderLiveClientIoHtml(supabase, id, layout, user?.id);
   } catch (error) {
     errorMessage =
       error instanceof Error ? error.message : "Failed to render Client IO preview.";
@@ -79,8 +83,7 @@ export default async function ClientIoPreviewPage({ params, searchParams }: Page
             {format: "html", label: "HTML", href: `/api/client-ios/${id}/document?format=html&layout=${layout}&download=1${saved ? "&saved=1" : ""}`},
           ]} />}
           title={`Client IO ${typed.document_number ?? id}`}
-          html={saved ? undefined : html}
-          src={saved ? `/api/client-ios/${id}/document?format=html&saved=1` : undefined}
+          html={html}
           sandbox="allow-same-origin allow-downloads"
         />
       )}

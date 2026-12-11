@@ -43,6 +43,8 @@ type InfluencerSignals = {
   contract_status: string | null;
   preferred_currency?: string | null;
   metadata?: Record<string, unknown> | null;
+  management_agency?: string | null;
+  country_codes?: string[] | null;
 };
 
 function scoreDimension(
@@ -96,7 +98,7 @@ export function computeCompletenessBreakdown(input: {
       { code: managed ? "agency_contact" : "contact", label: managed ? "Company email or phone" : "Email or phone", dimension: "identity" },
     ],
     [
-      Boolean(input.influencer.country_code?.trim()),
+      Boolean(input.influencer.country_code?.trim() || input.influencer.country_codes?.some(c => c.trim())),
       { code: "country", label: "Country", dimension: "identity" },
     ],
     [
@@ -133,19 +135,19 @@ export function computeCompletenessBreakdown(input: {
 
   // Saved registration data and supporting documents are separate signals.
   // Company fields are assessed separately; personal data is never overwritten.
-  const trade = managed || meta.legal_document_type === "trade_license";
+  const trade = managed || meta.legal_document_type === "trade_license" || (!meta.legal_document_type && text("trade_license"));
   const identityDocument = trade
-    ? docs.has('trade_license') || docs.has('trade_licence')
+    ? managed ? docs.has('agency_trade_license') : docs.has('trade_license') || docs.has('trade_licence')
     : docs.has('national_id') || docs.has('passport');
   const legalChecks: Array<[boolean, string, string]> = [
     [identityDocument, trade ? 'trade_license' : 'national_id', trade ? 'Trade license document' : 'ID or passport document'],
     [managed ? text('agency_registration_number') : trade ? text('trade_license') : text('national_id_number') || text('national_id'), managed ? 'agency_registration' : 'legal_registration', managed ? 'Company registration number' : 'Legal registration number'],
     [managed ? text('agency_address') : text('legal_address_line1') || text('address'), managed ? 'agency_address' : 'legal_address', managed ? 'Company registered address' : 'Registered address'],
     [docs.has('signed_contract'), 'signed_contract', 'Contract'],
-    [docs.has('tax_document'), 'tax_document', 'Tax certificate'],
+    [managed ? docs.has('agency_tax_card') : docs.has('tax_document') || docs.has('tax_card'), 'tax_document', managed ? 'Company tax card' : 'Tax certificate or tax card'],
   ];
   if (input.influencer.vat_registered) {
-    legalChecks.push([managed ? text('agency_tax_number') : Boolean(input.influencer.tax_registration_number?.trim()) || text('tax_id') || text('vat_number'), 'vat_number', 'VAT / tax number']);
+    legalChecks.push([managed ? text('agency_vat_number') || text('agency_tax_number') : Boolean(input.influencer.tax_registration_number?.trim()) || text('tax_id') || text('vat_number'), 'vat_number', 'VAT / tax number']);
   }
   let legalPresent = 0;
   for (const [ok, code, label] of legalChecks) {
@@ -246,7 +248,7 @@ export async function refreshCommercialCreatorCompleteness(
       supabase
         .from("influencers")
         .select(
-          "display_name, email, phone, country_code, legal_name, rate_card, payment_details, payment_terms, vat_registered, tax_registration_number, contract_status, metadata"
+          "display_name, email, phone, country_code, legal_name, rate_card, payment_details, payment_terms, vat_registered, tax_registration_number, contract_status, metadata, management_agency, country_codes"
         )
         .eq("id", influencerId)
         .maybeSingle(),
