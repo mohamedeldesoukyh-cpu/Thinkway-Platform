@@ -86,15 +86,34 @@
   html.dark .executive-redesign .ed-chart svg g line { stroke: var(--wr-hair); }
   html.dark .executive-redesign .ed-chart svg > line { stroke: var(--wr-line); }
 
+  html.dark .home-dashboard-suite.executive-redesign .tw-mr .tw-b.pri {
+    background: var(--wr-lav);
+    color: var(--wr-blue-ink);
+    border-color: var(--wr-line);
+  }
+
+  html.dark .home-dashboard-suite.executive-redesign .tw-mr .tw-b.pri:hover { background: var(--wr-soft); }
+
   html.dark :is(.finance-suite, .tw-billing-v3, .twwr) .thinkway-campaign-op-table-header,
   html.dark .tw-billing-v3.billing-related .po-filter-bar {
     background: var(--wr-soft);
     border-color: var(--wr-hair);
   }
 
-  html.dark .crm-list :is([data-slot="input"], [data-slot="button"][data-variant="outline"], [data-slot="badge"][data-variant="outline"]) {
+  html.dark .tw-billing-v3.billing-related .thinkway-campaign-op-table-header .thinkway-campaign-op-table-head {
+    background: var(--wr-soft);
+    color: var(--wr-muted);
+  }
+
+  html.dark :is(.crm-list, .twwr .wr-register) :is([data-slot="input"], [data-slot="button"][data-variant="outline"], [data-slot="badge"][data-variant="outline"]) {
     background-color: var(--wr-surface);
     color: var(--wr-ink);
+    border-color: var(--wr-line);
+  }
+
+  html.dark :is(.crm-list, .twwr .wr-register) [data-slot="button"][data-variant="outline"]:hover:not(:disabled) {
+    background: var(--wr-soft);
+    color: var(--wr-blue-ink);
     border-color: var(--wr-line);
   }
 
