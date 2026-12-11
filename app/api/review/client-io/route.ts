@@ -1,13 +1,15 @@
+import { downloadIoDocumentBuffer } from "@/lib/io/io-document-storage";
+import { loadApprovedClientIoHtml } from "@/lib/io/load-saved-client-io-html";
 import { loadCommercialIo } from "@/features/client-workspace/load-commercial-io";
 import { NextResponse } from "next/server";
 import { resolveCommercialDocuments } from "@/features/client-workspace/commercial-documents";
 import { canViewWorkspaceIo, isCurrentWorkspaceIo } from "@/features/client-workspace/client-io-document-policy";
-import { approvedClientIoHtml } from "@/lib/io/client-io-email-attachment";
+
 import { applyClientIoPrintLayout } from "@/lib/io/client-io-print-layout";
 import { renderLiveClientIoHtml } from "@/lib/io/render-live-client-io-html";
 import { renderHtmlToPdf, INSERTION_ORDER_PDF_OPTIONS } from "@/lib/io/vendor-io-pdf";
-import { completeClientIoApprovalByToken } from "@/lib/io/complete-io-approval-by-token";
-import { isValidClientIoEmail } from "@/lib/io/client-io-send-recipients";
+
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const privateHeaders = {"Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer"};
@@ -33,7 +35,7 @@ export async function GET(request:Request) {
     if(!html) return NextResponse.json({error:"The saved Client IO is unavailable. Please contact Thinkway."},{status:409,headers:privateHeaders});
     if(io.status==="approved" && !currentPreview) {
       if(!io.approved_at) throw new Error("Approval date unavailable");
-      html=approvedClientIoHtml(html,io.approved_at);
+      html=await loadApprovedClientIoHtml(db,io.id);
     }
     if(io.status==="approved" && currentPreview) {
       // This is the campaign renderer, not a newly approved legal snapshot.
@@ -46,6 +48,16 @@ export async function GET(request:Request) {
     if(query.get("format")==="html") return new NextResponse(html,{headers:{...privateHeaders,
       "Content-Type":"text/html; charset=utf-8", "X-Content-Type-Options":"nosniff",
       "Content-Security-Policy":"sandbox allow-same-origin; default-src 'none'; style-src 'unsafe-inline' https:; img-src https: data:; font-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}});
+    if(io.status==="approved" && !currentPreview) {
+      const {data: signature,error}=await db.from("client_io_signatures").select("signed_pdf_path").eq("client_io_id",io.id).maybeSingle();
+      if(error) throw new Error("Signed copy unavailable");
+      if(signature?.signed_pdf_path) {
+        const buffer=await downloadIoDocumentBuffer(db,"client-io-documents",signature.signed_pdf_path);
+        if(!buffer) throw new Error("Signed PDF unavailable");
+        const filename=(io.document_number || "Client-IO").replace(/[^a-zA-Z0-9_-]/g,"-");
+        return new NextResponse(buffer as unknown as BodyInit,{headers:{...privateHeaders,"Content-Type":"application/pdf","Content-Disposition":`${query.get("view")==="1" ? "inline" : "attachment"}; filename="${filename}-Signed.pdf"`}});
+      }
+    }
     const result=await renderHtmlToPdf(html,INSERTION_ORDER_PDF_OPTIONS);
     if(!result.ok) throw new Error("PDF unavailable");
     const name=(io.document_number || "Client-IO").replace(/[^a-zA-Z0-9_-]/g,"-")+(currentPreview ? "-Current" : io.status==="approved" ? "-Approved" : "");
@@ -53,14 +65,7 @@ export async function GET(request:Request) {
       "Content-Disposition":`${query.get("view")==="1" ? "inline" : "attachment"}; filename="${name}.pdf"`}});
   } catch { return NextResponse.json({error:"Client IO is unavailable for this link. Please retry or contact Thinkway."},{status:403,headers:privateHeaders}); }
 }
-export async function POST(request:Request) {
-  try {
-    const {io,approvalToken}=await load(request);
-    const input=await request.json();
-    if(!isCurrentWorkspaceIo(io,input?.ioId)) return NextResponse.json({error:"The Client IO has changed. Reload and review it before approving."},{status:409,headers:privateHeaders});
-    if(io.status==="approved") return NextResponse.json({ok:true},{headers:privateHeaders});
-    if(!approvalToken || !isValidClientIoEmail(String(input.email ?? ""))) return NextResponse.json({error:"Enter a valid email. Only a sent Client IO with an active approval link can be approved."},{status:400,headers:privateHeaders});
-    const result=await completeClientIoApprovalByToken({token:approvalToken,approverEmail:input.email});
-    return NextResponse.json(result.ok ? {ok:true} : {error:"Approval could not be recorded. Please refresh and try again."},{status:result.ok ? 200 : 409,headers:privateHeaders});
-  } catch { return NextResponse.json({error:"Approval unavailable for this review link."},{status:403,headers:privateHeaders}); }
+// Old open tabs must not approve without a signature.
+export async function POST() {
+ return NextResponse.json({error:"Please use Review & sign Client IO to sign the saved document."},{status:409,headers:privateHeaders});
 }

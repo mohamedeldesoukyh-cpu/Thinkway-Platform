@@ -10,7 +10,7 @@ import { resolveClientIoDocumentLayout } from "@/lib/io/client-io-document-layou
 import { renderLiveClientIoHtml } from "@/lib/io/render-live-client-io-html";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/permissions-server";
-import { loadSavedClientIoHtml } from "@/lib/io/load-saved-client-io-html";
+import { loadApprovedClientIoHtml } from "@/lib/io/load-saved-client-io-html";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -55,7 +55,7 @@ export default async function ClientIoPreviewPage({ params, searchParams }: Page
   let errorMessage: string | null = null;
 
   try {
-    html = saved ? await loadSavedClientIoHtml(supabase, id) : await renderLiveClientIoHtml(supabase, id, layout, user?.id);
+    html = saved ? await loadApprovedClientIoHtml(supabase, id) : await renderLiveClientIoHtml(supabase, id, layout, user?.id);
   } catch (error) {
     errorMessage =
       error instanceof Error ? error.message : "Failed to render Client IO preview.";
@@ -77,7 +77,7 @@ export default async function ClientIoPreviewPage({ params, searchParams }: Page
         <DocumentPreviewClient
           closeHref={returnTo}
           contained
-          toolbarLeft={saved ? <span className="text-sm">Saved IO · Version {typed.revision_number + 1}</span> : <Suspense fallback={null}><ClientIoPreviewLayoutToggle clientIoId={id} activeLayout={layout} /></Suspense>}
+          toolbarLeft={saved ? <span className="text-sm">Saved IO · Version {typed.revision_number + 1}{typed.status === "approved" && <> · <strong>Approved</strong></>}</span> : <Suspense fallback={null}><ClientIoPreviewLayoutToggle clientIoId={id} activeLayout={layout} /></Suspense>}
           toolbarRight={<PreviewDownloadMenu formats={[
             {format: "pdf", label: "PDF", href: `/api/client-ios/${id}/document?format=pdf&layout=${layout}&download=1${saved ? "&saved=1" : ""}`},
             {format: "html", label: "HTML", href: `/api/client-ios/${id}/document?format=html&layout=${layout}&download=1${saved ? "&saved=1" : ""}`},

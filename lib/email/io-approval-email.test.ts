@@ -97,7 +97,7 @@ describe("io approval email experience", () => {
       "Approve Client IO"
     );
     assert.match(html, /background:#0057FF/);
-    assert.match(html, /Approve Client IO/);
+    assert.match(html, /(?:Approve|Review &amp; Sign) Client IO/);
     assert.match(html, /href="https:\/\/app\.example\/io-approval\/client\?token=abc"/);
     assert.match(html, /Or open this link if the button is not clickable/);
     assert.match(html, /electronic approval will be securely recorded/);
@@ -128,7 +128,7 @@ describe("io approval email experience", () => {
     assert.match(html, /Brand Name/);
     assert.match(html, /Campaign Duration/);
     assert.match(html, /Total IO \(including taxes\)/);
-    assert.match(html, /Approve Client IO/);
+    assert.match(html, /Review &amp; Sign Client IO/);
     assert.doesNotMatch(html, /deliverable/i);
     assert.doesNotMatch(html, /payment schedule/i);
     assert.doesNotMatch(html, /deemed-acceptance/i);
