@@ -18,11 +18,20 @@ export function approvedClientIoHtml(html: string, approvedAt: string): string {
 /** Use the saved document, never rebuild an issued IO from live campaign values. */
 export async function prepareClientIoEmailAttachment(
   supabase: SupabaseClient,
-  io: { document_number: string | null; generated_pdf_url: string | null; terms_html: string | null },
+  io: { id?: string; document_number: string | null; generated_pdf_url: string | null; terms_html: string | null },
   approvedAt?: string,
   render: typeof renderHtmlToPdf = renderHtmlToPdf
 ): Promise<{ ok: true; attachment: EmailAttachment } | { ok: false; error: string }> {
   try {
+    if(io.id) {
+      const {data,error}=await supabase.from("client_io_signatures").select("signed_pdf_path").eq("client_io_id",io.id).maybeSingle();
+      if(error) throw new Error("Unable to load the signed Client IO.");
+      if(data?.signed_pdf_path) {
+        const signed=await downloadIoDocumentBuffer(supabase,"client-io-documents",data.signed_pdf_path);
+        if(!signed?.subarray(0,5).equals(Buffer.from("%PDF-"))) throw new Error("The signed PDF is unavailable. Please retry.");
+        return {ok:true,attachment:{filename:`${(io.document_number || "Client-IO").replace(/[^a-zA-Z0-9_-]/g,"-")}-Signed.pdf`,mimeType:"application/pdf",content:signed}};
+      }
+    }
     // Classic snapshots can predate the print fix. Render their saved content rather
     // than mailing the stale PDF or rebuilding an issued IO from live data.
     let buffer = approvedAt || isClassicClientIoHtml(io.terms_html) ? null : await downloadIoDocumentBuffer(supabase, "client-io-documents", io.generated_pdf_url);

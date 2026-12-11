@@ -69,7 +69,7 @@ export function buildClientIoEmailPlainText(input: {
     ...rows.map((row) => `${row.label}: ${row.value}`),
     "",
     input.approvalUrl
-      ? `Approve Client IO: ${input.approvalUrl}`
+      ? `Review & Sign Client IO: ${input.approvalUrl}`
       : input.includeAcknowledgmentNote
         ? "An approval link will be included when the IO is sent."
         : null,
@@ -129,7 +129,7 @@ export function buildClientIoEmailHtml(input: {
     ${renderEmailSummaryTable(summaryRows(input.io))}
     ${
       input.approvalUrl
-        ? renderEmailApprovalCta(input.approvalUrl, "Approve Client IO")
+        ? renderEmailApprovalCta(input.approvalUrl, "Review & Sign Client IO", "Open the IO, review its terms, then draw your signature or type your name and select Sign & Approve. No login is needed. Your signed PDF will be emailed to you.")
         : ""
     }
   `;

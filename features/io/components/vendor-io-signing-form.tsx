@@ -4,11 +4,12 @@ import { useRef, useState, useTransition, type PointerEvent } from "react";
 import { signVendorIoAction } from "../sign-vendor-io-action";
 import { SIGNATURE_CONSENT, signatureSchema, typedSignatureSvg, type SignatureStrokes } from "@/lib/io/vendor-io-signature";
 
-export function VendorIoSigningForm({ token, ioId, documentHash }: { token?: string; ioId?: string; documentHash: string }) {
+export function VendorIoSigningForm({ token, ioId, documentHash, signAction = signVendorIoAction, requireEmail = false }: { token?: string; ioId?: string; documentHash: string; signAction?: typeof signVendorIoAction; requireEmail?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const strokes = useRef<SignatureStrokes>([]);
   const active = useRef<number | null>(null);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [method, setMethod] = useState<"draw" | "type">("draw");
   const [agreed, setAgreed] = useState(false);
   const [hasSignature, setHasSignature] = useState(false);
@@ -31,7 +32,7 @@ export function VendorIoSigningForm({ token, ioId, documentHash }: { token?: str
   return <form className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7" onSubmit={event => {
     event.preventDefault(); if (pending || !agreed) return; setResult(null);
     startTransition(async () => {
-      try { setResult(await signVendorIoAction({ token, ioId, documentHash, name, method, consent: agreed, ...(method === "draw" ? { strokes: strokes.current } : {}) })); }
+      try { setResult(await signAction({ token, ioId, documentHash, name, email, method, consent: agreed, ...(method === "draw" ? { strokes: strokes.current } : {}) })); }
       catch { setResult({ ok: false, message: "Connection interrupted. Your signature is still here; please try again." }); }
     });
   }}>
@@ -39,6 +40,9 @@ export function VendorIoSigningForm({ token, ioId, documentHash }: { token?: str
     <div><label htmlFor="signer-name" className="mb-2 block text-sm font-medium text-slate-800">Full name</label>
       <input id="signer-name" name="name" autoComplete="name" required minLength={2} maxLength={160} value={name} onChange={e => setName(e.target.value)} disabled={pending}
         className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" placeholder="Enter your full name" /></div>
+    {requireEmail && <div><label htmlFor="signer-email" className="mb-2 block text-sm font-medium text-slate-800">Email for your signed copy</label>
+      <input id="signer-email" name="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} disabled={pending}
+        className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950" /></div>}
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Signature method">
       {(["draw", "type"] as const).map(option => <button key={option} type="button" aria-pressed={method === option} disabled={pending}
         onClick={() => { setMethod(option); setResult(null); }}

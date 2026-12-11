@@ -37,12 +37,12 @@ export function signatureSvg(strokes: SignatureStrokes): string {
 }
 
 export function signedVendorIoHtml(input: {
-  html: string; name: string; signedAt: string; documentHash: string; signatureDataUrl: string;
+  html: string; name: string; signedAt: string; documentHash: string; signatureDataUrl: string; signerLabel?: string;
 }): string {
   if (!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/.test(input.signatureDataUrl)) throw new Error("Invalid signature image.");
   if (!/^[a-f0-9]{64}$/.test(input.documentHash)) throw new Error("Invalid document hash.");
   const date = new Date(input.signedAt);
   if (!Number.isFinite(date.getTime())) throw new Error("Invalid signing date.");
-  const block = `<section data-io-signature="signed" style="break-inside:avoid;page-break-inside:avoid;border:2px solid #047857;border-radius:12px;padding:24px;margin:24px auto;max-width:940px;background:#fff;font-family:Arial,sans-serif;color:#14213d"><h2 style="font-size:22px;margin:0 0 12px">Signed &amp; Approved</h2><img alt="Creator signature" src="${input.signatureDataUrl}" style="width:300px;max-width:100%;height:100px;object-fit:contain;object-position:left"/><p><strong>${escape(input.name)}</strong><br>${escape(date.toISOString())}</p><p>${SIGNATURE_CONSENT}</p><p style="font-size:10px;overflow-wrap:anywhere;color:#64748b">Document SHA-256: ${input.documentHash}</p></section>`;
+  const block = `<section data-io-signature="signed" style="break-inside:avoid;page-break-inside:avoid;border:2px solid #047857;border-radius:12px;padding:24px;margin:24px auto;max-width:940px;background:#fff;font-family:Arial,sans-serif;color:#14213d"><h2 style="font-size:22px;margin:0 0 12px">Signed &amp; Approved</h2><img alt="${escape(input.signerLabel ?? "Creator signature")}" src="${input.signatureDataUrl}" style="width:300px;max-width:100%;height:100px;object-fit:contain;object-position:left"/><p><strong>${escape(input.name)}</strong><br>${escape(date.toISOString())}</p><p>${SIGNATURE_CONSENT}</p><p style="font-size:10px;overflow-wrap:anywhere;color:#64748b">Document SHA-256: ${input.documentHash}</p></section>`;
   return /<\/body>/i.test(input.html) ? input.html.replace(/<\/body>/i, `${block}</body>`) : input.html + block;
 }
