@@ -142,6 +142,8 @@ const SCOPE_FIELDS: Record<Exclude<EnrichmentScope, "all">, readonly string[]> =
   metrics: [
     ...APIFY_METRIC_FIELDS,
     "recent_publications",
+    "hashtags",
+    "mentions",
     "audience_country",
     "interest_categories",
     "audience_interests",
@@ -829,6 +831,8 @@ export async function runCreatorEnrichment(
     const incomingHasThumbnails = data.recentPublications.some((pub) => pub.thumbnail);
     const existingLacksThumbnails = recentPublicationsLackThumbnails(account.recent_publications);
     const shouldForcePublicationRefresh =
+      scopeAllowsField(scope, "recent_publications") &&
+      !merged.manualProtected.includes("recent_publications") &&
       data.recentPublications.length > 0 &&
       incomingHasThumbnails &&
       (existingLacksThumbnails ||

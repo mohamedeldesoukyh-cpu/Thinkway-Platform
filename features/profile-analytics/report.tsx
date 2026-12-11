@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
+
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
 import { AudienceTabs } from "./audience-tabs";
-import { AvatarImage, ContentRail, Entrance, ExportReport, PrintDate, ReportNavigation, ReportTooltip } from "./report-controls";
+import { AvatarImage, ContentRail, PrintDate, ReportNavigation, ReportTooltip } from "./report-controls";
 import { DonutInspector } from "./chart-inspector";
 import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
@@ -39,21 +40,101 @@ function displayDate(value: unknown) {
   return dateFormat.format(new Date(value));
 }
 
+export function ReportFreshness({ savedAt, asOf }: { savedAt?: string | null; asOf: number }) {
+  const date = displayDate(savedAt);
+  if (!date || !savedAt) return null;
+  const days = Math.max(0, Math.floor((asOf - Date.parse(savedAt)) / 86_400_000));
+  return <time className={styles.freshness} dateTime={savedAt}>
+    Saved report from {date}{days === 0 ? "" : ", " + days + (days === 1 ? " day old" : " days old")}
+  </time>;
+}
+
 function humanize(value: string) {
   return value.replaceAll("_"," ").replace(/^./, first => first.toUpperCase());
 }
 
-function DataValue({ value }: { value: unknown }) {
+const privateFields = /^(?:contacts?|contact_details|contact_links|contact_email|contact_phone|email_addresses?|e_?mails?|phone_numbers?|phones?|mobile_numbers?|whatsapp|access_token|refresh_token|client_secret|api_key)$/i;
+
+function DataValue({ value, allowPrivate = false }: { value: unknown; allowPrivate?: boolean }) {
   if (value == null) return <span className={styles.caption}>Unavailable</span>;
-  if (typeof value === "number") return formatPoint(value);
+  if (typeof value === "number") return new Intl.NumberFormat("en", { maximumSignificantDigits: 17 }).format(value);
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string") {
     const url = safeLink(value);
     return url ? <a href={url} target="_blank" rel="noreferrer">Open link</a> : value;
   }
-  if (Array.isArray(value)) return value.length ? <ul>{value.map((item,index) => <li key={index}><DataValue value={item} /></li>)}</ul> : "No entries";
-  return <dl className={styles.fields}>{Object.entries(object(value)).map(([key,entry]) =>
-    <div key={key}><dt>{humanize(key)}</dt><dd><DataValue value={entry} /></dd></div>)}</dl>;
+  if (Array.isArray(value)) return value.length ? <ul>{value.map((item,index) => <li key={index}><DataValue value={item} allowPrivate={allowPrivate} /></li>)}</ul> : "No entries";
+  return <dl className={styles.fields}>{Object.entries(object(value)).filter(([key]) => allowPrivate || !privateFields.test(key)).map(([key,entry]) =>
+    <div key={key}><dt>{humanize(key)}</dt><dd><DataValue value={entry} allowPrivate={allowPrivate} /></dd></div>)}</dl>;
+}
+
+const appendixGroups = [
+  ["Profile and account", "identity", "classification"],
+  ["Performance and engagement", "performance", "livestream"],
+  ["Growth history", "growth"],
+  ["Creator interests and tags", "topics"],
+  ["Followers, likers and audience quality", "audiences"],
+  ["Pricing and commerce estimates", "estimates"],
+  ["Content and sponsored posts", "content"],
+  ["Similar creators", "relatedProfiles"],
+] as const;
+
+function ProviderAppendix({ fields }: { fields: AnalyticsDocument["fields"] }) {
+  return <details className={styles.details + " " + styles.providerAppendix}>
+    <summary>Additional saved analytics</summary>
+    <p className={styles.caption}>Values use the original provider units. Leave this section open to include it in the PDF.</p>
+    {appendixGroups.map(([title, ...groups]) => {
+      const entries = groups.flatMap(group => Object.entries(fields[group] ?? {})).filter(([, value]) => value != null);
+      return entries.length > 0 && <article key={title}>
+        <h3>{title}</h3><DataValue value={Object.fromEntries(entries)} />
+      </article>;
+    })}
+  </details>;
+}
+
+export function SavedFacebookProfile({ name, handle, values, savedAt, actions }: {
+  name: string;
+  handle: string;
+  values: Record<string, number | null>;
+  savedAt: string | null;
+  actions?: ReactNode;
+}) {
+  const date = displayDate(savedAt);
+  const primary = [["followers", "Followers"], ["engagement_rate", "Engagement rate"], ["posts", "Posts"]] as const;
+  const secondary = [["average_likes", "Average likes per post"], ["average_comments", "Average comments per post"],
+    ["average_views", "Average views per video"], ["following", "Following"]] as const;
+  const hasSecondary = secondary.some(([key]) => values[key] != null);
+  return <section className={styles.report}>
+    <header className={styles.hero}>
+      <div className={styles.printOnly}>Thinkway Profile Analytics · Facebook{date && " · Saved " + date} · Exported <PrintDate /></div>
+      <div className={styles.identity}>
+        <div className={styles.identityPerson}><Avatar url={null} name={name} platform="facebook" size="hero" />
+          <div className={styles.identityText}><h1>{name}</h1>
+            <div className={styles.handleRow}><span><PlatformIcon platform="facebook" size="xs" variant="logo" />
+              {handle ? "@" + handle : "Facebook"}</span></div>
+          </div>
+        </div>
+        <div className={styles.headerActions}>{actions}</div>
+      </div>
+    </header>
+    <section className={styles.section}>
+      <div className={styles.sectionHeading}><h2>Saved profile metrics</h2>
+        <p>Metrics stored in Thinkway{date && " · " + date}</p></div>
+      <div className={styles.leadMetrics}>{primary.map(([key, label]) => {
+        const value = values[key];
+        return <div className={styles.metric} key={key}><span>{label}</span>
+          <strong data-missing={!number(value)} title={number(value) ? formatPoint(value) : undefined}>
+            {key === "engagement_rate" && number(value) ? reportPercent(value, 2) : formatMetric(value)}
+          </strong></div>;
+      })}</div>
+      {hasSecondary && <div className={styles.secondaryMetrics}>{secondary.map(([key, label]) => {
+        const value = values[key];
+        return <div className={styles.metric} key={key}><span>{label}</span>
+          <strong data-missing={!number(value)} title={number(value) ? formatPoint(value) : undefined}>{formatMetric(value)}</strong></div>;
+      })}</div>}
+    </section>
+    <footer className={styles.footer}>Thinkway account metrics{handle && " for @" + handle} on Facebook. Viewing, sharing or exporting this report uses no credits.</footer>
+  </section>;
 }
 
 function Panel({ title, description, children, small = false }: { title: ReactNode; description?: string; children: ReactNode; small?: boolean }) {
@@ -178,12 +259,14 @@ function CommentAnalysis({ classification }: { classification: unknown }) {
   </article>;
 }
 
-export function AnalyticsReport({ document, accountLabel, platform, platformLabel, savedAt, allowContact, headerActions, shortlistAction, reportHref, relatedLinks = {} }: {
-  document: AnalyticsDocument; accountLabel: string; platform: string; platformLabel: string; savedAt?: string;
-  allowContact: boolean; headerActions?: ReactNode; shortlistAction?: ReactNode; reportHref: string; relatedLinks?: Record<string, string>;
+export function AnalyticsReport({ document, sectionPrefix, accountLabel, platform, platformLabel, savedAt, apifyUpdatedAt, apifyEngagement, allowContact, actions, relatedLinks = {} }: {
+  document: AnalyticsDocument; sectionPrefix: string; accountLabel: string; platform: string; platformLabel: string; savedAt?: string;
+  apifyUpdatedAt?: string; apifyEngagement?: boolean; allowContact: boolean; actions?: ReactNode; relatedLinks?: Record<string, string>;
 }) {
+  const sectionId = (section: string) => section + "-" + sectionPrefix;
   const { metadata, fields, extensions } = document;
   const identity = fields.identity;
+  const gmv = fields.estimates.creator_gmv ?? extensions.profile.creator_gmv;
   const classification = fields.classification;
   const performance = fields.performance;
   const audience = object(fields.audiences.audience ?? fields.audiences.root_audience);
@@ -197,7 +280,7 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
     classification.age_group, classification.language, classification.gender, classification.platform_account_type];
   const stamp = savedAt || metadata.generatedAt;
   const date = displayDate(stamp);
-  const days = date && stamp ? Math.max(0, Math.floor(Date.now() / 86400000) - Math.floor(new Date(stamp).getTime() / 86400000)) : null;
+
   const units = object(extensions.profile.metric_units);
   const gender = toPoints(audience.gender_distribution ?? fields.audiences.gender_distribution);
   const joint = audience.gender_age_distribution;
@@ -212,17 +295,14 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
   const benchmark = extensions.profile.engagement_rate_median ?? object(performance.is_median).value;
   const benchmarkPoints = number(benchmark) ? percentagePoints(benchmark, readPercentUnit(units.engagement_rate_median) ?? "percentage_points") : null;
   const engagementPoints = number(engagement) ? percentagePoints(engagement, readPercentUnit(units.engagement_rate ?? extensions.profile.engagement_rate_unit) ?? "percentage_points") : null;
-  const medianDelta = engagementPoints !== null && benchmarkPoints !== null && benchmarkPoints > 0 ? (engagementPoints / benchmarkPoints - 1) * 100 : null;
+  const medianDelta = !apifyEngagement && engagementPoints !== null && benchmarkPoints !== null && benchmarkPoints > 0 ? (engagementPoints / benchmarkPoints - 1) * 100 : null;
   const verified = identity.is_verified === true;
   const fullPrint = Array.isArray(fields.content.top_contents) && fields.content.top_contents.length >= 6
     && interests.length >= 10 && toPoints(audience.brand_affinity).length >= 10;
 
-  return <div className={styles.report} data-analytics-print data-print-full={fullPrint}>
+  return <div className={styles.report} data-print-full={fullPrint}>
     <header className={styles.hero}>
-      <div className={styles.heroBar}><div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
-        <div className={styles.heroUtilities}>{date && <time className={styles.freshness} dateTime={stamp ?? undefined}>Saved report from {date}{days !== null && (days === 0 ? ", today" : ", " + days + (days === 1 ? " day old" : " days old"))}</time>}{headerActions}</div>
-      </div>
-      <div className={styles.printOnly}>Thinkway Profile Analytics. Phyllo snapshot saved {date ?? "—"}, exported <PrintDate />.</div>
+      <div className={styles.printOnly}>Thinkway Profile Analytics · {platformLabel}{date && " · Phyllo snapshot saved " + date} · Exported <PrintDate /></div>
       <div className={styles.identity}>
         <div className={styles.identityPerson}><Avatar url={avatar} name={name} platform={platform} size="hero" />
           <div className={styles.identityText}><h1>{name}{verified && <BadgeCheck aria-label="Verified account" size={20} />}</h1>
@@ -232,23 +312,25 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
               {typeof bio === "string" && bio.trim() && <p>{bio}</p>}</div>
           </div>
         </div>
-        <div className={styles.headerActions}>{shortlistAction}<ExportReport reportHref={reportHref} /></div>
+        <div className={styles.headerActions}>{actions}</div>
       </div>
       {facts.some(value => typeof value === "string" && value.trim()) && <dl className={styles.facts}>{facts.map((value,i) =>
         typeof value === "string" && value.trim() && <div key={i}><dt>{factsLabels[i]}</dt><dd>{humanize(value)}</dd></div>)}</dl>}
     </header>
 
-    <ReportNavigation sections={sections} name={name} avatar={
+    <ReportNavigation sections={sections.map(([id, title]) => [sectionId(id), title] as const)} name={name} avatar={
       <><Avatar url={avatar} name={name} platform={platform} size="compact" />{verified && <BadgeCheck className={styles.compactVerified} size={15} />}</>} />
 
-    <ReportSection id="performance" title="Performance" caption={date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
+    <ReportSection id={sectionId("performance")} title="Performance" caption={apifyUpdatedAt ? "Phyllo analytics with newer account metrics where Apify returned them." : date ? "How the account performs per post, measured by Phyllo on the " + date.replace(/ [0-9]{4}$/, "") + " snapshot." : "How the account performs per post, measured by Phyllo."}>
       <div className={styles.leadMetrics}>
-        <Entrance className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
+        <div className={styles.metric}><span>{followerMetric === "follower_count" ? "Followers" : "Subscribers"}</span>
           <strong title={number(performance[followerMetric]) ? formatPoint(performance[followerMetric]) : undefined}>{formatMetric(performance[followerMetric])}</strong>
           {real && <><div className={styles.followerMeter} role="img" aria-label={real.displayValue + " real followers"}>
             <i style={{ "--fill": Math.min(real.value, 100) + "%" } as CSSProperties} /></div><p className={styles.caption}>{real.displayValue} real followers</p></>}
-        </Entrance>
-        <div className={styles.metric}><span>Engagement rate <ReportTooltip title="Engagement rate" label="How engagement rate is measured">Total likes across posts divided by followers, as Phyllo defines it. It can pass 100% when posts get more likes than the creator has followers.</ReportTooltip></span>
+        </div>
+        <div className={styles.metric}><span>Engagement rate <ReportTooltip title="Engagement rate" label="How engagement rate is measured">{apifyEngagement
+          ? "The latest available engagement rate from the Apify refresh."
+          : "The engagement rate reported by Phyllo for this snapshot. It can exceed 100%."}</ReportTooltip></span>
           <strong data-missing={engagementPoints == null} aria-label={engagementPoints == null ? "Not available" : undefined}>{engagementPoints == null ? "—" : reportPercent(engagementPoints, 2)}</strong>
           {medianDelta != null && <div className={styles.median}><span className={styles.medianPill}>{reportPercent(Math.abs(medianDelta))} {medianDelta < 0 ? "below" : "above"} the median</span>
             <ReportTooltip title="Median comparison" label="About the median comparison">Compared with the median of similarly sized {platformLabel} accounts in the same provider dataset.</ReportTooltip></div>}
@@ -269,15 +351,16 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
       <div className={styles.comments}><CommentAnalysis classification={extensions.profile.comment_analysis ?? extensions.root.comment_analysis} /></div>
     </ReportSection>
 
-    <ReportSection id="estimates" title="Price and safety" caption="Provider estimates to help scope a brief. Actual fees depend on negotiation.">
+    <ReportSection id={sectionId("estimates")} title="Price and safety" caption="Provider estimates to help scope a brief. Actual fees depend on negotiation.">
       <PriceChart pricing={fields.estimates.pricing ?? extensions.profile.pricing} explanations={fields.estimates.pricing_explanations ?? extensions.profile.pricing_explanations} />
+      {gmv != null && <article className={styles.panel}><h3>Estimated creator sales volume</h3><DataValue value={gmv} /></article>}
       <aside data-report-safety className={styles.unavailable + " " + styles.safety}>
         <div><h3>Brand safety screening isn’t in this report</h3><p>Thinkway hasn’t verified access to safety data for this account, so nothing here is a safety clearance. Continuous monitoring is off.</p></div>
         <span className={styles.caption}>Ask your workspace admin to enable it</span>
       </aside>
     </ReportSection>
 
-    <ReportSection id="growth" title="Growth and interests" caption="Monthly readings. Hover, tap or use the arrow keys to read a month.">
+    <ReportSection id={sectionId("growth")} title="Growth and interests" caption="Monthly readings. Hover, tap or use the arrow keys to read a month.">
       <div className={styles.columnsTwo}>
         <HistoryLine label={followerMetric === "follower_count" ? "Followers" : "Subscribers"} history={fields.growth.reputation_history} metric={followerMetric} />
         <HistoryLine label="Likes" history={fields.growth.reputation_history} metric="average_likes" />
@@ -288,7 +371,7 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
       </div>
     </ReportSection>
 
-    <ReportSection id="audience" title="Audience" caption="Who follows the account. Locations describe followers.">
+    <ReportSection id={sectionId("audience")} title="Audience" caption="Who follows the account. Locations describe followers.">
       <div className={styles.audienceGrid}>
         <Panel title="Gender" small><DistributionDonut title="Gender" points={sharePoints(gender.length ? gender : groupPoints(joint,"gender"), { unit: audience.gender_distribution_unit, full: true })} /></Panel>
         <article className={styles.panel}><AudienceTabs name="Location view" title={<>Location <ReportTooltip title="Audience location" label="About audience location">Share of followers in each place, from location tags, language and recent activity.</ReportTooltip></>} items={[
@@ -315,9 +398,11 @@ export function AnalyticsReport({ document, accountLabel, platform, platformLabe
         <RelatedProfiles title="Similar creators" description="Creator lookalikes" data={fields.relatedProfiles.lookalikes} platform={platform} links={relatedLinks} />}
     </ReportSection>
 
-    <footer className={styles.footer} data-print-separate={fullPrint}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}. Viewing, sharing or exporting this report uses no credits.</footer>
-    <details className={styles.details}><summary>Additional saved report data</summary>
-      <DataValue value={{ ...fields, contacts: allowContact ? fields.contacts : undefined }} />
-    </details>
+    <footer className={styles.footer}>Data from Phyllo{username && " for @" + username} on {platformLabel}{date && ", saved " + date}.
+      {apifyUpdatedAt && " Available metrics and content refreshed from Apify on " + displayDate(apifyUpdatedAt) + "."} Viewing, sharing or exporting this report uses no credits.</footer>
+    <ProviderAppendix fields={{ ...fields, estimates: { ...fields.estimates, creator_gmv: gmv } }} />
+    {allowContact && <details className={styles.details}><summary>Contact and unmapped provider data</summary>
+      <DataValue value={{ contacts: fields.contacts, extensions }} allowPrivate />
+    </details>}
   </div>;
 }

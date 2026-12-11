@@ -50,7 +50,8 @@ test("binds a confirmation to actor, account, provider and billing period", () =
   process.env.PHYLLO_CONFIRMATION_SECRET = "local-fixture-signing-secret-32-characters";
   try {
     const binding = { actor: "person", account: "account", identifier: "sample", platformId: identity.work_platform_id, environment: "staging" };
-    const signed = signConfirmation(binding, "sample-period", "latest-snapshot");
+    const signed = signConfirmation(binding, "sample-period", "latest-snapshot", 0);
+    assert.equal(verifyConfirmation(signed, binding)?.maxUnits, 0);
     assert.ok(signed);
     const verified = verifyConfirmation(signed, binding);
     assert.equal(verified?.period, "sample-period");
@@ -61,5 +62,24 @@ test("binds a confirmation to actor, account, provider and billing period", () =
   } finally {
     if (before === undefined) delete process.env.PHYLLO_CONFIRMATION_SECRET;
     else process.env.PHYLLO_CONFIRMATION_SECRET = before;
+  }
+});
+
+test("keeps distinct documented analytics across Instagram, TikTok, YouTube and Snapchat", () => {
+  const fixtures = [
+    { platform: "Instagram", profile: { average_reels_views: 2834 }, root: { pricing: { currency: "USD" } } },
+    { platform: "TikTok", profile: { total_like_count: 12034, creator_gmv: { currency: "USD", price_range: { min: 700, max: 1200 } } }, root: { creator_gmv: null } },
+    { platform: "YouTube", profile: { subscriber_count: 1398, video_count: 24 }, root: {} },
+    { platform: "Snapchat", profile: { subscriber_count: 0, content_count: 17, average_views: 248 }, root: {} },
+  ];
+  for (const { platform, profile, root } of fixtures) {
+    const document = normalizeAnalytics({
+      ...root, id: platform, work_platform: { id: identity.work_platform_id, name: platform },
+      profile: { platform_username: identity.identifier, ...profile },
+    }, identity);
+    assert.equal(document.metadata.platform.name, platform);
+    for (const [key, value] of Object.entries(profile)) {
+      assert.deepEqual(key === "creator_gmv" ? document.fields.estimates[key] : document.fields.performance[key], value);
+    }
   }
 });

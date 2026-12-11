@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Summary = {
   canGenerate: boolean;
+  view: string;
   report: string | null;
   history: string | null;
   analyzedAt: string | null;
   summary: Record<string, unknown> | null;
-  job: { id: string; state: string } | null;
+  job: { id: string; state: string; approvedPilot?: boolean } | null;
 };
 
 const progressing = new Set(["reserved", "dispatching", "received"]);
@@ -23,7 +25,9 @@ const statusLabels: Record<string, string> = {
 export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbarButtonClassName, reprocessOnly = false }: { accountId: string; reprocessRequestId?: string; toolbarButtonClassName?: string; reprocessOnly?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<Summary>();
-  const [confirmation, setConfirmation] = useState<{token: string; identifier: string; platform: string}>();
+  const [confirmation, setConfirmation] = useState<{
+    token: string | null; identifier: string; platform: string; maxUnits: 0 | 1; windowEnded: boolean; windowClosing: boolean; exhausted: boolean;
+  }>();
   const [jobId, setJobId] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +54,7 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     return () => { controller.abort(); clearTimeout(timer); };
   }, [accountId, endpoint, jobId, router, reprocessOnly]);
 
-  async function submit(intent: "preview" | "confirm" | "reprocess") {
+  async function submit(intent: "preview" | "confirm" | "reprocess" | "run_approved_pilot") {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -58,7 +62,8 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     try {
       const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ intent, token: confirmation?.token, requestId: reprocessRequestId }),
+        body: JSON.stringify({ intent, token: confirmation?.token,
+          requestId: intent === "run_approved_pilot" ? data?.job?.id : reprocessRequestId }),
       });
       const result = await response.json();
       if (!response.ok) { setError(result.error); return; }
@@ -76,22 +81,42 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     <button type="button" disabled={busy} onClick={() => void submit("reprocess")} className="rounded-md border px-3 py-1.5">Reprocess saved analytics</button>
     {(notice || error) && <p role="status">{notice || error}</p>}
   </div> : null;
-  if (!data || (!data.canGenerate && !data.report && !data.job)) return null;
+  if (!data || (toolbarButtonClassName && !data.canGenerate && !data.report && !data.job)) return null;
   const inProgress = Boolean(jobId && !data.job) || Boolean(data.job && progressing.has(data.job.state));
   const canRequest = data.canGenerate && !inProgress && data.job?.state !== "uncertain";
   const followers = data.summary?.followers ?? data.summary?.subscribers;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      {!toolbarButtonClassName && data.report && <Link className="font-semibold underline" href={data.report}>View Profile Analytics</Link>}
+      {!toolbarButtonClassName && <Link className="font-semibold underline" href={data.view}>View Profile Analytics</Link>}
       {!toolbarButtonClassName && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
       {canRequest && !confirmation && <button type="button" disabled={busy} onClick={() => void submit("preview")} className={toolbarButtonClassName ?? "rounded-md border px-3 py-1.5"}>
-        {data.report ? (toolbarButtonClassName ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Profile Analytics"}
+        {data.report ? (toolbarButtonClassName ? "Refresh premium analytics" : "Refresh Premium Analytics") : "Get report"}
       </button>}
-      {confirmation && <div role="group" aria-label="Confirm premium analysis" className="basis-full rounded-md border p-3">
-        <p>Analyze @{confirmation.identifier} on {confirmation.platform}? This reserves one analysis from the monthly Phyllo allowance.</p>
-        <button type="button" disabled={busy} onClick={() => void submit("confirm")} className="me-3 font-semibold underline">Confirm analysis</button>
-        <button type="button" disabled={busy} onClick={() => setConfirmation(undefined)}>Cancel</button>
-      </div>}
+      {data.job?.approvedPilot && <button type="button" disabled={busy || Boolean(jobId)}
+        className={toolbarButtonClassName ?? "rounded-md border px-3 py-1.5"}
+        onClick={() => void submit("run_approved_pilot")}>Run approved test · up to 1 credit</button>}
+      <Dialog open={Boolean(confirmation)} onOpenChange={open => { if (!open && !busy) setConfirmation(undefined); }}>
+        {confirmation && <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Get report for @{confirmation.identifier}</DialogTitle>
+            <DialogDescription>
+              {confirmation.platform} · {confirmation.maxUnits === 0
+                ? "This refresh uses 0 credits within the 30-day window."
+                : <>{confirmation.windowEnded ? "The 30-day free refresh window has ended. " :
+                  confirmation.windowClosing ? "The free refresh window is about to close. " : ""}
+                  A successful new report uses 1 credit.</>}
+            </DialogDescription>
+          </DialogHeader>
+          {(error || confirmation.exhausted) && <p role="alert">{error || "No credits are available for a new report."}</p>}
+          <DialogFooter>
+            {data.report ? <Link href={data.report} className="rounded-md border px-3 py-2 text-center"
+              onClick={() => setConfirmation(undefined)}>Open saved report · 0 credits</Link> :
+              <button type="button" className="rounded-md border px-3 py-2" disabled={busy} onClick={() => setConfirmation(undefined)}>Cancel</button>}
+            <button type="button" className="rounded-md bg-primary px-3 py-2 text-primary-foreground" disabled={busy || !confirmation.token}
+              onClick={() => void submit("confirm")}>Confirm · {confirmation.maxUnits === 0 ? "0 credits" : "up to 1 credit"}</button>
+          </DialogFooter>
+        </DialogContent>}
+      </Dialog>
       {!toolbarButtonClassName && data.analyzedAt && <span className="basis-full text-xs text-muted-foreground">Phyllo · {new Date(data.analyzedAt).toLocaleDateString()}
         {typeof followers === "number" && " · " + new Intl.NumberFormat().format(followers) + (data.summary?.followers == null ? " subscribers" : " followers")}
       </span>}
@@ -105,7 +130,7 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
       </div>}
       {reprocessRequestId && <button type="button" disabled={busy} className="rounded-md border px-3 py-1.5" onClick={() => void submit("reprocess")}>Reprocess saved analytics</button>}
       {notice && <span role="status">{notice}</span>}
-      {(error || inProgress || (data.job && (data.job.state !== "published" || jobId) && statusLabels[data.job.state])) && <span className="basis-full" role="status">
+      {!confirmation && (error || inProgress || (data.job && (data.job.state !== "published" || jobId) && statusLabels[data.job.state])) && <span className="basis-full" role="status">
         {error || (data.job && (data.job.state !== "published" || jobId) && statusLabels[data.job.state]) || "Analysis queued"}
       </span>}
     </div>
