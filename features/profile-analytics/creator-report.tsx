@@ -39,7 +39,7 @@ export function PrintHeader({ platform, date, provider }: { platform: string; da
 export function ExportReport({ href, accountId, pdfHref }: { href: string; accountId?: string; pdfHref?: string }) {
   return <ReportMenu href={href} accountId={accountId}>
     <summary data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></summary>
-    <div className={styles.menu}>
+    <div className={styles.menu} data-report-menu>
       <button type="button" className={styles.menuItem} data-report-action="copy">
         <Link2 aria-hidden="true" /><span><strong>Copy saved report link</strong><small>Opens this snapshot for signed-in teammates only</small></span>
       </button>

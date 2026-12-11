@@ -12,7 +12,7 @@ const Deck = memo(function Deck() {
       const [Icon, label] = platforms[c[8]];
       return <div key={c[7]} className={styles.card} data-inner={c[15].includes("wc-inner") || undefined} data-mobile={c[15].includes("wc-m") || undefined}
         style={{ "--x": c[0], "--y": c[1], "--r": `${c[2]}deg`, "--s": c[3], "--o": c[4], "--mx": c[5], "--my": c[6], animationDelay: `${i * .07}s` } as CSSProperties}>
-        <div className={styles.float} style={{ animation: `${styles.floatMotion} 7s ease-in-out ${i * -.9}s infinite alternate`, width: 168, padding: 8, border: "1px solid #E3E9F4", borderRadius: 18, background: "white", boxShadow: "0 24px 40px -24px #102a6e59,0 2px 6px #102a6e0f" }}>
+        <div className={styles.float} data-welcome-card style={{ animation: `${styles.floatMotion} 7s ease-in-out ${i * -.9}s infinite alternate`, width: 168, padding: 8, border: "1px solid #E3E9F4", borderRadius: 18, background: "white", boxShadow: "0 24px 40px -24px #102a6e59,0 2px 6px #102a6e0f" }}>
           <div style={{ position: "relative", height: 116, borderRadius: 12, overflow: "hidden", background: BG[c[9]] }}>
             <svg viewBox="0 0 152 116" width="152" height="116"><path d={HAIR_BACK[c[10]]} fill={c[14]}/><path d="M30 116c4-26 22-40 46-40s42 14 46 40z" fill={c[12]}/><rect x="68" y="62" width="16" height="18" rx="6" fill={c[11]}/><circle cx="76" cy="48" r="21" fill={c[11]}/><path d={HAIR_TOP[c[13]]} fill={c[14]}/></svg>
             <span style={{ ...flex, position: "absolute", right: 8, bottom: 8, width: 28, height: 28, background: "white", borderRadius: "50%", color: "#1F5BF0" }}><Icon size={15}/></span>

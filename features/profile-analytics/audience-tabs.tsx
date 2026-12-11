@@ -34,7 +34,7 @@ export function AudienceTabs({ items, name, title }: { name: string; title: Reac
   return <>
     <div className={styles.panelHead}><h3 className={styles.smallTitle}>{title}</h3>
       <div ref={tabs} role="tablist" aria-label={name} className={styles.tabs}>
-        <i ref={knob} className={styles.tabKnob} aria-hidden="true" />
+        <i ref={knob} className={styles.tabKnob} data-audience-tab-knob aria-hidden="true" />
         {items.map(({ label }, index) => <button key={label} type="button" role="tab" id={id + "-tab-" + index}
           aria-controls={id + "-panel-" + index} aria-selected={index === active} tabIndex={index === active ? 0 : -1}
           onClick={() => select(index)}
