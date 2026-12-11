@@ -26,7 +26,7 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
   platformsUnavailable: boolean;
 }) {
   const entries = panels.map(({ id, platform, label, handle, status, href, content }) => ({
-    id, status, href, content,
+    id, status, href, content, option: label + (handle ? " · @" + handle : ""),
     label: <><PlatformIcon platform={platform} size="xs" variant="logo" />
       <span><strong>{label}{handle && " · @" + handle}</strong>
         <small className={styles.caption} style={{ display: "block" }}>{statusLabels[status]}</small></span></>,

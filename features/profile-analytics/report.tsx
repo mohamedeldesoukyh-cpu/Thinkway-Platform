@@ -4,7 +4,7 @@ import { BadgeCheck, ChevronRight, Image as ImageIcon } from "lucide-react";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { object, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
 import { AudienceTabs } from "./audience-tabs";
-import { AvatarImage, ContentRail, ReportNavigation, ReportTooltip, SnapshotAge } from "./report-controls";
+import { AvatarImage, ContentRail, ReportNavigation, ReportTooltip } from "./report-controls";
 import { DonutInspector } from "./chart-inspector";
 import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
@@ -232,7 +232,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
           </div>
         </div>
         <div className={styles.headerActions}>
-          {date && <time className={styles.freshness} dateTime={stamp ?? undefined}>Saved {date}{stamp && <SnapshotAge stamp={stamp} />}</time>}
+          {date && <time className={styles.freshness} dateTime={stamp ?? undefined}>Saved {date}</time>}
           {headerActions}{shortlistAction}
         </div>
       </div>

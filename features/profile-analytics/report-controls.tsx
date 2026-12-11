@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Download, Link2, ThumbsDown, ThumbsUp } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { createPortal, flushSync } from "react-dom";
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Link2, ThumbsDown, ThumbsUp } from "lucide-react";
 import styles from "./report.module.css";
 
 export function ReportNavigation({ sections, name, avatar }: {
@@ -72,12 +71,12 @@ export function ReportNavigation({ sections, name, avatar }: {
     </nav>
     {compact && <div className={styles.compactActions}><button type="button" className={styles.primaryButton} onClick={() => {
       const report = navigation.current?.closest("[data-analytics-print]");
-      const trigger = report?.querySelector<HTMLButtonElement>("[data-primary-report-menu]");
+      const trigger = report?.querySelector<HTMLElement>("[data-primary-report-menu]");
       if (!trigger) return;
       const scroller = navigation.current?.closest("main");
       (scroller ?? window).scrollTo({ top: 0 });
       trigger.focus({ preventScroll: true });
-      trigger.dispatchEvent(new Event("open-report-menu"));
+      trigger.click();
     }}>Report options</button></div>}
   </div>;
 }
@@ -187,29 +186,50 @@ export function PriceFeedback() {
 }
 
 export function CreatorPlatformTabs({ panels, initialAccountId, heading, printIndex }: {
-  panels: Array<{ id: string; label: ReactNode; status: string; href: string; content: ReactNode }>;
+  panels: Array<{ id: string; label: ReactNode; option: string; status: string; href: string; content: ReactNode }>;
   initialAccountId: string;
   heading: ReactNode;
   printIndex: ReactNode;
 }) {
   const id = useId();
   const [selected, setSelected] = useState(initialAccountId);
-  const active = panels.find(panel => panel.id === selected) ?? panels[0];
-  if (!active) return null;
+  const [printScope, setPrintScope] = useState<string>();
+  const active = panels.find(panel => panel.id === selected);
+  const anchor = panels.find(panel => panel.id === initialAccountId);
   const tabId = (account: string) => id + "-tab-" + account;
   const panelId = (account: string) => id + "-panel-" + account;
 
-  return <div data-analytics-print>
+  useEffect(() => {
+    const reset = () => setPrintScope(undefined);
+    window.addEventListener("afterprint", reset);
+    return () => window.removeEventListener("afterprint", reset);
+  }, []);
+
+  if (!anchor) return null;
+  function print(scope?: string) {
+    flushSync(() => setPrintScope(scope));
+    window.print();
+  }
+
+  return <div data-analytics-print data-single-platform={printScope || undefined}>
     <header className={styles.report}>
       <div className={styles.heroBar}>
         <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
-        <ExportReport reportHref={active.href} />
+        <div className={styles.headerActions}>
+          <label className={styles.caption}>Platform{" "}
+            <select className={styles.outlineButton} value={selected} onChange={event => setSelected(event.target.value)}>
+              <option value="">All platforms</option>{panels.map(panel => <option key={panel.id} value={panel.id}>{panel.option}</option>)}
+            </select>
+          </label>
+          <ExportReport reportHref={active?.href ?? anchor.href} printAll={() => print()}
+            printPlatform={active?.status === "saved" ? () => print(active.id) : undefined} />
+        </div>
       </div>
       {heading}
       <div role="tablist" aria-label="Creator platforms" data-creator-tabs>
-        {panels.map((panel, index) => <button key={panel.id} type="button" role="tab" id={tabId(panel.id)}
-          className={styles.outlineButton} aria-controls={panelId(panel.id)} aria-selected={panel === active}
-          tabIndex={panel === active ? 0 : -1} onClick={() => setSelected(panel.id)}
+        {panels.map((tab, index) => <button key={tab.id} type="button" role="tab" id={tabId(tab.id)}
+          className={styles.outlineButton} aria-controls={panelId(tab.id)} aria-selected={tab.id === selected}
+          tabIndex={tab === (active ?? panels[0]) ? 0 : -1} onClick={() => setSelected(tab.id)}
           onKeyDown={event => {
             const rtl = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
             const delta = event.key === "ArrowRight" ? rtl : event.key === "ArrowLeft" ? -rtl : 0;
@@ -217,71 +237,53 @@ export function CreatorPlatformTabs({ panels, initialAccountId, heading, printIn
             event.preventDefault();
             const next = event.key === "Home" ? 0 : event.key === "End" ? panels.length - 1
               : (index + delta + panels.length) % panels.length;
-            const nextId = panels[next].id;
-            setSelected(nextId);
-            document.getElementById(tabId(nextId))?.focus();
-          }}>{panel.label}</button>)}
+            setSelected(panels[next].id);
+            document.getElementById(tabId(panels[next].id))?.focus();
+          }}>{tab.label}</button>)}
       </div>
-      {printIndex}
+      {!printScope && printIndex}
     </header>
-    {panels.map(panel => <div key={panel.id} role="tabpanel" id={panelId(panel.id)} aria-labelledby={tabId(panel.id)}
-      tabIndex={0} data-inactive={panel !== active} data-report-status={panel.status}>
-      {panel.content}
-    </div>)}
+    <div>
+      {panels.map(panel => <div key={panel.id} role={selected ? "tabpanel" : undefined} id={panelId(panel.id)}
+        aria-labelledby={selected ? tabId(panel.id) : undefined} tabIndex={selected ? 0 : undefined}
+        data-inactive={Boolean(selected && panel.id !== selected)} data-report-status={panel.status}
+        data-skip-print={printScope && panel.id !== printScope ? true : undefined}>
+        {panel.content}
+      </div>)}
+    </div>
   </div>;
 }
 
-export function ExportReport({ reportHref }: { reportHref: string }) {
-  const [toast, setToast] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const button = trigger.current;
-    const open = () => setMenuOpen(true);
-    button?.addEventListener("open-report-menu", open);
-    return () => button?.removeEventListener("open-report-menu", open);
-  }, []);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  async function copy() {
-    clearTimeout(timer.current);
-    try {
-      const current = new URL(reportHref, window.location.origin);
-      current.hash = "";
-      await navigator.clipboard.writeText(current.href);
-      setToast("Link copied");
-    } catch {
-      setToast("Couldn’t copy the link. Try again.");
-    }
-    timer.current = setTimeout(() => setToast(""), 2200);
-  }
-  return <>
-    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-      <DropdownMenuTrigger asChild><button type="button" ref={trigger} data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></button></DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} loop className={styles.menu}>
-        <DropdownMenuItem className={styles.menuItem} onSelect={() => void copy()}><Link2 aria-hidden="true" />
-          <span><strong>Copy saved report link</strong><small>Opens this creator report on the selected platform</small></span>
-        </DropdownMenuItem>
-        <DropdownMenuItem className={styles.menuItem} onSelect={() => requestAnimationFrame(() => window.print())}><Download aria-hidden="true" />
-          <span><strong>Save all platforms as PDF</strong><small>Includes every saved platform and shows where data is missing</small></span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-    {!!toast && createPortal(<div role="status" className={styles.toast}>{toast === "Link copied" && <Check size={16} />}{toast}</div>, document.body)}
-  </>;
-}
-
-export function SnapshotAge({ stamp }: { stamp: string }) {
-  const [days, setDays] = useState<number | null>(null);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const day = 86400000;
-      setDays(Math.max(0, Math.floor(Date.now() / day) - Math.floor(Date.parse(stamp) / day)));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [stamp]);
-  if (days === null) return null;
-  return days === 0 ? ", today" : ", " + days + (days === 1 ? " day old" : " days old");
+function ExportReport({ reportHref, printAll, printPlatform }: {
+  reportHref: string;
+  printAll: () => void;
+  printPlatform?: () => void;
+}) {
+  const [copyLabel, setCopyLabel] = useState("Copy saved report link");
+  return <details data-report-options
+    onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+    }}
+    onKeyDown={event => {
+      if (event.key === "Escape") {
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector("summary")?.focus();
+      }
+    }}>
+    <summary data-primary-report-menu className={styles.primaryButton}>Report options <ChevronDown aria-hidden="true" size={14} /></summary>
+    <div className={styles.menu}>
+      <button type="button" className={styles.menuItem} onClick={() => {
+        void navigator.clipboard.writeText(new URL(reportHref, window.location.origin).href)
+          .then(() => setCopyLabel("Link copied"), () => setCopyLabel("Copy failed. Try again."));
+      }}><Link2 aria-hidden="true" /><span aria-live="polite">{copyLabel}</span></button>
+      {printPlatform && <button type="button" className={styles.menuItem} onClick={printPlatform}>
+        <Download aria-hidden="true" />Save selected platform as PDF
+      </button>}
+      <button type="button" className={styles.menuItem} onClick={printAll}>
+        <Download aria-hidden="true" />Save all platforms as PDF
+      </button>
+    </div>
+  </details>;
 }
 
 export function PrintDate() {
