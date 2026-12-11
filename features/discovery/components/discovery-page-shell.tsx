@@ -86,7 +86,7 @@ export function DiscoveryPageShell({
           ) : variant === "workspace" ? (
             <div
               className={cn(
-                "thinkway-campaign-workspace flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[var(--camp-surface)]",
+                "thinkway-campaign-workspace tcw flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[var(--camp-surface)]",
                 contentClassName
               )}
               data-campaign-workspace-scroll

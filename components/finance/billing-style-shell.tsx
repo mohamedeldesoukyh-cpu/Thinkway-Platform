@@ -9,7 +9,7 @@ import "@/app/styles/billing-related-pages.css";
 export function BillingStyleShell({ title, description, actions, children, contained = false }: {
   title: string; description?: string; actions?: ReactNode; children: ReactNode; contained?: boolean;
 }) {
-  return <div className="tw-billing-v3 billing-related flex min-h-0 min-w-0 flex-1 flex-col">
+  return <div className="tw-billing-v3 tb3 billing-related flex min-h-0 min-w-0 flex-1 flex-col">
     <DashboardShell title={title} description={description} hidePageHeader hideDesktopHeader containedMain={contained} mainClassName={contained ? "bq-main po-contained-main" : "bq-main"}>
       <div className="collections-suite">
         <header className="tw-mast">

@@ -89,7 +89,7 @@ export function DashboardShell({
           </div>
         ) : null}
         {!immersiveLayout && workspaceNavActive ? (
-          <div className="thinkway-platform-v6 thinkway-platform-v6-workspace-nav-mobile lg:hidden">
+          <div className="thinkway-platform-v6 tpv thinkway-platform-v6-workspace-nav-mobile lg:hidden">
             <HomeWorkspaceNavTabs active={workspaceNavActive} />
           </div>
         ) : null}
@@ -137,7 +137,7 @@ export function DashboardShell({
             data-desktop-chrome
             className={cn(
               "thinkway-platform-v6-topbar hidden w-full lg:flex",
-              "thinkway-platform-v6",
+              "thinkway-platform-v6 tpv",
               workspaceNavActive && "thinkway-platform-v6-topbar--workspace-nav"
             )}
           >
@@ -191,7 +191,7 @@ export function DashboardShell({
         ) : null}
         <main
           className={cn(
-            platformV6 && "thinkway-platform-v6",
+            platformV6 && "thinkway-platform-v6 tpv",
             /* containedMain is full-bleed — pages own their own gutters (e.g. Discovery px-4).
                Do not add p-4 md:p-6 here: callers overriding with only p-0 still left md:p-6,
                which framed header+content as one outer panel. */

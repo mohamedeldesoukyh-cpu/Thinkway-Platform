@@ -21,6 +21,7 @@ export const NAV_SECTIONS: NavSection[] = [
     group: "Home",
     items: [
       { href: "/media", label: "Home", icon: "home" },
+      { href: "/explore", label: "Explore", icon: "compass" },
       { href: "/dashboard", label: "Executive", icon: "exec" },
     ],
   },

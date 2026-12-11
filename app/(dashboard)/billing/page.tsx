@@ -15,7 +15,7 @@ export default async function BillingPage() {
   }
 
   return (
-    <div className="tw-billing-v3 flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="tw-billing-v3 tb3 flex min-h-0 min-w-0 flex-1 flex-col">
       <DashboardShell
         title="Billing & finance"
         description="Enterprise finance operations — invoicing, collections, PO tracking, vendor payments and approvals."

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-export const PLATFORM_V6_SCOPE_CLASS = "thinkway-platform-v6";
+export const PLATFORM_V6_SCOPE_CLASS = "thinkway-platform-v6 tpv";
 
 export const PLATFORM_V6_ICON_GREEN = "platform-v6-wide-form-head-icon-green";
 export const PLATFORM_V6_ICON_AMBER = "platform-v6-wide-form-head-icon-amber";

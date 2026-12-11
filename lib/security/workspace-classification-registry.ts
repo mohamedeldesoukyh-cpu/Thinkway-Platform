@@ -25,6 +25,8 @@ export const PAGE_PREFIX_CLASSIFICATIONS: Array<{
   { prefix: "/finance", class: "internal_workspace" },
   { prefix: "/accounting", class: "internal_workspace" },
   { prefix: "/modules", class: "internal_workspace" },
+  { prefix: "/media", class: "internal_workspace" },
+  { prefix: "/explore", class: "internal_workspace" },
   { prefix: "/operations", class: "internal_workspace" },
   { prefix: "/billing", class: "internal_workspace" },
   { prefix: "/collections", class: "internal_workspace" },
@@ -214,6 +216,7 @@ export const SERVER_ACTION_MODULE_CLASSIFICATIONS: Record<string, WorkspaceClass
   "features/vendors": "internal_workspace",
   "features/entity-logos": "internal_workspace",
   "features/studio": "internal_workspace",
+  "features/explore": "internal_workspace",
   "features/creator-workspace": "client_workspace",
   "features/creator-dna": "internal_workspace",
   "features/validation": "internal_workspace",
@@ -266,6 +269,8 @@ export const WORKER_CLASSIFICATIONS: WorkspaceClassificationEntry[] = [
 /** Path prefixes that portal (client/creator) actors must never reach. */
 export const PORTAL_BLOCKED_PAGE_PREFIXES = [
   "/modules",
+  "/media",
+  "/explore",
   "/accounting",
   "/finance",
   "/operations",
