@@ -377,6 +377,7 @@ export function CampaignMatchWorkspace() {
 
       <CreatorDetailSheet
         presentation="discoveryPack"
+        includeSavedAnalytics
         creator={detailCreator}
         open={detailOpen}
         onOpenChange={(open) => {

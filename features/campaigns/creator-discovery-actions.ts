@@ -1,4 +1,5 @@
 "use server";
+import { withSavedCreatorMetrics } from "@/lib/profile-analytics/read-priority";
 
 import { revalidatePath } from "next/cache";
 
@@ -204,7 +205,7 @@ export async function browseCreatorsByInfluencerIdsAction(
     },
     "discovery"
   );
-  return result.creators;
+  return withSavedCreatorMetrics(supabase, result.creators);
 }
 
 export async function browseUnifiedCreatorsAction(
@@ -228,7 +229,7 @@ export async function browseUnifiedCreatorsAction(
       backfill_queued: result.backfill?.queued ?? false,
       backfill_completed: result.backfill?.completed ?? false,
     }, { path: "discovery" });
-    return result;
+    return { ...result, creators: await withSavedCreatorMetrics(supabase, result.creators) };
   } catch (error) {
     const message = mapDiscoverySearchError(error, {
       hasSearchQuery: Boolean(filters.search?.trim()),
@@ -272,7 +273,7 @@ export async function browseUnifiedCreatorsForPickerAction(
       },
       { path: "discovery" }
     );
-    return result;
+    return { ...result, creators: await withSavedCreatorMetrics(supabase, result.creators) };
   } catch (error) {
     const message = mapDiscoverySearchError(error);
     captureException(error, {
@@ -349,7 +350,7 @@ function normalizeUnifiedCreatorId(id: string): string {
 }
 
 /** Batch creator lookup — one server round-trip instead of N detail actions. */
-export async function getUnifiedCreatorsBatchAction(creatorIds: string[]) {
+export async function getUnifiedCreatorsBatchAction(creatorIds: string[], options?: { includeSavedAnalytics?: boolean }) {
   const ids = dedupeCreatorIds(creatorIds)
     .filter(Boolean)
     .slice(0, STUDIO_CREATOR_HYDRATION_LIMIT);
@@ -379,7 +380,7 @@ export async function getUnifiedCreatorsBatchAction(creatorIds: string[]) {
     });
     if (creator) results.push(creator);
   }
-  return results;
+  return options?.includeSavedAnalytics ? withSavedCreatorMetrics(supabase, results) : results;
 }
 
 export async function addCreatorToCampaignShortlistAction(

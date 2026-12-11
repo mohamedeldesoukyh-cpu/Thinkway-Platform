@@ -1,3 +1,5 @@
+import { withSavedCreatorMetrics } from "@/lib/profile-analytics/read-priority";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -77,6 +79,13 @@ export default async function ShortlistDetailPage({ params }: ShortlistDetailPag
   ]);
 
   const seed = seedFromShortlist(detail);
+  const creators = detail.creators.flatMap(({ creator }) => creator ? [creator] : []);
+  const preferred = await withSavedCreatorMetrics(await createSupabaseServerClient(), creators);
+  let index = 0;
+  const displayDetail = {
+    ...detail,
+    creators: detail.creators.map(item => item.creator ? { ...item, creator: preferred[index++] } : item),
+  };
 
   return (
     <DiscoveryPageShell
@@ -87,7 +96,7 @@ export default async function ShortlistDetailPage({ params }: ShortlistDetailPag
     >
       <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background">
         <ShortlistWorkspace
-          detail={detail}
+          detail={displayDetail}
           seed={seed}
           campaigns={campaigns}
           brands={brands}

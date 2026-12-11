@@ -1,4 +1,5 @@
 "use server";
+import { withSavedCreatorMetrics } from "@/lib/profile-analytics/read-priority";
 
 import { requirePermission } from "@/lib/auth/permissions-server";
 import { CREATOR_ENRICHMENT_PERMISSION } from "@/lib/creator-enrichment/constants";
@@ -447,12 +448,15 @@ export async function getCreatorEnrichmentQueueHealthAction() {
   return getCreatorEnrichmentQueueHealth();
 }
 
-export async function getUnifiedCreatorAfterRefreshAction(unifiedId: string) {
+export async function getUnifiedCreatorAfterRefreshAction(unifiedId: string, includeSavedAnalytics = false) {
   if (!unifiedId?.trim()) return null;
 
   const supabase = await createSupabaseServerClient();
   const auth = await requirePermission(supabase, CREATOR_ENRICHMENT_PERMISSION);
   if ("error" in auth) return null;
 
-  return getUnifiedCreatorById(supabase, unifiedId.trim());
+  const creator = await getUnifiedCreatorById(supabase, unifiedId.trim());
+  if (!creator || !includeSavedAnalytics) return creator;
+  const [resolved] = await withSavedCreatorMetrics(supabase, [creator]);
+  return resolved;
 }

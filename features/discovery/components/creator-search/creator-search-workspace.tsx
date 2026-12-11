@@ -315,7 +315,7 @@ export function CreatorSearchWorkspace({
     scopeLabel: manualRefreshScopeLabel,
     requestRefresh: requestManualRefresh,
     chooseRefreshSource: chooseManualRefreshSource,
-  } = useManualRefreshFlow();
+  } = useManualRefreshFlow({ includeSavedAnalytics: true });
   const [selectedCreatorMap, setSelectedCreatorMap] = useState<
     Map<string, UnifiedCreatorResult>
   >(() => new Map());
@@ -2058,6 +2058,7 @@ export function CreatorSearchWorkspace({
         if (result.queued) {
           toast.success(result.message);
           void pollCreatorsAfterBatchRefresh(targets, {
+            includeSavedAnalytics: true,
             onUpdated: patchCreatorAfterMetricsRefresh,
             onStatusChange: ({ unifiedId, status }) => {
               patchCreatorEnrichmentStatus(unifiedId, syncStatusToEnrichmentStatus(status));
@@ -2553,6 +2554,7 @@ export function CreatorSearchWorkspace({
         onOpenChange={onDetailOpenChange}
         onCreatorUpdated={patchCreatorFromDetailSheet}
         presentation="discoveryPack"
+        includeSavedAnalytics
       />
 
       <AddMissingCreatorDialog
