@@ -126,9 +126,12 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
     const savedProfile = facebookById.get(row.id);
     const status = document ? "saved" : savedProfile ? "profile"
       : (selected || active.error || (row.platform === "facebook" && facebook?.error) ? "unavailable" : "missing");
+    const pdfHref = row.platform === "instagram" && document && stored
+      ? "/api/profile-analytics/" + row.id + "/document?snapshot=" + stored.id + (blended?.refreshedAt ? "&latest=1" : "")
+      : undefined;
     const actions = (document || savedProfile) && <>
       {account.influencer_id && <ReportShortlist influencerId={account.influencer_id} accountId={row.id} options={shortlists} />}
-      <ExportReport href={href} accountId={row.id} />
+      <ExportReport href={href} accountId={row.id} pdfHref={pdfHref} />
     </>;
     const toolbar = <>
       <ReportFreshness savedAt={stored?.fetched_at ?? document?.metadata.generatedAt ?? savedProfile?.savedAt} asOf={viewedAt} />
