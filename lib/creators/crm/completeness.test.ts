@@ -73,7 +73,7 @@ test("saved trade registration raises legal completeness without becoming person
 test("managed completeness uses company legal/contact data without changing personal data", () => {
   const influencer = { display_name: "Creator", email: null, phone: null, country_code: "AE", legal_name: null, rate_card: null, payment_details: null, payment_terms: null, vat_registered: true, tax_registration_number: null, contract_status: null,
     metadata: {has_management_agency: true, agency_email: "company@example.test", agency_registration_number: "CR-1", agency_address: "Company office", agency_tax_number: "VAT-1"} };
-  const result = computeCompletenessBreakdown({influencer, platformCount: 1, documentTypes: ["trade_license", "tax_document"]});
+  const result = computeCompletenessBreakdown({influencer, platformCount: 1, documentTypes: ["agency_trade_license", "agency_tax_card"]});
   assert.equal(result.dimensions.identity, 100);
   assert.equal(result.dimensions.legal, 83);
   assert.equal(influencer.email, null);
@@ -82,4 +82,16 @@ test("managed completeness uses company legal/contact data without changing pers
   assert.ok(missing.missing.some(item => item.code === "agency_contact"));
   assert.ok(missing.missing.some(item => item.code === "agency_registration"));
   assert.ok(missing.missing.some(item => item.code === "agency_address"));
+  const personalDocs = computeCompletenessBreakdown({influencer, platformCount: 1, documentTypes: ["trade_license", "tax_card"]});
+  assert.ok(personalDocs.missing.some(item => item.code === "trade_license"));
+  assert.ok(personalDocs.missing.some(item => item.code === "tax_document"));
+});
+
+test("complete saved personal profile reaches 100 and bank verification remains separate", () => {
+  const input = { influencer: { display_name: "Complete", email: "saved@example.test", phone: null, country_code: null, country_codes: ["EG"], legal_name: "Complete Creator", rate_card: {base_rate: 100}, payment_details: null, payment_terms: "net_30", vat_registered: true, tax_registration_number: null, contract_status: null, metadata: {legal_document_type: "trade_license", trade_license: "CR", legal_address_line1: "Office", vat_number: "VAT"}}, platformCount: 1, documentTypes: ["trade_license", "tax_card", "signed_contract"], bankAccountCount: 1, verifiedDefaultBank: true };
+  const complete = computeCompletenessBreakdown(input);
+  assert.equal(complete.overall, 100);
+  assert.deepEqual(complete.missing, []);
+  const unverified = computeCompletenessBreakdown({...input, verifiedDefaultBank:false});
+  assert.deepEqual(unverified.missing.map(item => item.code), ["bank_verified"]);
 });
