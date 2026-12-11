@@ -1,0 +1,217 @@
+/* =========================================================================
+   Thinkway · Creator Report (Instagram) · print stylesheet v1.0
+   A4 portrait · rendered with Chromium print-to-PDF · 1pt = 1/72 in
+   ========================================================================= */
+
+/* ---------- 1. Fonts ---------- */
+@font-face{font-family:Geist;src:url(a/Geist-Variable.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:GeistMono;src:url(a/GeistMono-Variable.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:PlexAr;src:url(a/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:PlexAr;src:url(a/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2');font-weight:500}
+@font-face{font-family:PlexAr;src:url(a/ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2');font-weight:600}
+
+/* ---------- 2. Tokens ---------- */
+@page{size:210mm 297mm;margin:0}
+:root{
+  --ink:#0B0D12;      /* primary text, rules, cover band */
+  --t2:#3A4152;       /* secondary text */
+  --mu:#6B7385;       /* muted text, descriptions */
+  --fa:#9AA1B0;       /* faint: indices, axis labels, footnotes */
+  --line:#E6E9EF;     /* hairlines */
+  --mist:#F4F6F9;     /* bar tracks, placeholders */
+  --blue:#0057FF;     /* Thinkway blue: the one highlight per module */
+  --tint:#E6EDFF;     /* chip background */
+  --bar:#AFC4F5;      /* non-leading bars */
+  --bar-age:#C9D7F8;  /* non-leading age columns */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#fff}
+body{font-family:Geist,PlexAr,sans-serif;color:var(--ink);font-size:8.5pt;line-height:1.45;font-feature-settings:"tnum" 1,"ss01" 1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+[dir=rtl],.ar{font-family:PlexAr,Geist,sans-serif}
+a{color:inherit;text-decoration:none}
+
+/* ---------- 3. Page frame ---------- */
+.page{width:210mm;height:297mm;padding:14mm 15mm 0;position:relative;overflow:hidden;isolation:isolate;page-break-after:always;break-after:page}
+.page:last-child{page-break-after:auto}
+footer{position:absolute;left:15mm;right:15mm;bottom:9mm;display:flex;align-items:center;gap:10pt;padding-top:8pt;border-top:.5pt solid var(--line);font-size:6.5pt;color:var(--mu);letter-spacing:.01em}
+footer .fl{height:9pt;width:auto}
+footer .pg{margin-left:auto;font-family:GeistMono;color:var(--ink);letter-spacing:.06em}
+footer .pg i{font-style:normal;color:var(--fa)}
+
+/* ---------- 4. Watermark (every page, behind content) ---------- */
+.grid{position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background-image:radial-gradient(circle,rgba(11,13,18,.13) .42pt,transparent .6pt);
+  background-size:5.5mm 5.5mm;background-position:2.75mm 2.75mm;
+  -webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.55) 35%,transparent 75%);
+          mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.55) 35%,transparent 75%)}
+.wm{position:absolute;width:64mm;height:64mm;right:15mm;bottom:22mm;z-index:-1;pointer-events:none}
+.wq{fill:#0B0D12;fill-opacity:.035}       /* rounded square */
+.wc{fill:#fff;fill-opacity:.95}           /* big circle */
+.wd{fill:#0057FF;fill-opacity:.2}         /* small blue dot */
+
+/* ---------- 5. Section header (pages 2–5) ---------- */
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:20pt;padding-bottom:10pt;margin-bottom:12pt;border-bottom:.5pt solid var(--ink)}
+.sh-l{white-space:nowrap;display:flex;align-items:baseline;gap:10pt}
+.sn{font-family:GeistMono;font-size:7pt;color:var(--blue);letter-spacing:.08em}
+.sh h2{font-size:19pt;font-weight:500;letter-spacing:-.02em;line-height:1}
+.sh p{font-size:7.5pt;color:var(--mu);max-width:62%;text-align:right}
+
+/* ---------- 6. Page 1: cover band ---------- */
+.p-cover{padding-top:0}
+.cover{margin:0 -15mm;padding:11mm 15mm 9mm;background:var(--ink);color:#fff;position:relative;overflow:hidden}
+.cv-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}
+.cl{height:15pt;width:auto}
+.cv-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2pt;font-size:7pt;color:rgba(255,255,255,.6);letter-spacing:.02em}
+.cv-meta span:first-child{font-family:GeistMono;text-transform:uppercase;letter-spacing:.14em;color:#fff;font-size:6.5pt}
+.cv-id{display:flex;align-items:center;gap:16pt;margin-top:13mm;position:relative;z-index:1}
+.av{width:27mm;height:27mm;position:relative;flex:none}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.05)}
+.av i{position:absolute;right:1.2mm;bottom:1.2mm;width:6.4mm;height:6.4mm;border-radius:50%;background:var(--blue);border:2.2pt solid var(--ink)}
+.who h1{font-size:31pt;font-weight:300;letter-spacing:-.035em;line-height:1}
+.arname{font-size:17pt;font-weight:500;color:rgba(255,255,255,.88);margin-top:6pt;text-align:left;line-height:1.2}
+.handle{display:inline-block;margin-top:9pt;font-family:GeistMono;font-size:8pt;color:#7FA6FF;letter-spacing:.01em}
+.bio{font-size:7.5pt;color:rgba(255,255,255,.55);margin-top:3pt}
+.facts{display:grid;grid-template-columns:repeat(5,1fr);margin-top:9mm;border-top:.5pt solid rgba(255,255,255,.16);padding-top:9pt;position:relative;z-index:1}
+.facts div{display:flex;flex-direction:column;gap:3pt}
+.facts span{font-family:GeistMono;font-size:6pt;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.5)}
+.facts b{font-size:10pt;font-weight:500}
+.dots{position:absolute;right:-12mm;top:6mm;width:92mm;height:92mm;z-index:0}
+
+/* ---------- 7. Page 1: performance, glance, notes ---------- */
+.sec{margin-top:8mm}
+.mini-h{display:flex;align-items:baseline;gap:10pt;padding-bottom:9pt;border-bottom:.5pt solid var(--ink)}
+.mini-h h3{font-size:13pt;font-weight:500;letter-spacing:-.015em}
+.mini-h p{margin-left:auto;font-size:7.5pt;color:var(--mu)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr)}
+.kpi{padding:10pt 12pt 11pt 0;border-bottom:.5pt solid var(--line);display:flex;flex-direction:column}
+.kpi:not(:nth-child(3n+1)){padding-left:12pt;border-left:.5pt solid var(--line)}
+.lab{font-size:7pt;color:var(--mu)}
+.kpi b{font-size:27pt;font-weight:300;letter-spacing:-.03em;line-height:1.05;margin-top:6pt}
+.kpi small{font-size:6.8pt;color:var(--fa);margin-top:5pt}
+.kpi-hero b{color:var(--blue)}
+.glance{display:grid;grid-template-columns:repeat(4,1fr);margin-top:2pt}
+.gl{padding:12pt 12pt 0 0;display:flex;flex-direction:column;gap:4pt}
+.gl:not(:first-child){padding-left:12pt;border-left:.5pt solid var(--line)}
+.gl b{font-size:19pt;font-weight:300;letter-spacing:-.025em;line-height:1}
+.gl:first-child b{color:var(--blue)}
+.gl span{font-size:7.2pt;color:var(--t2)}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:12pt;background:rgba(244,246,249,.85);padding:11pt 13pt;border-radius:3pt;margin-top:8mm}
+.note{display:flex;gap:7pt}
+.note .dot{width:5pt;height:5pt;border-radius:50%;border:1pt solid var(--mu);margin-top:3pt;flex:none}
+.note b{font-size:7.5pt;font-weight:600}
+.note p{font-size:6.8pt;color:var(--mu);margin-top:2pt;line-height:1.45}
+
+/* ---------- 8. Page 2: post cards (6 per row) ---------- */
+.mh2{margin-bottom:9pt;padding-bottom:6pt;border-bottom:.5pt solid var(--line)}
+.mh2 h3{font-size:10.5pt;font-weight:600}
+.mh2 ~ .mh2{margin-top:18pt}
+.posts{display:grid;grid-template-columns:repeat(6,1fr);column-gap:7pt}
+.post{display:flex;flex-direction:column}
+.thumb{position:relative;display:block;aspect-ratio:9/15;border-radius:2.5pt;overflow:hidden;background:var(--mist)}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.rk{position:absolute;left:4pt;top:4pt;min-width:12pt;height:12pt;border-radius:8pt;background:#fff;color:var(--ink);font-family:GeistMono;font-size:6pt;display:flex;align-items:center;justify-content:center}
+.post:first-child .rk{background:var(--blue);color:#fff}
+.pl{position:absolute;left:4pt;bottom:4pt;display:flex;align-items:center;gap:3pt;color:#fff;font-family:GeistMono;font-size:6pt;background:rgba(11,13,18,.62);padding:2pt 5pt 2pt 3pt;border-radius:8pt}
+.pl svg{width:6pt;height:6pt}
+.pm{display:flex;justify-content:space-between;align-items:center;margin-top:5pt}
+.date{font-family:GeistMono;font-size:5.8pt;color:var(--mu);letter-spacing:.02em}
+.go{display:none}
+.cap{font-size:7.2pt;font-weight:500;line-height:1.4;margin-top:3pt;text-align:right;height:21pt;overflow:hidden}
+.tags{font-size:5.8pt;color:var(--mu);text-align:right;display:block;margin-top:1pt;height:9pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags bdi{unicode-bidi:isolate;margin-left:4pt}
+.ps{display:grid;grid-template-columns:1fr 1fr;row-gap:4pt;margin-top:5pt;border-top:.5pt solid var(--line);padding-top:5pt}
+.ps div{display:flex;flex-direction:column;gap:1pt}
+.ps dt{font-size:5pt;color:var(--fa);text-transform:uppercase;letter-spacing:.08em;font-family:GeistMono}
+.ps dd{font-size:7.2pt;font-weight:500}
+
+/* ---------- 9. Generic modules ---------- */
+.g2{display:grid;grid-template-columns:1fr 1fr;column-gap:18pt}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);column-gap:18pt}
+.span2{grid-column:span 2}
+.mod h4{font-size:9.5pt;font-weight:600;letter-spacing:-.005em}
+.ms,.mh span{font-size:7pt;color:var(--mu);display:block;margin-top:1pt}
+.rule{height:.5pt;background:var(--line);margin:12pt 0}
+.mt{margin-top:14pt}
+.fn{font-size:6.6pt;color:var(--fa);margin-top:7pt;line-height:1.45}
+.fnb{position:absolute;left:15mm;right:15mm;bottom:17mm}
+
+/* ---------- 10. Line charts (SVG, viewBox 560×330) ---------- */
+.mh{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8pt}
+.big{text-align:right}
+.big b{display:block;font-size:20pt;font-weight:300;letter-spacing:-.025em;line-height:1}
+.big small{font-size:6.8pt;color:var(--mu)}
+.up{font-style:normal;color:var(--blue);font-weight:600}
+.chart{width:100%;display:block}
+.gr{stroke:var(--line);stroke-width:1}
+.ax{font-family:GeistMono;font-size:12.5px;fill:var(--fa)}
+.axb{fill:var(--ink)}
+.ln{fill:none;stroke:var(--blue);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.ar-f{fill:var(--blue);opacity:.06}
+.pt{fill:#fff;stroke:var(--blue);stroke-width:1.8}
+.halo{fill:var(--blue);opacity:.14}
+.pe{fill:var(--blue)}
+.el{font-family:GeistMono;font-size:13.5px;fill:var(--ink);font-weight:500}
+
+/* ---------- 11. Ranked bars (+ brand-logo variant) ---------- */
+.br{display:grid;grid-template-columns:12pt 1fr auto;row-gap:2.5pt;align-items:baseline;padding:4pt 0 4.5pt}
+.mod>.br:first-of-type{margin-top:6pt}
+.bi{font-family:GeistMono;font-size:6.5pt;color:var(--fa)}
+.bn{font-size:7.8pt;color:var(--t2)}
+.bv{font-size:8pt;font-weight:500}
+.bt{grid-column:2/4;height:3pt;background:var(--mist);border-radius:2pt;overflow:hidden}
+.bt i{display:block;height:100%;background:var(--bar);border-radius:2pt}
+.br.lead .bt i{background:var(--blue)}
+.br.lead .bn{color:var(--ink);font-weight:500}
+.br.wl{grid-template-columns:12pt 22pt 1fr auto;align-items:center;padding:3.2pt 0 4pt}
+.br.wl .bi{grid-column:1;grid-row:1/3;align-self:center}
+.br.wl .bn{grid-column:3;grid-row:1}
+.br.wl .bv{grid-column:4;grid-row:1}
+.br.wl .bt{grid-column:3/5;grid-row:2}
+.blg{grid-column:2;grid-row:1/3;width:16pt;height:16pt;border-radius:50%;background:#fff;border:.5pt solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.blg img{max-width:68%;max-height:68%;object-fit:contain}
+
+/* ---------- 12. Audience widgets ---------- */
+.split{display:flex;height:9pt;gap:2pt;margin-top:14pt}
+.split i{display:block;height:100%;border-radius:2pt}
+.split i:first-child{background:var(--blue)}.split i:last-child{background:var(--bar)}
+.sl{display:flex;justify-content:space-between;margin-top:10pt}
+.sl div{display:flex;flex-direction:column;gap:3pt}
+.sl div:last-child{text-align:right;align-items:flex-end}
+.sl b{font-size:20pt;font-weight:300;letter-spacing:-.025em;line-height:1}
+.sl span{font-size:7.2pt;color:var(--mu);display:flex;align-items:center;gap:4pt}
+.sl em{width:6pt;height:6pt;border-radius:50%;display:inline-block}
+.k1{background:var(--blue)}.k2{background:var(--bar)}
+.cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8pt;height:30mm;margin-top:8pt;align-items:end}
+.col{display:flex;flex-direction:column;align-items:stretch;height:100%}
+.cv{font-family:GeistMono;font-size:7pt;color:var(--mu);text-align:center;margin-bottom:3pt}
+.cb{flex:1;display:flex;align-items:flex-end;border-bottom:.6pt solid var(--ink)}
+.cb i{display:block;width:100%;background:var(--bar-age);border-radius:2pt 2pt 0 0}
+.col.lead i{background:var(--blue)}
+.col.lead .cv{color:var(--ink);font-weight:600}
+.cn{font-family:GeistMono;font-size:6.6pt;text-align:center;margin-top:4pt;color:var(--t2)}
+.qbar{display:flex;height:9pt;gap:2pt;margin-top:12pt}
+.qbar i{display:block;height:100%;border-radius:2pt}
+.qleg{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10pt}
+.ql{display:flex;flex-direction:column;gap:2pt}
+.ql .sw{width:7pt;height:7pt;border-radius:50%}
+.ql b{font-size:15pt;font-weight:300;letter-spacing:-.02em;line-height:1.1;margin-top:3pt}
+.ql span:last-child{font-size:7pt;color:var(--mu)}
+.eth{margin-top:12pt;display:flex;flex-direction:column;gap:3pt}
+.eth b{font-size:20pt;font-weight:300;letter-spacing:-.025em;line-height:1}
+.eth span{font-size:7.2pt;color:var(--t2)}
+
+/* ---------- 13. Hashtags, tagged accounts ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:5pt;margin-top:9pt}
+.chip{font-size:7.6pt;padding:3pt 8pt;border-radius:10pt;background:var(--tint);color:#0040C0;unicode-bidi:plaintext}
+.tagged{list-style:none;columns:3;column-gap:14pt;margin-top:9pt}
+.tagged li{font-family:GeistMono;font-size:7pt;padding:2.4pt 0;border-bottom:.5pt solid var(--line);break-inside:avoid;color:var(--t2)}
+
+/* ---------- 14. Lookalike lists (3 columns × 10 rows, column-major) ---------- */
+.lah{display:flex;align-items:baseline;gap:8pt}
+.lah .ms{margin:0}
+.la{list-style:none;margin-top:6pt;display:grid;grid-template-rows:repeat(10,auto);grid-auto-flow:column;grid-template-columns:repeat(3,1fr);column-gap:14pt}
+.la li{display:grid;grid-template-columns:12pt 13pt 1fr auto;align-items:center;gap:5pt;padding:2pt 0;border-bottom:.5pt solid var(--line)}
+.li{font-family:GeistMono;font-size:6pt;color:var(--fa)}
+.lav{width:13pt;height:13pt;border-radius:50%;object-fit:cover;display:block;background:var(--mist);border:.5pt solid var(--line)}
+.lh{font-size:7.2pt;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lf{font-family:GeistMono;font-size:7pt;color:var(--t2)}
