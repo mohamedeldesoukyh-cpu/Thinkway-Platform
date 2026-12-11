@@ -103,8 +103,8 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
     const document = stored?.platform_account_id === row.id && stored.normalized_snapshot
       ? stored.normalized_snapshot as AnalyticsDocument : null;
     const label = platformLabel(row.platform);
-    const href = analyticsReportLink(row.id, document ? selected ?? undefined : undefined);
     const ownHistory = row.id === accountId;
+    const href = analyticsReportLink(row.id, ownHistory ? snapshot : undefined);
     const historyLink = ownHistory ? "#history" : href + "#history";
     const status = document ? "saved" : (selected || active.error ? "unavailable" : "missing");
     const content = document && stored

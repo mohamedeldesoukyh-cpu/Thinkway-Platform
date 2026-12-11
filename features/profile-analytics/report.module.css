@@ -65,11 +65,6 @@
 .report :focus-visible, .menu [role=menuitem]:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
 .caption, .empty { color: var(--muted); font-size: 12.5px; }
 .empty { padding-block-start: 10px; }
-[data-creator-tabs] { display: flex; overflow-x: auto; gap: 8px; padding: 4px; }
-[data-creator-tabs] button { text-align: start; flex: none; }
-[data-creator-tabs] img { width: 22px; height: 22px; }
-[data-creator-tabs] [aria-selected=true] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-strong); }
-@media screen { [data-report-status][data-inactive=true] { display: none; } }
 .hero { padding-block-end: 26px; }
 .heroBar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-block: 16px 14px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .heroBar strong, .heroBar :is(.quietButton,.outlineButton) { font-weight: 600; color: var(--ink); }
@@ -367,8 +362,6 @@ a.related:hover { background: var(--chip); }
   .report *, .report *::before, .report *::after { animation: none !important; transition: none !important; }
   .heroBar,.headerActions,.sticky,.railButtons,.railProgress,.tabs,.tipButton,.feedback,.monthButtons,.tooltip,.toast,.menu,.details,.historySection { display: none !important; }
   .printOnly { display: block; font-size: 12px; color: var(--muted); margin-block-end: 10px; }
-  [data-creator-tabs], [data-report-status]:not([data-report-status=saved]) { display: none; }
-  [data-report-status=saved] ~ [data-report-status=saved] { break-before: page; }
   .identity { padding-block-start: 8px; }
   .hero { padding-block-end: 0; }
   .section:not(:first-of-type) { break-before: page; border-top: 0; margin-block-start: 0; padding-block-start: 0; }
