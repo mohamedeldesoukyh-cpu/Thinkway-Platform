@@ -154,3 +154,4 @@
   .sticky { display: none; }
   body:has([data-analytics-print]) :has([data-analytics-print]) { height: auto !important; max-height: none !important; overflow: visible !important; }
 }
+.metricCaption { color: var(--report-accent); font-size: .8rem; font-weight: 650; }

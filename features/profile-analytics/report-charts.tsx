@@ -1,8 +1,9 @@
 import { object } from "@/lib/profile-analytics/normalize";
 import styles from "./report.module.css";
 import { DonutInspector, HistoryInspector } from "./chart-inspector";
+import { formatPercent, fullDistributionUnit, percentagePoints, readPercentUnit, type PercentUnit } from "./percent";
 
-type Point = { label: string; value: number };
+type Point = { label: string; value: number; displayValue?: string };
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
 const precise = new Intl.NumberFormat("en", { maximumFractionDigits: 4 });
 export function number(value: unknown): value is number {
@@ -31,11 +32,24 @@ export function groupPoints(raw: unknown, key: string): Point[] {
   return [...grouped].map(([label, value]) => ({label, value}));
 }
 
+export function sharePoints(
+  points: Point[],
+  options: {unit?: unknown; full?: boolean; fallback?: PercentUnit} = {},
+): Point[] {
+  const unit = readPercentUnit(options.unit)
+    ?? (options.full ? fullDistributionUnit(points.map(point => point.value)) : undefined)
+    ?? options.fallback
+    ?? "percentage_points";
+  return points.map(point => ({
+    ...point, value: percentagePoints(point.value, unit), displayValue: formatPercent(point.value, unit),
+  }));
+}
+
 export function RankedBars({ title, points }: { title: string; points: Point[] }) {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const maximum = Math.max(...points.map(item => item.value), .000001);
-  return <ol className={styles.ranked} aria-label={title}>{[...points].sort((a,b) => b.value - a.value).map(({label,value}, index) =>
-    <li key={label + index}><div><span>{label}</span><strong>{formatPoint(value)}</strong></div>
+  return <ol className={styles.ranked} aria-label={title}>{[...points].sort((a,b) => b.value - a.value).map(({label,value,displayValue}, index) =>
+    <li key={label + index}><div><span>{label}</span><strong>{displayValue ?? formatPoint(value)}</strong></div>
       <meter min={0} max={maximum} value={value} aria-label={label} />
     </li>)}</ol>;
 }
@@ -44,10 +58,10 @@ export function DistributionDonut({ title, points }: { title: string; points: Po
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const total = points.reduce((sum, point) => sum + point.value, 0);
   let offset = 0;
-  const slices = points.map(({label,value}, index) => {
+  const slices = points.map(({label,value,displayValue}, index) => {
     const from = offset;
     offset += total > 0 ? value / total * 100 : 0;
-    return { label:label.replaceAll("_"," ").toLowerCase(), value, displayValue:formatPoint(value), color:color(index), from, to:offset };
+    return { label:label.replaceAll("_"," ").toLowerCase(), value, displayValue:displayValue ?? formatPoint(value), color:color(index), from, to:offset };
   });
   return <DonutInspector title={title} slices={slices} />;
 }
@@ -56,8 +70,8 @@ export function Columns({ title, points }: { title: string; points: Point[] }) {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const max = Math.max(...points.map(point => point.value), .000001);
   return <figure aria-label={title} className={styles.columns}>
-    {points.map(({label,value},index) => <div key={label + index} className={styles.column}>
-      <strong>{formatPoint(value)}</strong><div className={styles.columnTrack}><i style={{height: value / max * 100 + "%"}} /></div>
+    {points.map(({label,value,displayValue},index) => <div key={label + index} className={styles.column}>
+      <strong>{displayValue ?? formatPoint(value)}</strong><div className={styles.columnTrack}><i style={{height: value / max * 100 + "%"}} /></div>
       <span>{label}</span>
     </div>)}
   </figure>;
