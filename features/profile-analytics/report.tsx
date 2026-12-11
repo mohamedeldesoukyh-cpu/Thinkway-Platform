@@ -7,7 +7,7 @@ import { THINKWAY_LOGO_PUBLIC_PATHS } from "@/lib/reports/document/thinkway-repo
 import { AudienceTabs } from "./audience-tabs";
 import { AvatarImage, ContentRail, PrintDate, ReportNavigation, ReportTooltip, ThumbnailImage } from "./report-controls";
 import { DonutInspector } from "./chart-inspector";
-import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, reportPercent, sharePoints, toPoints } from "./report-charts";
+import { Columns, DistributionDonut, FollowerTypes, formatMetric, formatPoint, groupPoints, HistoryLine, number, PriceChart, RankedBars, rankPoints, reportPercent, sharePoints, toPoints } from "./report-charts";
 import styles from "./report.module.css";
 import { fullDistributionUnit, percentagePoints, readPercentUnit } from "./percent";
 
@@ -155,6 +155,33 @@ export function SavedFacebookProfile({ name, handle, values, savedAt, actions }:
 function Panel({ title, description, children, small = false }: { title: ReactNode; description?: string; children: ReactNode; small?: boolean }) {
   return <article className={styles.panel}><h3 className={small ? styles.smallTitle : undefined}>{title}</h3>
     {description && <p className={styles.caption}>{description}</p>}{children}</article>;
+}
+
+const audienceBrandMarks: Record<string, string> = {
+  adidas: "adidas", apple: "apple", carrefour: "carrefour", fifa: "fifa",
+  nike: "nike", playstation: "playstation", "snap inc": "snap",
+  starbucks: "starbucks", vodafone: "vodafone", zara: "zara",
+};
+
+function AudienceBrandLogos({ brands }: { brands: ReturnType<typeof toPoints> }) {
+  const visible = rankPoints(brands).filter(({ label }) => !/^others?$/i.test(label)).slice(0, 10);
+  if (!visible.length) return null;
+  return <div className={styles.brandGallery} data-audience-brand-logos>
+    <Panel title="Audience brand logos" small>
+      <ul className={styles.brandGrid}>
+        {visible.map(({ label }, index) => {
+          const mark = audienceBrandMarks[label.trim().toLowerCase().replace(/\.$/, "")];
+          const initials = label.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+          return <li key={label + index}>
+            <span className={styles.brandAvatar} aria-hidden="true">
+              {typeof mark === "string" ? <img src={"/report-assets/audience-brands/" + mark + ".png"} alt="" /> : initials}
+            </span>
+            <span>{label}</span>
+          </li>;
+        })}
+      </ul>
+    </Panel>
+  </div>;
 }
 
 function ReportSection({ id, title, caption, children }: { id: string; title: string; caption: string; children: ReactNode }) {
@@ -314,6 +341,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
   const countryPoints = toPoints(audience.countries);
   const countryUnit = readPercentUnit(audience.countries_unit) ?? fullDistributionUnit(countryPoints.map(point => point.value));
   const interests = toPoints(audience.interests);
+  const audienceBrands = toPoints(audience.brand_affinity);
   const followerTypes = sharePoints(toPoints(audience.follower_types), { unit: audience.follower_types_unit, full: true });
   const real = followerTypes.find(point => /^real(?:[ _]followers)?$/i.test(point.label));
   const followerMetric = performance.follower_count == null && performance.subscriber_count != null ? "subscriber_count" : "follower_count";
@@ -325,7 +353,7 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
   const medianDelta = !apifyEngagement && engagementPoints !== null && benchmarkPoints !== null && benchmarkPoints > 0 ? (engagementPoints / benchmarkPoints - 1) * 100 : null;
   const verified = identity.is_verified === true;
   const fullPrint = Array.isArray(fields.content.top_contents) && fields.content.top_contents.length >= 6
-    && interests.length >= 10 && toPoints(audience.brand_affinity).length >= 10;
+    && interests.length >= 10 && audienceBrands.length >= 10;
 
   return <div className={styles.report} data-print-full={fullPrint}>
     <header className={styles.hero}>
@@ -415,8 +443,9 @@ export function AnalyticsReport({ document, sectionPrefix, accountLabel, platfor
         <Panel title="What the audience posts about" description="People hold several interests, so shares overlap and can add up past 100%" small>
           <RankedBars title="Audience interests" amber points={sharePoints(interests, { unit: audience.interests_unit, fallback: interests.some(point => point.value > 1) ? "percentage_points" : "fraction" })} /></Panel>
         <Panel title={<>Brands the audience follows <ReportTooltip title="Brand affinity" label="About brand affinity">Based on brand mentions in captions, hashtags and mentions, weighted by location. It is an index, not a percentage of followers.</ReportTooltip></>} description="Affinity weight, not a share of followers" small>
-          <RankedBars title="Brand affinity" points={toPoints(audience.brand_affinity)} /></Panel>
+          <RankedBars title="Brand affinity" points={audienceBrands} /></Panel>
       </div>
+      <AudienceBrandLogos brands={audienceBrands} />
       <div className={styles.columnsTwo + " " + styles.alignStart}>
         <Panel title="Who the followers are" description="Reported separately from the provider’s credibility score" small><FollowerTypes points={followerTypes} /></Panel>
         <RelatedProfiles title="Creators with a similar audience" description="Audience lookalikes" data={audience.lookalikes} platform={platform} links={relatedLinks} />

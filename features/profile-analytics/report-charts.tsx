@@ -51,13 +51,18 @@ export function sharePoints(points: Point[], options: { unit?: unknown; full?: b
   });
 }
 
+const other = (label: string) => /^others?$/i.test(label);
+
+export function rankPoints(points: Point[]) {
+  return [...points].sort((a,b) => Number(other(a.label)) - Number(other(b.label)) || b.value - a.value);
+}
+
 export function RankedBars({ title, points, printLimit = 10, amber = false }: {
   title: string; points: Point[]; printLimit?: 6 | 10; amber?: boolean;
 }) {
   if (!points.length) return <p className={styles.empty}>No breakdown available.</p>;
   const maximum = Math.max(...points.map(item => item.value), .000001);
-  const other = (label: string) => /^others?$/i.test(label);
-  const sorted = [...points].sort((a,b) => Number(other(a.label)) - Number(other(b.label)) || b.value - a.value);
+  const sorted = rankPoints(points);
   return <RankScroller title={title} printLimit={printLimit} amber={amber}>
     {sorted.map(({label,value,displayValue}, index) => <li key={label + index}>
       <div><span>{!other(label) && <small>{index + 1}</small>}{label}</span><strong>{displayValue ?? indexFormat.format(value)}</strong></div>
