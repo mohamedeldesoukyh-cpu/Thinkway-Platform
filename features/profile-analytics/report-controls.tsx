@@ -1,8 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import styles from "./report.module.css";
 
 export function ReportNavigation({ sections, name, avatar }: {
@@ -31,12 +30,13 @@ export function ReportNavigation({ sections, name, avatar }: {
     update();
     const observer = new ResizeObserver(update);
     if (sticky) observer.observe(sticky);
-    window.addEventListener("scroll", update, { capture: true, passive: true });
-    window.addEventListener("resize", update);
+    const controller = new AbortController();
+    const { signal } = controller;
+    window.addEventListener("scroll", update, { capture: true, passive: true, signal });
+    window.addEventListener("resize", update, { signal });
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", update, true);
-      window.removeEventListener("resize", update);
+      controller.abort();
     };
   }, [sections]);
 
@@ -119,8 +119,13 @@ export function ContentRail({ title, count, children }: { title: string; count: 
       <p className={styles.caption} aria-live="polite">{(title === "Top content" ? "Ranked by engagement. " : "") + "Showing " + position.first + " to " + position.last + " of " + count}</p>
       <p className={styles.printOnly}>Showing {Math.min(6, count)} of {count} posts</p></div>
       <div className={styles.railButtons}>
-        <button type="button" aria-controls={id} aria-label="Previous posts" disabled={position.start} onClick={() => advance(-1)}><ChevronLeft size={16} /></button>
-        <button type="button" aria-controls={id} aria-label="Next posts" disabled={position.end} onClick={() => advance(1)}><ChevronRight size={16} /></button>
+        {([-1, 1] as const).map(direction => <button key={direction} type="button" aria-controls={id}
+          aria-label={direction < 0 ? "Previous posts" : "Next posts"} disabled={direction < 0 ? position.start : position.end}
+          onClick={() => advance(direction)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={direction < 0 ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+          </svg>
+        </button>)}
       </div>
     </div>
     <div id={id} ref={rail} className={styles.contentRail} aria-label={title + ", scroll sideways"} tabIndex={0} onKeyDown={event => {
@@ -149,14 +154,12 @@ export function ReportTooltip({ title, children, label, text }: { title: string;
     if (!open) return;
     const close = () => setOpen(false);
     const outside = (event: PointerEvent) => { if (event.target !== trigger.current) close(); };
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
+    const controller = new AbortController();
+    const { signal } = controller;
+    window.addEventListener("pointerdown", outside, { signal });
+    window.addEventListener("scroll", close, { signal, capture: true });
+    window.addEventListener("resize", close, { signal });
+    return () => controller.abort();
   }, [open]);
   return <>
     <button type="button" ref={trigger} aria-label={label} aria-describedby={open ? id : undefined}
@@ -183,6 +186,15 @@ export function PriceFeedback({ prompt, confirmation }: { prompt: ReactNode; con
 
 const ReportPrint = createContext<(scope?: string) => void>(() => window.print());
 
+export function moveReportTab(event: KeyboardEvent<HTMLButtonElement>, index: number, count: number) {
+  const { key, currentTarget } = event;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+  const backward = (key === "ArrowLeft") !== (getComputedStyle(currentTarget).direction === "rtl");
+  return (index + (backward ? -1 : 1) + count) % count;
+}
+
 export function CreatorPlatformTabs({ panels, initialAccountId, options, notice, printIndex }: {
   panels: Array<{ id: string; label: ReactNode; status: string; toolbar?: ReactNode; content: ReactNode }>;
   initialAccountId: string;
@@ -193,22 +205,55 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
   const id = useId();
   const [selected, setSelected] = useState(initialAccountId);
   const [printScope, setPrintScope] = useState<string>();
+  const printRoot = useRef<HTMLDivElement>(null);
+  const printing = useRef(false);
   const active = panels.find(panel => panel.id === selected);
   const tabId = (account: string) => id + "-tab-" + account;
   const panelId = (account: string) => id + "-panel-" + account;
 
   useEffect(() => {
+    const root = printRoot.current;
+    if (!root) return;
     const reset = () => setPrintScope(undefined);
+    const updateRanks = () => root.querySelectorAll("[data-print-limit]").forEach(updateRankFade);
+    const observer = new ResizeObserver(updateRanks);
+    observer.observe(root);
+    const changes = new MutationObserver(updateRanks);
+    changes.observe(root, { childList: true, subtree: true, attributeFilter: ["data-inactive"] });
     window.addEventListener("afterprint", reset);
-    return () => window.removeEventListener("afterprint", reset);
+    return () => { changes.disconnect(); observer.disconnect(); window.removeEventListener("afterprint", reset); };
   }, []);
 
-  function print(scope?: string) {
-    flushSync(() => setPrintScope(scope));
-    window.print();
+  function updateRankFade(node: Element) {
+    node.setAttribute("data-at-end", String(node.scrollTop + node.clientHeight >= node.scrollHeight - 2));
   }
 
-  return <div data-analytics-print data-single-platform={printScope || undefined}>
+  async function print(scope?: string) {
+    if (printing.current) return;
+    printing.current = true;
+    let timeout: number | undefined;
+    try {
+      flushSync(() => setPrintScope(scope));
+      const date = new Date().toLocaleDateString("en-GB", { dateStyle: "medium" });
+      printRoot.current?.querySelectorAll("[data-report-export-date]").forEach(node => { node.textContent = date; });
+      const images = Array.from(printRoot.current?.querySelectorAll("img") ?? []).filter(image =>
+        !image.closest(`[data-skip-print], .${styles.contentRail} > :nth-child(n+7), .${styles.sticky}`));
+      for (const image of images) image.loading = "eager";
+      await Promise.race([
+        Promise.allSettled([document.fonts.ready, ...images.map(image => image.decode())]),
+        new Promise<void>(resolve => { timeout = window.setTimeout(resolve, 3500); }),
+      ]);
+      window.print();
+    } finally {
+      window.clearTimeout(timeout);
+      printing.current = false;
+    }
+  }
+
+  return <ReportPrint.Provider value={print}><div ref={printRoot} data-analytics-print data-single-platform={printScope || undefined}
+    onScrollCapture={event => {
+      if (event.target instanceof HTMLElement && event.target.hasAttribute("data-print-limit")) updateRankFade(event.target);
+    }}>
     <header className={styles.report}>
       <div className={styles.heroBar}>
         <div><a href="/discovery">Discovery</a><span aria-hidden="true"> / </span><strong>Profile Analytics</strong></div>
@@ -225,12 +270,9 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
           className={styles.outlineButton} aria-controls={panelId(tab.id)} aria-selected={tab.id === selected}
           tabIndex={tab === (active ?? panels[0]) ? 0 : -1} onClick={() => setSelected(tab.id)}
           onKeyDown={event => {
-            const rtl = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
-            const delta = event.key === "ArrowRight" ? rtl : event.key === "ArrowLeft" ? -rtl : 0;
-            if (!delta && event.key !== "Home" && event.key !== "End") return;
+            const next = moveReportTab(event, index, panels.length);
+            if (next === undefined) return;
             event.preventDefault();
-            const next = event.key === "Home" ? 0 : event.key === "End" ? panels.length - 1
-              : (index + delta + panels.length) % panels.length;
             setSelected(panels[next].id);
             document.getElementById(tabId(panels[next].id))?.focus();
           }}>{tab.label}</button>)}
@@ -239,17 +281,15 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
       {notice}
       {!printScope && (panels.length > 1 || panels.every(panel => panel.status === "missing" || panel.status === "unavailable")) && printIndex}
     </header>
-    <ReportPrint.Provider value={print}>
-      <div>
+    <div>
       {panels.map(panel => <div key={panel.id} role={selected ? "tabpanel" : undefined} id={panelId(panel.id)}
         aria-labelledby={selected ? tabId(panel.id) : undefined} tabIndex={selected ? 0 : undefined}
         data-inactive={Boolean(selected && panel.id !== selected)} data-report-status={panel.status}
         data-skip-print={printScope && panel.id !== printScope ? true : undefined}>
         {panel.content}
       </div>)}
-      </div>
-    </ReportPrint.Provider>
-  </div>;
+    </div>
+  </div></ReportPrint.Provider>;
 }
 
 export function ReportMenu({ href, accountId, children }: { href: string; accountId?: string; children: ReactNode }) {
@@ -300,39 +340,8 @@ export function ReportMenu({ href, accountId, children }: { href: string; accoun
   </details>{toast && createPortal(<div role="status" className={styles.toast}>{toast}</div>, document.body)}</>;
 }
 
-export function PrintDate() {
-  const [date, setDate] = useState("");
-  useEffect(() => {
-    const update = () => setDate(new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date()));
-    update();
-    window.addEventListener("beforeprint", update);
-    return () => window.removeEventListener("beforeprint", update);
-  }, []);
-  return <span>{date}</span>;
-}
-
-export function RankScroller({ title, children, printLimit, amber }: {
-  title: string; children: ReactNode; printLimit: 6 | 10; amber?: boolean;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [atEnd, setAtEnd] = useState(true);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const update = () => setAtEnd(node.scrollTop + node.clientHeight >= node.scrollHeight - 2);
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
-    update();
-    node.addEventListener("scroll", update, { passive: true });
-    return () => { observer.disconnect(); node.removeEventListener("scroll", update); };
-  }, []);
-  return <div ref={ref} tabIndex={0} aria-label={title} role="group" className={styles.rankScroller}
-    data-at-end={atEnd} data-print-limit={printLimit} style={amber ? { "--rank-fill": "var(--amber)" } as CSSProperties : undefined}>
-    <ol className={styles.ranked}>{children}</ol>
-  </div>;
-}
-
-export function AvatarImage({ url }: { url: string }) {
-  return <img src={url} alt="" referrerPolicy="no-referrer" className={styles.avatarPhoto}
-    onError={event => { event.currentTarget.hidden = true; }} />;
+export function AvatarImage({ url, thumbnail }: { url: string; thumbnail?: "eager" | "lazy" }) {
+  return <img src={url} alt="" loading={thumbnail} referrerPolicy="no-referrer" className={thumbnail ? undefined : styles.avatarPhoto}
+    onLoad={event => { delete event.currentTarget.dataset.mediaFailed; }}
+    onError={event => { event.currentTarget.dataset.mediaFailed = ""; }} />;
 }

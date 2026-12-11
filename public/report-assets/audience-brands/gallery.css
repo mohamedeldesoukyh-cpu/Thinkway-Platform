@@ -1,0 +1,36 @@
+[data-audience-brand-logos] { margin-block-start: 16px; }
+[data-audience-brand-logos] article > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 12px;
+  margin-block-start: 12px;
+  padding: 0;
+  list-style: none;
+}
+[data-audience-brand-logos] li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+  padding: 8px 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-brand-avatar] {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--blue-strong);
+}
+[data-brand-avatar] img { inline-size: 30px; block-size: 30px; object-fit: contain; }
+@media print {
+  [data-audience-brand-logos] { break-inside: avoid; }
+  [data-audience-brand-logos] article > ul { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 6px; }
+}
