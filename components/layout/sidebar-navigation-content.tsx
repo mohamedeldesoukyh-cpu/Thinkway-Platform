@@ -57,7 +57,6 @@ export function SidebarNavigationContent({ onNavigate, onClose, focusRequest = 0
   const pathname = usePathname();
   const active = activeNavigationHref(pathname);
   const [query, setQuery] = useState("");
-  const [focused, setFocused] = useState(false);
   const [shortcut, setShortcut] = useState("Ctrl K");
   const [closed, setClosed] = useState(new Set(["Administration"]));
   const [records, setRecords] = useState<RecordResults | null>(null);
@@ -133,7 +132,6 @@ export function SidebarNavigationContent({ onNavigate, onClose, focusRequest = 0
       writeHistory(historyKey, { ...saved, queries: recent(q, saved.queries) });
     }
     setQuery("");
-    setFocused(false);
     onNavigate?.();
   }
 
@@ -160,23 +158,21 @@ export function SidebarNavigationContent({ onNavigate, onClose, focusRequest = 0
       <span>{name}</span>{closed.has(key) && containsActive && <span className="dot" aria-label="Contains current page" />}<em aria-hidden>▾</em>
     </button>;
   }
-  const recentPages = history.pages.flatMap(href => catalog?.items.find(item => item.href === href) ?? []);
-  const showHistory = focused && !q && (recentPages.length > 0 || history.queries.length > 0);
-  const showResults = Boolean(q) || showHistory;
+  const entered = q.toLowerCase();
+  const suggestions = q ? history.queries.filter(value => value.toLowerCase().startsWith(entered) && value.toLowerCase() !== entered) : [];
+  const recentPages = findNavigation(history.pages.flatMap(href => catalog?.items.find(item => item.href === href) ?? []), q)
+    .filter(page => !matches.some(item => item.href === page.href));
 
-  return <div className="sb__navigation" onBlur={event => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-  }} onKeyDown={event => {
+  return <div className="sb__navigation" onKeyDown={event => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       if (query) clear();
       else {
-        setFocused(false);
         if (onClose) onClose(); else search.current?.blur();
       }
     }
-    if (showResults && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    if (q && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       const options = Array.from(results.current?.querySelectorAll<HTMLElement>("[data-search-options] a, [data-search-option]") ?? []);
       if (!options.length) return;
       event.preventDefault();
@@ -190,9 +186,8 @@ export function SidebarNavigationContent({ onNavigate, onClose, focusRequest = 0
       <span className="ic"><SidebarSuiteIcon name="search" /></span>
       <input ref={search} value={query} maxLength={80} onFocus={() => {
         if (historyKey) setHistory(readHistory(historyKey));
-        setFocused(true);
       }} onChange={event => setQuery(event.target.value)} placeholder="Search navigation…" aria-label="Search navigation" dir="auto" onKeyDown={event => {
-        if (event.key === "Enter" && showResults && !event.nativeEvent.isComposing) {
+        if (event.key === "Enter" && q && !event.nativeEvent.isComposing) {
           event.preventDefault();
           results.current?.querySelector<HTMLElement>("[data-search-options] a, [data-search-option]")?.click();
         }
@@ -212,10 +207,9 @@ export function SidebarNavigationContent({ onNavigate, onClose, focusRequest = 0
             <b>No matching results</b><span>Try a different name, handle, or reference number.</span>
           </div>}
         </div>
-      </div> : showHistory ? <div aria-label="Recent search activity" data-search-options>
-        {history.queries.length > 0 && <section aria-label="Recent searches">
+        {suggestions.length > 0 && <section aria-label="Recent searches">
           <div className="sb__sgh">Recent searches</div>
-          {history.queries.map(value => <button key={value} type="button" className="sb__row sb__hit w-full text-start" data-search-option onClick={() => {
+          {suggestions.map(value => <button key={value} type="button" className="sb__row sb__hit w-full text-start" data-search-option onClick={() => {
             setRecords(null); setQuery(value); search.current?.focus();
           }}><SidebarSuiteIcon name="search" className="ic" /><span className="sb__label" dir="auto">{value}</span></button>)}
         </section>}
@@ -234,6 +228,6 @@ export function SidebarNavigationContent({ onNavigate, onClose, focusRequest = 0
         </section>)}
       </>}
     </div>
-    {showResults && <div className="sb__search-help" aria-hidden>↑ ↓ Navigate · Enter to open</div>}
+    {q && <div className="sb__search-help" aria-hidden>↑ ↓ Navigate · Enter to open</div>}
   </div>;
 }
