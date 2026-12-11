@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDiscoveryShortlists } from "@/features/discovery/queries";
 import { CreatorReport, type CreatorReportPanel } from "@/features/profile-analytics/creator-report";
-import { AnalyticsReport } from "@/features/profile-analytics/report";
+import { AnalyticsReport, SavedFacebookProfile } from "@/features/profile-analytics/report";
 import { ProfileAnalyticsActions } from "@/features/profile-analytics/actions";
 import { ReportShortlist } from "@/features/profile-analytics/report-shortlist";
 import styles from "@/features/profile-analytics/report.module.css";
 import { analyticsAccess, analyticsReportLink } from "@/lib/profile-analytics/access";
+import { savedFacebookMetrics } from "@/lib/profile-analytics/facebook-metrics";
 import { isUuid } from "@/lib/profile-analytics/config";
 import { object, username, type AnalyticsDocument } from "@/lib/profile-analytics/normalize";
 import { platformLabel } from "@/lib/campaigns/line-assignment";
@@ -78,11 +79,16 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
   });
   const selectedIds = entries.flatMap(entry => entry.selected ? [entry.selected] : []);
   const selectedAccount = entries.find(entry => entry.row.id === accountId);
-  const [saved, admin] = await Promise.all([
+  const facebookIds = entries.filter(entry => entry.row.platform === "facebook").map(entry => entry.row.id);
+  const [saved, admin, facebook] = await Promise.all([
     selectedIds.length ? db.from("ipl_snapshots").select("id,platform_account_id,normalized_snapshot,fetched_at")
       .eq("provider", "phyllo").in("id", selectedIds) : null,
     selectedAccount?.selected && selectedAccount.selected === selectedAccount.latest && analyticsAccess(accountId, "admin"),
+    facebookIds.length ? supabase.from("influencer_platform_accounts")
+      .select("id,follower_count,following_count,posts_count,avg_views,avg_likes,avg_comments,engagement_rate,metrics_source,metrics_last_synced_at,metrics_is_manual_override")
+      .in("id", facebookIds) : null,
   ]);
+  const facebookById = new Map((facebook?.data ?? []).map(row => [row.id, savedFacebookMetrics(row)]));
   const savedById = new Map((saved?.data ?? []).map(row => [row.id, row]));
   const explicit = snapshot ? savedById.get(snapshot) : null;
   if (snapshot && saved?.error) throw new Error("Saved analytics are temporarily unavailable");
@@ -106,7 +112,9 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
     const ownHistory = row.id === accountId;
     const href = analyticsReportLink(row.id, ownHistory ? snapshot : undefined);
     const historyLink = ownHistory ? "#history" : href + "#history";
-    const status = document ? "saved" : (selected || active.error ? "unavailable" : "missing");
+    const savedProfile = facebookById.get(row.id);
+    const status = document ? "saved" : savedProfile ? "profile"
+      : (selected || active.error || (row.platform === "facebook" && facebook?.error) ? "unavailable" : "missing");
     const content = document && stored
       ? <AnalyticsReport document={document} sectionPrefix={row.id} accountLabel={row.profile_display_name ?? row.handle ?? label}
           platform={row.platform} platformLabel={label} savedAt={stored.fetched_at}
@@ -117,6 +125,7 @@ export default async function ProfileAnalyticsPage({ params, searchParams }: Pro
             {(!ownHistory || rows.length > 0) && <Link className={styles.quietButton} href={historyLink} prefetch={false}>Analytics history</Link>}
             {ownHistory && <ProfileAnalyticsActions accountId={row.id} toolbarButtonClassName={styles.outlineButton} />}
           </>} />
+      : savedProfile ? <SavedFacebookProfile handle={handle} {...savedProfile} />
       : <div className={styles.report}><div className={styles.unavailable}>
           <h2>{label}{handle && " · @" + handle}</h2>
           <p>{status === "missing" ? "No saved analytics yet for this account." : "Saved analytics are temporarily unavailable for this account."}</p>

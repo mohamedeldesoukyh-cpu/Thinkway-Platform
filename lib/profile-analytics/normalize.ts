@@ -17,7 +17,7 @@ const PROFILE_GROUPS = {
   relatedProfiles: ["lookalikes"],
   contacts: ["contact_details"],
   livestream: ["livestream_metrics"],
-  estimates: ["base_rate", "base_cpm", "views_multiplier", "category_multiplier", "audience_location_multiplier", "content_type"],
+  estimates: ["creator_gmv", "pricing", "pricing_explanations", "base_rate", "base_cpm", "views_multiplier", "category_multiplier", "audience_location_multiplier", "content_type"],
 } as const;
 
 const ROOT_GROUPS = {
@@ -90,7 +90,8 @@ export function normalizeAnalytics(raw: unknown, expected: AnalysisIdentity) {
   for (const [group, keys] of Object.entries(ROOT_GROUPS)) {
     for (const key of keys) {
       assigned.add(key);
-      if (Object.hasOwn(root, key)) fields[group][key === "audience" || key === "contact_details" ? "root_" + key : key] = root[key];
+      const target = key === "audience" || key === "contact_details" ? "root_" + key : key;
+      if (root[key] != null || (Object.hasOwn(root, key) && !Object.hasOwn(fields[group], target))) fields[group][target] = root[key];
     }
   }
   const canonical: Record<string, Evidence> = {};
