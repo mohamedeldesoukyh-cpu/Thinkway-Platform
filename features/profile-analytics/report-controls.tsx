@@ -30,12 +30,13 @@ export function ReportNavigation({ sections, name, avatar }: {
     update();
     const observer = new ResizeObserver(update);
     if (sticky) observer.observe(sticky);
-    window.addEventListener("scroll", update, { capture: true, passive: true });
-    window.addEventListener("resize", update);
+    const controller = new AbortController();
+    const { signal } = controller;
+    window.addEventListener("scroll", update, { capture: true, passive: true, signal });
+    window.addEventListener("resize", update, { signal });
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", update, true);
-      window.removeEventListener("resize", update);
+      controller.abort();
     };
   }, [sections]);
 
@@ -153,14 +154,12 @@ export function ReportTooltip({ title, children, label, text }: { title: string;
     if (!open) return;
     const close = () => setOpen(false);
     const outside = (event: PointerEvent) => { if (event.target !== trigger.current) close(); };
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
+    const controller = new AbortController();
+    const { signal } = controller;
+    window.addEventListener("pointerdown", outside, { signal });
+    window.addEventListener("scroll", close, { signal, capture: true });
+    window.addEventListener("resize", close, { signal });
+    return () => controller.abort();
   }, [open]);
   return <>
     <button type="button" ref={trigger} aria-label={label} aria-describedby={open ? id : undefined}
@@ -216,14 +215,11 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
     const root = printRoot.current;
     if (!root) return;
     const reset = () => setPrintScope(undefined);
-    const observer = new ResizeObserver(entries => entries.forEach(({ target }) => updateRankFade(target)));
-    const observeRanks = () => {
-      observer.disconnect();
-      root.querySelectorAll("[data-print-limit]").forEach(node => observer.observe(node));
-    };
-    observeRanks();
-    const changes = new MutationObserver(observeRanks);
-    changes.observe(root, { childList: true, subtree: true });
+    const updateRanks = () => root.querySelectorAll("[data-print-limit]").forEach(updateRankFade);
+    const observer = new ResizeObserver(updateRanks);
+    observer.observe(root);
+    const changes = new MutationObserver(updateRanks);
+    changes.observe(root, { childList: true, subtree: true, attributeFilter: ["data-inactive"] });
     window.addEventListener("afterprint", reset);
     return () => { changes.disconnect(); observer.disconnect(); window.removeEventListener("afterprint", reset); };
   }, []);
@@ -240,9 +236,8 @@ export function CreatorPlatformTabs({ panels, initialAccountId, options, notice,
       flushSync(() => setPrintScope(scope));
       const date = new Date().toLocaleDateString("en-GB", { dateStyle: "medium" });
       printRoot.current?.querySelectorAll("[data-report-export-date]").forEach(node => { node.textContent = date; });
-      const images = Array.from(printRoot.current?.querySelectorAll<HTMLImageElement>(
-        ':scope > header img[alt="Thinkway"], :is([data-report-status="saved"],[data-report-status="profile"]):not([data-skip-print]) img'
-      ) ?? []).filter(image => !image.closest(`.${styles.contentRail} > :nth-child(n+7), details:not([open]), .${styles.sticky}`));
+      const images = Array.from(printRoot.current?.querySelectorAll("img") ?? []).filter(image =>
+        !image.closest(`[data-skip-print], .${styles.contentRail} > :nth-child(n+7), .${styles.sticky}`));
       for (const image of images) image.loading = "eager";
       await Promise.race([
         Promise.allSettled([document.fonts.ready, ...images.map(image => image.decode())]),
