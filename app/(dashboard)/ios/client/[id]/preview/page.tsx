@@ -20,7 +20,6 @@ type PageProps = {
 export default async function ClientIoPreviewPage({ params, searchParams }: PageProps) {
   const { id } = await params;
   const query = await searchParams;
-  const saved = query.saved === "1";
   const layout = resolveClientIoDocumentLayout(query.layout);
   const supabase = await createSupabaseServerClient();
   const auth = await requirePermission(supabase, "client_ios.read");
@@ -31,7 +30,7 @@ export default async function ClientIoPreviewPage({ params, searchParams }: Page
 
   const { data: clientIo } = await supabase
     .from("client_ios")
-    .select("id, document_number, campaign_header_id, approved_at, status, revision_number")
+    .select("id, document_number, campaign_header_id, approved_at, status, revision_number, client_io_signatures(client_io_id)")
     .eq("id", id)
     .maybeSingle();
 
@@ -46,7 +45,12 @@ export default async function ClientIoPreviewPage({ params, searchParams }: Page
     approved_at: string | null;
     status: string;
     revision_number: number;
+    client_io_signatures: { client_io_id: string }[] | { client_io_id: string } | null;
   };
+
+  const evidence = typed.client_io_signatures;
+  const hasSignature = Array.isArray(evidence) ? evidence.length > 0 : Boolean(evidence);
+  const saved = query.saved === "1" || hasSignature;
 
   const returnTo = query.returnTo?.startsWith("/") && !query.returnTo.startsWith("//") && !query.returnTo.includes("\\")
     ? query.returnTo : `/campaigns/${typed.campaign_header_id}?tab=client-io`;
