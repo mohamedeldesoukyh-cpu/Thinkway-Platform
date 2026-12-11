@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { analyticsConfig } from "./config";
+import { analyticsConfig, workPlatformId } from "./config";
 import { normalizeAnalytics, username } from "./normalize";
 
 type Job = {
@@ -9,6 +9,7 @@ type Job = {
   identifier: string;
   platform: string;
   work_platform_id: string;
+  free_until?: string | null;
 };
 
 async function fail(db: SupabaseClient, job: Job, state: string, reason: string) {
@@ -48,6 +49,10 @@ export async function processProfileAnalytics(db: SupabaseClient, transport = fe
   if (claim.error) throw new Error("premium_claim_failed");
   const job = (claim.data as Job[] | null)?.[0];
   if (!job) return;
+  if (workPlatformId(job.platform) !== job.work_platform_id) {
+    await fail(db, job, "cancelled", "platform_configuration_changed");
+    return;
+  }
 
   const account = await db.from("influencer_platform_accounts")
     .select("normalized_username,handle,platform,influencer_id").eq("id", job.account_id).maybeSingle();
@@ -55,6 +60,10 @@ export async function processProfileAnalytics(db: SupabaseClient, transport = fe
   if (account.error || run.error || !account.data || !run.data || account.data.influencer_id !== run.data.influencer_id || account.data.platform !== job.platform
     || username(account.data.normalized_username || account.data.handle || "") !== job.identifier) {
     await fail(db, job, "cancelled", "account_not_verified_before_dispatch");
+    return;
+  }
+  if (job.free_until && Date.parse(job.free_until) <= Date.now() + 90_000) {
+    await fail(db, job, "cancelled", "free_refresh_window_expired");
     return;
   }
 
@@ -76,7 +85,11 @@ export async function processProfileAnalytics(db: SupabaseClient, transport = fe
     return;
   }
   if (!response.ok) {
-    await fail(db, job, response.status >= 500 ? "uncertain" : "failed", "provider_http_" + response.status);
+    await fail(db, job, "failed", "provider_http_" + response.status);
+    return;
+  }
+  if (response.status === 204) {
+    await fail(db, job, "failed", "provider_profile_not_found");
     return;
   }
   let raw: unknown;
@@ -84,6 +97,10 @@ export async function processProfileAnalytics(db: SupabaseClient, transport = fe
     raw = await response.json();
   } catch {
     await fail(db, job, "uncertain", "provider_response_unreadable");
+    return;
+  }
+  if (raw === null || (typeof raw === "object" && Object.keys(raw).length === 0)) {
+    await fail(db, job, "failed", "provider_profile_not_found");
     return;
   }
   const saved = await db.rpc("save_profile_analytics_response", { p_request: job.id, p_raw: raw });
