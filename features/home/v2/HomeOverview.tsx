@@ -72,7 +72,6 @@ export function HomeOverview(props: HomeOverviewProps) {
         now={now}
         loadedAt={loadedAt}
         serialNavigation={props.serialNavigation}
-        accountNavigation={props.accountNavigation}
         sections={sections} />
 
       <div className="thw-main">

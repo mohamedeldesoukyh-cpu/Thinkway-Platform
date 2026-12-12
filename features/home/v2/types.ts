@@ -59,7 +59,6 @@ export interface HomeOverviewProps {
    *  never "updated at" — the page does not know source freshness. */
   loadedAt: string;
   onRetry?: () => void;
-  accountNavigation?: ReactNode;
   /** Slot for the existing CampaignSerialNavigation component. */
   serialNavigation?: ReactNode;
 }
