@@ -117,6 +117,46 @@
   color: var(--cc-on-brand);
   background: var(--cc-on-brand-fill);
 }
+[data-creator-card="drawer"] .cc2-profile-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: var(--cc-s-4) var(--cc-s-2);
+}
+[data-creator-card="drawer"] .cc2-profile-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border-radius: var(--cc-r-lg);
+  background: var(--cc-on-brand-line);
+}
+[data-creator-card="drawer"] .cc2-profile-facts div {
+  padding: var(--cc-s-2) var(--cc-s-3);
+  background: var(--cc-on-brand-tile);
+}
+[data-creator-card="drawer"] .cc2-profile-facts dt {
+  font: var(--cc-fs-label) var(--cc-font-mono);
+  color: var(--cc-on-brand-soft);
+  text-transform: uppercase;
+}
+[data-creator-card="drawer"] .cc2-profile-facts dd { margin: 0; font-weight: var(--cc-fw-semibold); }
+[data-creator-card="drawer"] .cc2-categories {
+  margin-block-start: var(--cc-s-4);
+}
+[data-creator-card="drawer"] .cc2-categories > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-s-2);
+  margin-block: var(--cc-s-2);
+}
+[data-creator-card="drawer"] .cc2-categories :is(span, button) {
+  border-radius: var(--cc-r-pill);
+  background: var(--cc-on-brand-fill);
+  color: var(--cc-on-brand);
+  padding: var(--cc-s-1) var(--cc-s-2);
+}
+[data-creator-card="drawer"] .cc2-categories button { min-height: var(--cc-btn-h); }
 .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__m { background: var(--cc-surface); }
 .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__r {
   background: var(--cc-surface-2);

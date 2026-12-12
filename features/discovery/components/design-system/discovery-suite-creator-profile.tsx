@@ -295,6 +295,8 @@ export function DiscoverySuiteCreatorProfile({
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<"default" | "minimized" | "maximized">("default");
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -376,6 +378,7 @@ export function DiscoverySuiteCreatorProfile({
   );
   const closeControl = <button type="button" className="tw-dr__x" aria-label="Close"
     onClick={() => { if (!blockDismiss) onClose(); }}><span aria-hidden="true">×</span></button>;
+  const canEditProfile = Boolean(canEditPr || onCategoriesChange);
 
   return createPortal(
     <div ref={rootRef} className="discovery-suite ds tw-cp-root" data-creator-card={creatorCardDensity("drawer")}
@@ -434,6 +437,32 @@ export function DiscoverySuiteCreatorProfile({
             />
 
             {!creatorCardV2 && platformPicker}
+            {creatorCardV2 && <>
+              <div className="cc2-profile-heading">
+                <strong>Profile</strong>
+                {canEditProfile && <button className="tw-b sm" type="button" aria-expanded={editingProfile}
+                  onClick={() => setEditingProfile(value => !value)}>{editingProfile ? "Done" : "Edit profile"}</button>}
+              </div>
+              {!editingProfile && <>
+                <dl className="cc2-profile-facts">
+                  <div><dt>Tier</dt><dd>{tierLabel || "Not set"}</dd></div>
+                  <div><dt>Country</dt><dd>{COUNTRY_OPTIONS.find(option => option.value === countryCode)?.label ?? (countryCode || "Not set")}</dd></div>
+                  <div><dt>PR</dt><dd>{prChecked ? "On" : "Off"}</dd></div>
+                  <div><dt>UGC</dt><dd>{hasUgcCategory(categories) ? "On" : "Off"}</dd></div>
+                </dl>
+                {categories.length > 0 && <div className="cc2-categories">
+                  <strong>Categories · {categories.length}</strong>
+                  <div>
+                    {(showAllCategories ? categories : categories.slice(0, 6)).map(category => <span key={category} dir="auto">{category}</span>)}
+                    {categories.length > 6 && <button type="button" aria-expanded={showAllCategories}
+                      onClick={() => setShowAllCategories(value => !value)}>
+                      {showAllCategories ? "Show fewer" : `+${categories.length - 6}`}
+                    </button>}
+                  </div>
+                </div>}
+              </>}
+            </>}
+            <div hidden={creatorCardV2 && !editingProfile}>
             <div className="tw-chips2 cc2-profile-fields">
               {tierLabel ? <span>{tierLabel}</span> : null}
               {hasUgcCategory(categories) ? <span title="User-generated content creator">UGC</span> : null}
@@ -473,6 +502,7 @@ export function DiscoverySuiteCreatorProfile({
             </div>
 
             <CreatorCategoryEditor categories={categories} categoriesBusy={categoriesBusy} onCategoriesChange={onCategoriesChange} />
+            </div>
 
             <div className="tw-cp__kv">
               {kvRows.map((row) => (
