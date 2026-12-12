@@ -330,6 +330,6 @@ export { getBatchProfileAcquisitionJob };
 
 function shouldUseBatchProfileAcquisition(options: RefreshCreatorMetricsOptions): boolean {
   if (!getBatchProfileAcquisitionConfig().batchAcquisitionEnabled) return false;
-  if (options.platformAccountId) return false;
+  if (options.platformAccountId || options.platformAccountIds) return false;
   return true;
 }

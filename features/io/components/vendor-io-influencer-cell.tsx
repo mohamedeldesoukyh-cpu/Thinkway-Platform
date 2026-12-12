@@ -1,4 +1,5 @@
 "use client";
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CreatorDetailSheet } from "@/features/campaigns/components/creator-detail-sheet-lazy";
@@ -62,7 +63,7 @@ export function VendorIoInfluencerCell({
   const identity = resolveCreatorIdentity(name, handle);
 
   const content = (
-    <div className={cn("thinkway-campaign-cr-cell", className)}>
+    <div data-creator-card={creatorCardDensity("cell")} className={cn("thinkway-campaign-cr-cell", className)}>
       <div className="thinkway-campaign-cr-thumb-wrap thinkway-campaign-cr-thumb-wrap--vio">
         <CreatorThumbAvatar
           name={identity.name}

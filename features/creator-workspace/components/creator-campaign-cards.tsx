@@ -1,4 +1,5 @@
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { formatDocumentNumberForDisplay } from "@/lib/documents/format-document-number";
 import Link from "next/link";
 
@@ -47,7 +48,7 @@ export function CreatorCampaignRow({ row }: { row: CreatorCampaignRow }) {
       : "";
 
   return (
-    <Link href={`/creator-portal/campaigns/${row.campaign_header_id}`} className="row">
+    <Link href={`/creator-portal/campaigns/${row.campaign_header_id}`} className="row" data-creator-card={creatorCardDensity("row")}>
       <span className="row__b">
         <span className="row__t">{row.campaign_name}</span>
         <span className="row__m">

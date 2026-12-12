@@ -59,6 +59,7 @@ async function refreshCreatorWithScope(
   scope: EnrichmentScope,
   options?: {
     platformAccountId?: string;
+    platformAccountIds?: string[];
     isBulk?: boolean;
     dataSource?: ManualRefreshDataSource;
     feature?: import("@/lib/creator-enrichment/enrichment-feature").CreatorEnrichmentFeature;
@@ -90,6 +91,7 @@ async function refreshCreatorWithScope(
     scope,
     isBulk: options?.isBulk ?? false,
     platformAccountId: options?.platformAccountId ?? null,
+    platformAccountIds: options?.platformAccountIds,
     dataSource,
     mode: preferCached ? ("inline" as const) : ("queue" as const),
     feature: options?.feature,
@@ -151,6 +153,7 @@ export async function getManualRefreshCacheAssessmentAction(input: {
   influencerId: string;
   scope?: EnrichmentScope;
   platformAccountId?: string | null;
+  platformAccountIds?: string[];
 }): Promise<ManualRefreshCacheAssessmentResult> {
   if (!input.influencerId?.trim()) {
     return { ok: false, message: "A creator id is required." };
@@ -165,10 +168,26 @@ export async function getManualRefreshCacheAssessmentAction(input: {
   const assessment = await assessManualRefreshCache(supabase, {
     influencerId: input.influencerId.trim(),
     platformAccountId: input.platformAccountId ?? null,
+    platformAccountIds: input.platformAccountIds,
     scope: input.scope,
   });
 
   return { ok: true, assessment };
+}
+
+export async function refreshCreatorSelectedAccountsAction(
+  influencerId: string,
+  platformAccountIds: string[],
+  scope: EnrichmentScope,
+  dataSource?: ManualRefreshDataSource
+): Promise<EnrichmentActionResult> {
+  const ids = [...new Set(platformAccountIds.map((id) => id.trim()).filter(Boolean))];
+  if (!ids.length) {
+    return { ok: false, queued: false, message: "Select at least one linked platform account." };
+  }
+  return refreshCreatorWithScope(influencerId, scope, ids.length === 1
+    ? { platformAccountId: ids[0], dataSource }
+    : { platformAccountIds: ids, dataSource });
 }
 
 /** Explicit full refresh — all scopes. */

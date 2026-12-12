@@ -43,6 +43,7 @@ export async function assessManualRefreshCache(
   input: {
     influencerId: string;
     platformAccountId?: string | null;
+    platformAccountIds?: string[];
     scope?: EnrichmentScope;
     now?: Date;
   }
@@ -79,7 +80,9 @@ export async function assessManualRefreshCache(
     .select("id, platform")
     .eq("influencer_id", input.influencerId);
 
-  if (input.platformAccountId) {
+  if (input.platformAccountIds) {
+    accountsQuery = accountsQuery.in("id", input.platformAccountIds);
+  } else if (input.platformAccountId) {
     accountsQuery = accountsQuery.eq("id", input.platformAccountId);
   }
 
@@ -113,6 +116,7 @@ export async function assessManualRefreshCache(
     };
   }
 
+  let cachedAccountCount = 0;
   let bestSnapshot: Awaited<ReturnType<typeof findLatestFreshSnapshot>> = null;
 
   for (const account of accounts) {
@@ -121,6 +125,7 @@ export async function assessManualRefreshCache(
       platformAccountId: account.id,
     });
     if (!snapshot) continue;
+    cachedAccountCount += 1;
     if (
       !bestSnapshot ||
       Date.parse(snapshot.fetchedAt) > Date.parse(bestSnapshot.fetchedAt)
@@ -129,7 +134,9 @@ export async function assessManualRefreshCache(
     }
   }
 
-  const hasValidSnapshot = Boolean(bestSnapshot);
+  const hasValidSnapshot = input.platformAccountIds
+    ? cachedAccountCount === new Set(input.platformAccountIds).size && cachedAccountCount > 0
+    : Boolean(bestSnapshot);
   const lastLiveFetchAt = bestSnapshot?.fetchedAt ?? null;
   const snapshotAgeMs = resolveSnapshotAgeMs(lastLiveFetchAt, nowMs);
   const shouldPrompt = shouldPromptManualRefreshCache({

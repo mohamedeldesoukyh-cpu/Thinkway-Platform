@@ -124,6 +124,7 @@ import { resolvePrimaryProfileUrl } from "@/lib/discovery/profile-url";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { formatPricing, parseRateCard } from "@/features/vendors/utils";
 import { cn } from "@/lib/utils";
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
 import { toast } from "sonner";
 import { RestoreCreatorIdentityButton } from "@/features/discovery/delete-platform/restore-identity-button";
 import { CreatorMergeHistoryButton } from "@/features/discovery/merge-creators/history-button";
@@ -482,7 +483,7 @@ function ContactPanel({
                 enrichmentStatus={enrichmentStatus}
                 size="sm"
                 variant="outline"
-                label="Run enrichment"
+                platforms={identityCreator.platforms}
                 onStatusChange={onEnrichmentStatusChange}
                 onCreatorUpdated={onCreatorUpdated}
               />
@@ -1216,18 +1217,22 @@ export function CreatorDetailSheet({
   }
 
   async function handleCategoriesChange(categories: string[]) {
-    if (!identityCreator.influencer_id || categoriesBusy) return;
+    if (!identityCreator.influencer_id || categoriesBusy) return false;
     setCategoriesBusy(true);
     try {
       const result = await updateCreatorCategoriesAction({ influencerId: identityCreator.influencer_id, unifiedId: identityCreator.unified_id, categories });
-      if (!result.ok) { toast.error(result.message); return; }
+      if (!result.ok) { toast.error(result.message); return false; }
       if (result.creator && sameCreatorIdentity(activeIdentityRef.current, result.creator)) {
         const { categories, browse_category_tags, categories_manual } = result.creator;
         const current = latestCreatorRef.current;
         if (current) handleCreatorUpdated({ ...current, categories, browse_category_tags, categories_manual }, { forceListSync: true }, true);
       }
       toast.success(result.message);
-    } catch { toast.error("Categories could not be saved. Please try again."); }
+      return true;
+    } catch {
+      toast.error("Categories could not be saved. Please try again.");
+      return false;
+    }
     finally { setCategoriesBusy(false); }
   }
 
@@ -1797,17 +1802,8 @@ export function CreatorDetailSheet({
     </>
   );
 
-  const packHeaderActions = (
+  const packSecondaryActions = (
     <>
-      {canAssign ? (
-        <button
-          type="button"
-          className="tw-b sm"
-          onClick={() => onAssign?.(identityCreator)}
-        >
-          {assignLabel}
-        </button>
-      ) : null}
       {identityCreator.influencer_id ? (
         <RefreshCreatorMenu includeSavedAnalytics={includeSavedAnalytics}
           influencerId={identityCreator.influencer_id}
@@ -1816,20 +1812,38 @@ export function CreatorDetailSheet({
           size="sm"
           variant="outline"
           className="tw-b sm tw-cp__pack-refresh"
-          label="Refresh"
+          platforms={platforms}
+          selectedPlatformAccountId={selectedPlatform?.id}
           onStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
           onCreatorUpdated={handleCreatorUpdated}
         />
       ) : (
         <button type="button" className="tw-b sm" disabled>
-          Refresh
+          Refresh Metrics
         </button>
       )}
       {profileUrl ? (
-        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm">
-          {platformName ? `View on ${platformName}` : "View profile"}
+        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm"
+          aria-label={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}
+          title={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}>
+          {creatorCardV2 ? <ExternalLinkIcon size={16} aria-hidden /> : (platformName ? `View on ${platformName}` : "View profile")}
         </a>
       ) : null}
+    </>
+  );
+
+  const packAssignmentButton = canAssign ? (
+        <button
+          type="button"
+          className="tw-b sm"
+          onClick={() => onAssign?.(identityCreator)}
+        >
+          {assignLabel}
+        </button>
+      ) : null;
+  const packHeaderActions = (
+    <>
+      {creatorCardV2 ? packAssignmentButton : null}
       {canEditProfileUrl ? (
         <button type="button" className="tw-b sm" onClick={() => setEditProfileUrlOpen(true)}>
           Edit URL
@@ -1856,6 +1870,7 @@ export function CreatorDetailSheet({
             open={open}
             title={`${identityCreator.display_name} profile`}
             displayName={identityCreator.display_name}
+            verified={identityCreator.is_platform_verified}
             handleLabel={handle}
             avatarUrl={packVm.avatarUrl}
             profileUrl={packVm.profileUrl}
@@ -1912,7 +1927,8 @@ export function CreatorDetailSheet({
             contextLabel={
               platformName ? `${platformName}${handle ? ` · ${handle}` : ""}` : "Creator"
             }
-            headerActions={packHeaderActions}
+            secondaryActions={packSecondaryActions}
+            headerActions={creatorCardV2 ? packHeaderActions : <>{packAssignmentButton}{packSecondaryActions}{packHeaderActions}</>}
             tabs={
               <>
                 {(
@@ -2049,6 +2065,8 @@ export function CreatorDetailSheet({
                     size="sm"
                     variant="outline"
                     className="creator-detail-sheet-action-btn"
+                    platforms={platforms}
+                    selectedPlatformAccountId={selectedPlatform?.id}
                     onStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
                     onCreatorUpdated={handleCreatorUpdated}
                   />
