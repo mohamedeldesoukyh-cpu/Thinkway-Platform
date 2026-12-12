@@ -3,9 +3,8 @@ import { CreatorCategoryEditor } from "@/features/discovery/components/creator-c
 import { sameCreatorIdentity } from "@/lib/creators/same-creator-identity";
 import { invalidateCreatorCard, loadCreatorCardPart, loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { DocumentWindowLink } from "@/components/navigation/document-window-link";
 import { vendorDetailPath } from "@/lib/routing/entity-paths";
-import { fetchCreatorBankAccounts } from "@/features/creator-payments/bank-account-fetch";
 import type { loadCreatorBankAccounts } from "@/features/creator-payments/actions";
 import { SimilarCreatorActions, type SimilarCreatorTarget } from "@/features/discovery/components/similar-creator-actions";
 import { stashCompareQueue } from "@/features/discovery/components/creator-compare/compare-storage";
@@ -214,7 +213,9 @@ function CreatorBankSummary({ creatorId }: { creatorId: string }) {
   const [result, setResult] = useState<Awaited<ReturnType<typeof loadCreatorBankAccounts>>>();
   useEffect(() => {
     const request = new AbortController();
-    void fetchCreatorBankAccounts(creatorId, request.signal, "summary")
+    const search = new URLSearchParams({ creatorId, view: "summary" });
+    void fetch(`/api/creator-bank-accounts?${search}`, { cache: "no-store", signal: request.signal })
+      .then(response => response.json())
       .then(value => { if (!request.signal.aborted) setResult(value); })
       .catch(() => {
         if (!request.signal.aborted) setResult({ ok: false, message: "Bank details could not be loaded." });
@@ -234,7 +235,7 @@ function CreatorBankSummary({ creatorId }: { creatorId: string }) {
     ))}</ul> : <p>{result.defaultBank.iban || result.defaultBank.account_number
       ? [result.defaultBank.bank_name, result.defaultBank.currency, `•••• ${result.defaultBank.iban || result.defaultBank.account_number}`].filter(Boolean).join(" · ")
       : "No bank accounts saved."}</p>}
-    {result.canEdit && <Link className="tw-b sm" href={vendorDetailPath(creatorId) + "?tab=billing"}>Manage bank details</Link>}
+    {result.canEdit && <DocumentWindowLink className="tw-b sm" href={vendorDetailPath(creatorId) + "?tab=billing"}>Manage bank details</DocumentWindowLink>}
   </section>;
 }
 
