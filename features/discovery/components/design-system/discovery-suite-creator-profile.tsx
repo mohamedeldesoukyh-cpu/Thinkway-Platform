@@ -1,7 +1,7 @@
 import dynamic from "next/dynamic";
 import { CreatorCategoryEditor } from "../creator-category-editor";
 import { hasUgcCategory, toggleUgcCategory } from "@/lib/creators/ugc-category";
-import { useEffect, useRef, type ReactNode, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { CREATOR_COUNTRY_OPTIONS as COUNTRY_OPTIONS } from "@/lib/creators/country-options";
 import { createPortal } from "react-dom";
 
@@ -33,6 +33,7 @@ import {
 } from "@/lib/creators/creator-display-utils";
 import { resolveCreatorRecencyIso } from "@/lib/creators/creator-hover-details";
 import { cn } from "@/lib/utils";
+import { creatorCardDensity, creatorCardV2 } from "@/lib/creators/creator-card-v2";
 
 const ProfileAnalyticsActions = dynamic(
   () => import("@/features/profile-analytics/actions").then((module) => module.ProfileAnalyticsActions),
@@ -73,6 +74,7 @@ type Props = {
   open: boolean;
   title: string;
   displayName: string;
+  verified?: boolean;
   handleLabel: string | null;
   avatarUrl: string | null;
   profileUrl?: string | null;
@@ -102,6 +104,7 @@ type Props = {
   kvRows: KvRow[];
   contextLabel: string;
   headerActions: ReactNode;
+  secondaryActions?: ReactNode;
   tabs: ReactNode;
   body: ReactNode;
   similar: DiscoverySuiteCreatorProfileSimilarItem[];
@@ -251,6 +254,7 @@ export function DiscoverySuiteCreatorProfile({
   open,
   title,
   displayName,
+  verified,
   handleLabel,
   avatarUrl,
   profileUrl = null,
@@ -279,6 +283,7 @@ export function DiscoverySuiteCreatorProfile({
   kvRows,
   contextLabel,
   headerActions,
+  secondaryActions,
   tabs,
   body,
   similar,
@@ -289,6 +294,7 @@ export function DiscoverySuiteCreatorProfile({
   blockDismiss,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<"default" | "minimized" | "maximized">("default");
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -296,13 +302,20 @@ export function DiscoverySuiteCreatorProfile({
     return () => { if (previous?.isConnected) previous.focus(); };
   }, [open]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || size === "minimized") return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" && event.key !== "Tab") return;
       if (blockDismiss || event.defaultPrevented) return;
       const roots = document.querySelectorAll(".tw-cp-root");
       if (roots[roots.length - 1] !== rootRef.current) return;
       if (document.querySelector('[role="menu"][data-state="open"]')) return;
+      const openMenu = (document.activeElement as HTMLElement | null)?.closest<HTMLDetailsElement>("details.cc2-overflow[open]");
+      if (event.key === "Escape" && openMenu) {
+        event.preventDefault();
+        openMenu.open = false;
+        openMenu.querySelector("summary")?.focus();
+        return;
+      }
       if (event.key === "Tab") {
         const panel = rootRef.current?.querySelector<HTMLElement>(".tw-cp__w");
         const active = document.activeElement;
@@ -328,7 +341,7 @@ export function DiscoverySuiteCreatorProfile({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, blockDismiss, onClose]);
+  }, [open, blockDismiss, onClose, size]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -336,8 +349,41 @@ export function DiscoverySuiteCreatorProfile({
     normalizeCountryCode(resolveCountryCode(flagCode)) ??
     normalizeCountryCode(resolveCountryCode(metaLine.split("·")[0]));
 
+  const analytics = platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
+    <ProfileAnalyticsActions key={platform.id} accountId={platform.id} creatorCardLayout={creatorCardV2}
+      creatorOptions={creatorCardV2 ? headerActions : undefined} />
+  ));
+  const platformPicker = (
+    <div className="tw-chips2 cc2-platforms" aria-label="Linked platforms">
+      {platforms.map(platform => (
+        <div key={platform.id} className={cn("tw-platform-chip", platform.selected && "on")}>
+          <button type="button" className={cn("tw-pchip", platform.selected && "on")}
+            aria-pressed={platform.selected} onClick={() => onSelectPlatform(platform.id)}>
+            {platform.label}<em>{AB(platform.followers)}</em>
+          </button>
+          {onRemovePlatform ? (
+            <button type="button" className="tw-platform-chip__remove"
+              aria-label={`Remove ${platform.label} profile`}
+              title={platforms.length < 2 ? "Keep at least one platform for this creator" : `Remove ${platform.label} profile`}
+              disabled={platforms.length < 2} onClick={() => onRemovePlatform(platform.id)}>
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : null}
+        </div>
+      ))}
+      <button type="button" className="tw-pchip add" onClick={onAddPlatform}>+ Add</button>
+    </div>
+  );
+  const closeControl = <button type="button" className="tw-dr__x" aria-label="Close"
+    onClick={() => { if (!blockDismiss) onClose(); }}><span aria-hidden="true">×</span></button>;
+
   return createPortal(
-    <div ref={rootRef} className="discovery-suite ds tw-cp-root" data-creator-stack-depth={stackDepth} style={{ "--creator-stack-offset": `${Math.min(stackDepth, 5) * 24}px`, zIndex: 92 + stackDepth } as CSSProperties}>
+    <div ref={rootRef} className="discovery-suite ds tw-cp-root" data-creator-card={creatorCardDensity("drawer")}
+      data-card-size={creatorCardV2 ? size : undefined} data-creator-stack-depth={stackDepth} style={{ "--creator-stack-offset": `${Math.min(stackDepth, 5) * 24}px`, zIndex: 92 + stackDepth } as CSSProperties}>
+      {creatorCardV2 && size === "minimized" && <button className="cc2-restore" type="button" onClick={() => {
+        setSize("default");
+        requestAnimationFrame(() => rootRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Minimize creator details"]')?.focus());
+      }}>Restore <bdi>{displayName}</bdi></button>}
       <div
         className="tw-scrim"
         onClick={() => {
@@ -374,7 +420,8 @@ export function DiscoverySuiteCreatorProfile({
                 </span>
               ) : null}
             </div>
-            <h2>{displayName}</h2>
+            {creatorCardV2 && verified && <span className="cc2-verified">✓ Verified</span>}
+            <h2 dir="auto">{displayName}</h2>
             {handleLabel ? <div className="hd">{handleLabel}</div> : null}
             <div className="mt">{metaLine}</div>
 
@@ -386,35 +433,8 @@ export function DiscoverySuiteCreatorProfile({
               onSkip={onSkipEciLoading}
             />
 
-            <div className="tw-chips2">
-              {platforms.map((platform) => (
-                <div key={platform.id} className={cn("tw-platform-chip", platform.selected && "on")}>
-                <button
-                  type="button"
-                  className={cn("tw-pchip", platform.selected && "on")}
-                  aria-pressed={platform.selected}
-                  onClick={() => onSelectPlatform(platform.id)}
-                >
-                  {platform.label}
-                  <em>{AB(platform.followers)}</em>
-                </button>
-                {onRemovePlatform ? (
-                  <button
-                    type="button"
-                    className="tw-platform-chip__remove"
-                    aria-label={`Remove ${platform.label} profile`}
-                    title={platforms.length < 2 ? "Keep at least one platform for this creator" : `Remove ${platform.label} profile`}
-                    disabled={platforms.length < 2}
-                    onClick={() => onRemovePlatform(platform.id)}
-                  >
-                    <span aria-hidden="true">×</span>
-                  </button>
-                ) : null}
-                </div>
-              ))}
-              <button type="button" className="tw-pchip add" onClick={onAddPlatform}>
-                + Add
-              </button>
+            {!creatorCardV2 && platformPicker}
+            <div className="tw-chips2 cc2-profile-fields">
               {tierLabel ? <span>{tierLabel}</span> : null}
               {hasUgcCategory(categories) ? <span title="User-generated content creator">UGC</span> : null}
               {canEditPr && onCountryChange ? (
@@ -465,23 +485,35 @@ export function DiscoverySuiteCreatorProfile({
           </div>
 
           <div className="tw-cp__m">
-            <div className="tw-cp__h">
-              <span className="tw-cs">{contextLabel}</span>
+            {creatorCardV2 && <div className="cc2-window">
+              <span><bdi>{displayName}</bdi><small>{contextLabel}</small></span>
               <span className="tw-sp" />
-              {headerActions}
-              {platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
-                <ProfileAnalyticsActions key={platform.id} accountId={platform.id} />
-              ))}
-              <button
-                type="button"
-                className="tw-dr__x"
-                aria-label="Close"
-                onClick={() => {
-                  if (!blockDismiss) onClose();
-                }}
-              >
-                &#10005;
-              </button>
+              <button type="button" className="tw-dr__x" aria-label="Minimize creator details" title="Minimize" onClick={() => {
+                if (blockDismiss) return;
+                setSize("minimized");
+                requestAnimationFrame(() => rootRef.current?.querySelector<HTMLButtonElement>(".cc2-restore")?.focus());
+              }}>−</button>
+              <button type="button" className="tw-dr__x" aria-label={size === "maximized" ? "Restore creator details" : "Maximize creator details"}
+                title={size === "maximized" ? "Restore size" : "Maximize"} onClick={() => setSize(size === "maximized" ? "default" : "maximized")}>□</button>
+              {closeControl}
+            </div>}
+            <div className="tw-cp__h">
+              {creatorCardV2 ? <>
+                {platformPicker}
+                <div className="cc2-actions">
+                  {secondaryActions}
+                  {analytics}
+                  {!analytics.length && <details className="cc2-overflow">
+                    <summary aria-label="Creator options">⋯</summary><div>{headerActions}</div>
+                  </details>}
+                </div>
+              </> : <>
+                <span className="tw-cs">{contextLabel}</span>
+                <span className="tw-sp" />
+                {headerActions}
+                {analytics}
+                {closeControl}
+              </>}
             </div>
             <div className="tw-cp__t">{tabs}</div>
             <div className="tw-cp__b">{body}</div>

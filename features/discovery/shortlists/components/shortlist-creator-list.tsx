@@ -1,3 +1,4 @@
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
 import { ShortlistRecommendationButton } from "./shortlist-recommendation-button";
 import { hasUgcCategory } from "@/lib/creators/ugc-category";
 
@@ -150,7 +151,7 @@ function ShortlistCreatorGridRow({
 
   if (!creator) {
     return (
-      <DiscoverySuiteRow selected={selected} className={shortlistCreatorSyncBorderClass("never")}>
+      <DiscoverySuiteRow selected={selected} className={cn(creatorCardV2 && "cc2-row", shortlistCreatorSyncBorderClass("never"))}>
         <DiscoverySuiteCell>
           {selectable ? (
             <input
@@ -203,7 +204,7 @@ function ShortlistCreatorGridRow({
   return (
     <DiscoverySuiteRow
       selected={selected}
-      className={cn(shortlistCreatorSyncBorderClass(enrichmentStatus), enriching && "wrn")}
+      className={cn(creatorCardV2 && "cc2-row", shortlistCreatorSyncBorderClass(enrichmentStatus), enriching && "wrn")}
     >
       <DiscoverySuiteCell>
         {selectable ? (

@@ -124,6 +124,7 @@ import { resolvePrimaryProfileUrl } from "@/lib/discovery/profile-url";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { formatPricing, parseRateCard } from "@/features/vendors/utils";
 import { cn } from "@/lib/utils";
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
 import { toast } from "sonner";
 import { RestoreCreatorIdentityButton } from "@/features/discovery/delete-platform/restore-identity-button";
 import { CreatorMergeHistoryButton } from "@/features/discovery/merge-creators/history-button";
@@ -1797,17 +1798,8 @@ export function CreatorDetailSheet({
     </>
   );
 
-  const packHeaderActions = (
+  const packSecondaryActions = (
     <>
-      {canAssign ? (
-        <button
-          type="button"
-          className="tw-b sm"
-          onClick={() => onAssign?.(identityCreator)}
-        >
-          {assignLabel}
-        </button>
-      ) : null}
       {identityCreator.influencer_id ? (
         <RefreshCreatorMenu includeSavedAnalytics={includeSavedAnalytics}
           influencerId={identityCreator.influencer_id}
@@ -1829,6 +1821,20 @@ export function CreatorDetailSheet({
         <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm">
           {platformName ? `View on ${platformName}` : "View profile"}
         </a>
+      ) : null}
+    </>
+  );
+
+  const packHeaderActions = (
+    <>
+      {canAssign ? (
+        <button
+          type="button"
+          className="tw-b sm"
+          onClick={() => onAssign?.(identityCreator)}
+        >
+          {assignLabel}
+        </button>
       ) : null}
       {canEditProfileUrl ? (
         <button type="button" className="tw-b sm" onClick={() => setEditProfileUrlOpen(true)}>
@@ -1856,6 +1862,7 @@ export function CreatorDetailSheet({
             open={open}
             title={`${identityCreator.display_name} profile`}
             displayName={identityCreator.display_name}
+            verified={identityCreator.is_platform_verified}
             handleLabel={handle}
             avatarUrl={packVm.avatarUrl}
             profileUrl={packVm.profileUrl}
@@ -1912,7 +1919,8 @@ export function CreatorDetailSheet({
             contextLabel={
               platformName ? `${platformName}${handle ? ` · ${handle}` : ""}` : "Creator"
             }
-            headerActions={packHeaderActions}
+            secondaryActions={packSecondaryActions}
+            headerActions={creatorCardV2 ? packHeaderActions : <>{packSecondaryActions}{packHeaderActions}</>}
             tabs={
               <>
                 {(

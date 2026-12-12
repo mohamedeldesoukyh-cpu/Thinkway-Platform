@@ -1,5 +1,6 @@
 "use client";
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { CheckIcon, XIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,7 @@ export function CreatorMediaPlanCard({
     : [creator.category, creator.niche].filter((value): value is string => Boolean(value));
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+    <article data-creator-card={creatorCardDensity("card")} className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
       <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[180px_minmax(0,1fr)_240px]">
         <div className="min-w-0">
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[180px] overflow-hidden rounded-2xl bg-zinc-100 lg:mx-0">
@@ -94,7 +95,7 @@ export function CreatorMediaPlanCard({
                 />
               ) : null}
               <div className="min-w-0">
-                <h3 className="truncate text-lg font-semibold tracking-tight">{creator.displayName}</h3>
+                <h3 dir="auto" className="truncate text-lg font-semibold tracking-tight">{creator.displayName}</h3>
                 <p className="truncate text-sm text-zinc-500">{creator.handle || NOT_AVAILABLE}</p>
               </div>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -48,7 +49,7 @@ export function CreatorSocialAccountsCard({
   }
 
   return (
-    <section className="card">
+    <section data-creator-card={creatorCardDensity("card")} className="card">
       <p className="ck">Social accounts</p>
       <h2 className="sec">Connected platforms</h2>
       <p className="note">

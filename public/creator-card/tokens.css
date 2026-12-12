@@ -1,0 +1,137 @@
+/* Thinkway creator card: design tokens (Cobalt Instrument)
+   Source of truth for every value on the boards. Prefix: --cc-
+   Light is default; dark applies when the app sets [data-theme="dark"] (follow the existing platform theme switch). */
+
+[data-creator-card], .cc2-row {
+  /* ---- Brand cobalt (unchanged across themes: identity rail, mobile header) ---- */
+  --cc-brand-700: #1537B8;
+  --cc-brand-600: #1F4FE0;   /* Thinkway blue: primary buttons, selected states, links */
+  --cc-brand-500: #2F66F0;
+  --cc-brand-400: #5B8BF7;
+  --cc-brand-gradient: linear-gradient(162deg, #1537B8 0%, #1F4FE0 38%, #3471F5 78%, #4C86FA 100%);
+  --cc-avatar-gradient: radial-gradient(circle at 35% 30%, #2B5DEB, #0E2A8F);
+
+  /* ---- On-brand (content placed on the blue rail) ---- */
+  --cc-on-brand: #FFFFFF;
+  --cc-on-brand-muted: rgba(255,255,255,.70);   /* labels; ≥4.5:1 on #1F4FE0 at 13px+ only, use .86 for 12px */
+  --cc-on-brand-soft: rgba(255,255,255,.86);
+  --cc-on-brand-fill: rgba(255,255,255,.15);    /* chips */
+  --cc-on-brand-panel: rgba(8,22,90,.28);       /* score card */
+  --cc-on-brand-tile: rgba(10,30,120,.30);      /* profile facts tiles */
+  --cc-on-brand-line: rgba(255,255,255,.14);
+  --cc-on-brand-orbit: rgba(255,255,255,.10);
+
+  /* ---- Light theme surfaces & text ---- */
+  --cc-bg: #F4F6FA;          /* page / paper */
+  --cc-surface: #FFFFFF;     /* cards, drawer center */
+  --cc-surface-2: #FBFCFE;   /* similar rail, footers */
+  --cc-surface-3: #F7F8FC;
+  --cc-text: #0B1533;        /* ink */
+  --cc-text-2: #3A4560;
+  --cc-text-muted: #6B7590;  /* 4.6:1 on white */
+  --cc-text-disabled: #98A1B7;
+  --cc-placeholder: #B6BDCD; /* "—" values, dashed borders */
+  --cc-line: #E2E6EF;
+  --cc-line-soft: #EDF0F6;
+
+  --cc-accent: #1F4FE0;
+  --cc-accent-text: #1537B8;
+  --cc-accent-soft: #F3F6FF;   /* selected menu row, saved chip */
+  --cc-accent-soft-2: #E6EDFE; /* category chip */
+  --cc-focus-ring: 0 0 0 3px rgba(31,79,224,.28);
+
+  /* Host context ("ink") */
+  --cc-host: #0B1533;
+  --cc-on-host: #FFFFFF;
+
+  /* Status */
+  --cc-amber: #B45309;      --cc-amber-soft: #FEF3DC;  --cc-amber-dot: #E59A1A;   /* stale / live-but-old / credits */
+  --cc-green: #0E7A4E;      --cc-green-soft: #E4F5EC;  --cc-green-dot: #16A36A;   /* fresh / verified / success */
+  --cc-danger: #B42318;     --cc-danger-soft: #FDECEA; --cc-danger-line: #F6C7C1; --cc-danger-strong: #D92D20;
+
+  /* ---- Type ---- */
+  --cc-font-ui: "Inter Tight", "Inter", system-ui, sans-serif;
+  --cc-font-ar: "IBM Plex Sans Arabic", "Noto Sans Arabic", sans-serif;
+  --cc-font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace; /* numbers, handles, IDs, labels */
+  --cc-font-stack: var(--cc-font-ui), var(--cc-font-ar);   /* Latin first, Arabic falls through */
+
+  --cc-fs-label: 10px;   --cc-ls-label: .14em;   /* uppercase mono labels */
+  --cc-fs-meta: 11px;
+  --cc-fs-small: 12px;
+  --cc-fs-body: 13px;
+  --cc-fs-body-l: 14px;
+  --cc-fs-title-s: 15px;
+  --cc-fs-title: 19px;   /* mobile name */
+  --cc-fs-name: 26px;    /* drawer name */
+  --cc-fs-metric: 26px;  /* drawer metric value, mono */
+  --cc-fs-metric-m: 18px;/* mobile metric */
+  --cc-lh-tight: 1.1; --cc-lh-body: 1.45;
+  --cc-fw-regular: 400; --cc-fw-medium: 500; --cc-fw-semibold: 600; --cc-fw-bold: 700;
+
+  /* ---- Space (4-pt pulse) ---- */
+  --cc-s-1: 4px; --cc-s-2: 8px; --cc-s-3: 12px; --cc-s-4: 16px; --cc-s-5: 20px; --cc-s-6: 24px; --cc-s-8: 32px;
+
+  /* ---- Radius ---- */
+  --cc-r-xs: 6px;   /* ref tags */
+  --cc-r-sm: 8px;   /* window buttons */
+  --cc-r-md: 10px;  /* buttons, inputs */
+  --cc-r-lg: 14px;  /* tiles, segmented control, publication cards */
+  --cc-r-xl: 16px;  /* metric strip, pricing card, menus */
+  --cc-r-2xl: 22px; /* drawer, cards */
+  --cc-r-pill: 999px;
+
+  /* ---- Elevation ---- */
+  --cc-shadow-card: 0 1px 0 rgba(11,21,51,.04), 0 24px 60px -28px rgba(11,21,51,.28), 0 2px 6px rgba(11,21,51,.04);
+  --cc-shadow-menu: 0 28px 60px -20px rgba(11,21,51,.35), 0 4px 12px rgba(11,21,51,.06);
+  --cc-shadow-btn: 0 1px 2px rgba(11,21,51,.05);
+  --cc-shadow-primary: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 2px rgba(21,55,184,.35), 0 6px 16px -6px rgba(31,79,224,.55);
+
+  /* ---- Controls ---- */
+  --cc-btn-h: 36px;      --cc-btn-h-touch: 48px;  --cc-btn-px: 14px;  --cc-icon: 16px; --cc-icon-stroke: 1.6;
+  --cc-segment-h: 40px;  --cc-chip-h: 26px;      --cc-input-h: 40px; --cc-menu-row-h: 38px; --cc-menu-w: 300px;
+
+  /* ---- Layout ---- */
+  --cc-drawer-rail-w: 348px;   --cc-drawer-similar-w: 288px;  --cc-drawer-pad-x: 32px;
+  --cc-windowbar-h: 56px;      --cc-contextbar-h: 72px;       --cc-tabs-h: 46px;
+  --cc-avatar-xl: 88px; --cc-avatar-l: 60px; --cc-avatar-m: 48px; --cc-avatar-s: 40px; --cc-avatar-xs: 36px; --cc-avatar-xxs: 32px;
+
+  /* ---- Motion ---- */
+  --cc-ease: cubic-bezier(.2,.8,.2,1);
+  --cc-dur-fast: 120ms; --cc-dur: 180ms; --cc-dur-drawer: 240ms;
+
+  /* ---- Watermark ---- */
+  --cc-wm-on-brand: url("./watermark-on-blue.svg");
+  --cc-wm-on-surface: url("./watermark-on-white.svg");
+}
+
+:is(.dark, [data-theme="dark"]) :is([data-creator-card], .cc2-row) {
+  --cc-bg: #0A0F1E;
+  --cc-surface: #111A2E;
+  --cc-surface-2: #0E1628;
+  --cc-surface-3: #16203A;   /* menus */
+  --cc-text: #E7ECF7;
+  --cc-text-2: #B4BED3;
+  --cc-text-muted: #8E99B3;
+  --cc-text-disabled: #5A6584;
+  --cc-placeholder: #4A5675;
+  --cc-line: #27324F;
+  --cc-line-soft: #1F2942;
+
+  --cc-accent: #6E97FF;
+  --cc-accent-text: #A9C1FF;
+  --cc-accent-soft: #16234A;
+  --cc-accent-soft-2: #1A2A55;
+  --cc-focus-ring: 0 0 0 3px rgba(110,151,255,.40);
+  --cc-brand-600-button: #2F5FE8;  /* primary button fill in dark */
+
+  --cc-host: #E7ECF7;
+  --cc-on-host: #0B1533;
+
+  --cc-amber: #F7C46C;  --cc-amber-soft: #33270E;
+  --cc-green: #6EE7B7;  --cc-green-soft: #0F2E22;
+  --cc-danger: #FF8A80; --cc-danger-soft: #3B1716; --cc-danger-line: #5C2420;
+
+  --cc-wm-on-surface: url("./watermark-on-dark.svg");
+  /* Brand rail, brand gradient and --cc-on-brand-* do not change in dark. */
+}
+:is(.dark, [data-theme="dark"]) :is([data-creator-card], .cc2-row) { color-scheme: dark; }

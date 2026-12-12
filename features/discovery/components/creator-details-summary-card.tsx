@@ -1,4 +1,5 @@
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { SparklesIcon, StarIcon } from "lucide-react";
 
 import { CreatorAvatarImage } from "@/components/creator/creator-avatar-image";
@@ -62,7 +63,7 @@ export function CreatorDetailsSummaryCard({
         className
       )}
     >
-      <div className="discovery-creator-details-hover-card__avatar-wrap relative">
+      <div className="discovery-creator-details-hover-card__avatar-wrap relative" data-creator-card={creatorCardDensity("cell")}>
         {profileUrl ? (
           <a
             href={profileUrl}

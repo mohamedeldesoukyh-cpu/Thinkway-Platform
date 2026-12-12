@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useMediaProxyImageRecovery } from "@/hooks/use-media-proxy-image-recovery";
 import { creatorAvatarBrowserDisplayUrl } from "@/lib/performance/creator-avatar";
 import { cn } from "@/lib/utils";
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
 
 const AVATAR_SIZE_CLASS = {
   xs: "size-6",
@@ -75,6 +76,9 @@ function CreatorAvatarImageInstance({
   const src = rawFallback ? rawCdnSrc : activeBase && !recovery.exhausted
     ? recovery.displaySrc ?? activeBase : null;
   const loaded = Boolean(src && loadedSrc === src);
+  const initials = creatorCardV2 && alt?.trim()
+    ? alt.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase()
+    : "";
   const handleImageFailure = (image: HTMLImageElement) => {
     // Hydration and the native error event can both observe the same failure.
     if (failedImages.current.has(image)) return;
@@ -105,8 +109,11 @@ function CreatorAvatarImageInstance({
   });
   return (
     <div className={cn(AVATAR_CONTAINER_CLASS, "flex items-center justify-center bg-muted text-muted-foreground", dim, className)}
+      data-card-avatar={creatorCardV2 && !loaded && Boolean(initials) ? true : undefined}
       role="img" aria-label={alt || "Creator photo"}>
-      {!loaded && <UserIcon aria-hidden className={size === "xs" ? "size-3" : "size-5"} />}
+      {!loaded && (initials
+        ? <span aria-hidden="true">{initials}</span>
+        : <UserIcon aria-hidden className={size === "xs" ? "size-3" : "size-5"} />)}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {src && <img
         key={src}

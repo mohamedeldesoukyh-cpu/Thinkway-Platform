@@ -1,4 +1,5 @@
 
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
 import { CheckIcon, MoreHorizontalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -87,7 +88,7 @@ export const CreatorSearchSuiteRow = memo(function CreatorSearchSuiteRow({
   return (
     <DiscoverySuiteRow
       selected={selected}
-      className={cn("cc-discovery", workerOfflineHint && "opacity-90")}
+      className={cn("cc-discovery", creatorCardV2 && "cc2-row", workerOfflineHint && "opacity-90")}
       onClick={onOpenCreator}
     >
       <DiscoverySuiteCell>
