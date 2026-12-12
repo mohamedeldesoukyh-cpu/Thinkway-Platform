@@ -100,8 +100,8 @@ test("Studio's campaign intelligence is a tab inside that shell", () => {
   assert.match(sheet, /type DetailTab = "campaign"/, "campaign is a tab id");
   assert.match(
     sheet,
-    /contextSlot && isDiscoveryPack \? "campaign" : "overview"/,
-    "Studio opens on its own campaign area"
+    /useState<DetailTab>\("overview"\)/,
+    "the shared card opens on Overview"
   );
   assert.match(
     sheet,

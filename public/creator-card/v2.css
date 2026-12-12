@@ -433,7 +433,7 @@
   background:
     radial-gradient(circle at calc(100% + 40px) top, transparent 119px, var(--cc-on-brand-orbit) 120px, transparent 121px, transparent 189px, var(--cc-on-brand-orbit) 190px, transparent 191px, transparent 259px, var(--cc-on-brand-orbit) 260px, transparent 261px),
     var(--cc-brand-gradient);
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l::before { display: none; }
 .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l::after {
@@ -639,9 +639,13 @@
 .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__t {
   padding: 0 var(--cc-drawer-pad-x);
   gap: clamp(10px, 1.55vw, 24px);
+  flex-wrap: wrap;
+  overflow: visible;
+  height: auto;
 }
 .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__t button {
   padding: 0;
+  min-height: var(--cc-tabs-h);
   border-radius: 0;
   color: var(--cc-text-muted);
   font: 500 14px "Creator Inter Tight", sans-serif;
@@ -843,14 +847,37 @@
   color: var(--cc-text-muted);
   font: 400 11px var(--cc-font-mono);
 }
-[data-creator-card="drawer"] .cc2-assignment-tabs {
+.discovery-suite.tw-cp-root[data-creator-card="drawer"] .cc2-assignment-tabs[data-slot="tabs-list"] {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
-  max-width: 100%;
+  gap: 0 clamp(12px, 1.55vw, 24px);
+  width: 100%;
+  height: auto;
   margin-bottom: 12px;
-  overflow-x: auto;
-  background: var(--cc-surface-3);
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-bottom: 1px solid var(--cc-line);
+  border-radius: 0;
+  background: transparent;
 }
-[data-creator-card="drawer"] .cc2-assignment-tabs button { flex: none; }
+.discovery-suite.tw-cp-root[data-creator-card="drawer"] .cc2-assignment-tabs [role="tab"] {
+  flex: none;
+  height: auto;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--cc-text-muted);
+  font: 500 13px "Creator Inter Tight", sans-serif;
+}
+.discovery-suite.tw-cp-root[data-creator-card="drawer"] .cc2-assignment-tabs [role="tab"]::after { content: none; }
+.discovery-suite.tw-cp-root[data-creator-card="drawer"] .cc2-assignment-tabs [aria-selected="true"] {
+  background: transparent;
+  box-shadow: inset 0 -2px var(--cc-accent);
+  color: var(--cc-text);
+  font-weight: 600;
+}
 [data-creator-card="drawer"] .cc2-assignment [data-slot="tabs-content"] {
   border: 1px solid var(--cc-line);
   border-radius: var(--cc-r-lg);
@@ -885,7 +912,16 @@
   color: var(--cc-on-host);
   background: var(--cc-host);
 }
-[data-creator-card="drawer"] .cc2-assignment-bank { min-width: 0; }
+[data-creator-card="drawer"] .cc2-creator-bank { min-width: 0; }
+[data-creator-card="drawer"] .cc2-creator-bank .cbd-body { overflow: visible; scrollbar-gutter: auto; }
+[data-creator-card="drawer"] .cc2-bank-summary li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--cc-line);
+}
+[data-creator-card="drawer"] .cc2-bank-summary span { color: var(--cc-text-muted); }
+[data-creator-card="drawer"] .cc2-bank-summary .tw-b { margin-top: 12px; }
 [data-creator-card="drawer"] .cc2-categories > strong { display: block; margin-bottom: 10px; }
 [data-creator-card="drawer"] .cc2-categories > div { gap: 6px; }
 [data-creator-card="drawer"] .cc2-categories :is(span, button) { padding-inline: 10px; min-height: 26px; }

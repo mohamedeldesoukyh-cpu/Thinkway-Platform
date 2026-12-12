@@ -4,6 +4,54 @@
     url.origin === location.origin &&
     !/^\/(?:$|api(?:\/|$)|auth(?:\/|$)|login(?:\/|$)|modules(?:\/|$))/.test(url.pathname);
 
+  const headerRows = [
+    ".wr-campaign-minibar.is-visible .wr-campaign-minibar-title",
+    '.discovery-workspace-minibar[data-compact="true"] .discovery-workspace-minibar-title',
+    ".q-head__nav, .sl-head__nav, .tw-mast > .tw-top, .cs-mh, .tw-ac-topbar-right",
+    ".tw-mast .tw-mh",
+    "[data-workspace-close-header], [data-dashboard-shell-root] > header",
+  ];
+  const control = document.createElement("a");
+  control.className = "workspace-close-control";
+  control.setAttribute("data-close-workspace", "");
+  control.setAttribute("aria-label", "Close page");
+  control.title = "Close page";
+  control.textContent = "×";
+
+  function placeCloseControl() {
+    const fallback = document.querySelector("[data-workspace-close-fallback]");
+    const workspace = fallback?.parentElement;
+    const welcome = pagePath(location.pathname) === "/explore" && new URLSearchParams(location.search).get("welcome") === "1";
+    if (!workspace || welcome || workspace.querySelector("[data-report-toolbar], [data-workspace-preview]")) {
+      control.remove();
+      return;
+    }
+    control.setAttribute("href", fallback.dataset.workspaceCloseFallback);
+    for (const selector of headerRows) {
+      const row = Array.from(workspace.querySelectorAll(selector)).find(element =>
+        !element.closest('[aria-hidden="true"], [role="dialog"]') &&
+        element.getClientRects().length && getComputedStyle(element).visibility !== "hidden"
+      );
+      if (row) {
+        if (control.parentElement !== row) row.append(control);
+        return;
+      }
+    }
+    if (fallback.nextElementSibling !== control) fallback.after(control);
+  }
+  let placementFrame;
+  const schedulePlacement = () => {
+    cancelAnimationFrame(placementFrame);
+    placementFrame = requestAnimationFrame(placeCloseControl);
+  };
+  new MutationObserver(schedulePlacement).observe(document.body, {
+    childList: true, subtree: true, attributes: true,
+    attributeFilter: ["class", "data-compact", "aria-hidden"],
+  });
+  window.addEventListener("resize", schedulePlacement);
+  window.addEventListener("popstate", schedulePlacement);
+  placeCloseControl();
+
   document.addEventListener("click", event => {
     if (event.defaultPrevented || event.button !== 0 || !(event.target instanceof Element)) return;
     const close = event.target.closest("a[data-close-workspace]");

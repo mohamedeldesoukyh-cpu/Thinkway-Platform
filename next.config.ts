@@ -98,6 +98,8 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: process.env.SKIP_TYPECHECK === "true",
   },
   serverExternalPackages: [
+    // Use the Node workbook runtime without bundling optional ZIP cloud adapters.
+    "exceljs",
     "puppeteer-core",
     "@sparticuz/chromium-min",
     "pdf-parse",
@@ -111,7 +113,7 @@ const nextConfig: NextConfig = {
   // Tree-shake barrel imports on critical client paths (sidebar, discovery, sheets).
   experimental: {
     // Merge small production fragments while retaining on-demand feature chunks.
-    turbopackChunking: { minChunkSize: 49000, requestCost: 165000, firstPageLoadPriority: 0 },
+    turbopackChunking: { minChunkSize: 50000, maxChunkCountPerGroup: 38, requestCost: 155000, firstPageLoadPriority: 0 },
     // Share styles across routes without repeating whole stylesheet groups.
     cssChunking: "graph",
     optimizePackageImports: [

@@ -3,6 +3,27 @@ import { describe, it } from "node:test";
 
 import { pickEntityIdBySlugMatch, resolveEntityIdByRouteKey } from "./resolve-entity-route";
 
+it("compact campaign links resolve only a unique visible UUID prefix", async () => {
+  const first = { id: "0fcc5e8d-1111-4111-8111-111111111111" };
+  const second = { id: "0fcc5e8d-2222-4222-8222-222222222222" };
+  for (const [visibleRows, expected] of [[[], null], [[first], first.id], [[first, second], null]] as const) {
+    let reads = 0;
+    const db = { from: () => {
+      reads++;
+      return { select: () => ({ gte: () => ({ lte: () => ({
+        limit: async () => ({ data: visibleRows, error: null }),
+      }) }) }) };
+    } } as unknown as Parameters<typeof resolveEntityIdByRouteKey>[0];
+    assert.equal(await resolveEntityIdByRouteKey(db, "campaign_headers", "wimpy-november-camp-0fcc5e8d"), expected);
+    assert.equal(reads, 1);
+  }
+});
+
+it("invalid route encoding stops before a database query", async () => {
+  const db = { from: () => assert.fail("Unexpected lookup") } as unknown as Parameters<typeof resolveEntityIdByRouteKey>[0];
+  assert.equal(await resolveEntityIdByRouteKey(db, "campaign_headers", "invalid-%"), null);
+});
+
 it("quotation and shortlist numbers resolve without querying nonexistent document_number", async () => {
   for (const [table, key] of [["quotations", "QT-26-62"], ["discovery_shortlists", "SL-26-54"]] as const) {
     for (const found of [true, false]) {

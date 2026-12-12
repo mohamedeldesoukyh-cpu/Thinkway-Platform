@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bankDetails } from './model';
-import { draftKey, isEmptyBank, readBankDrafts } from './bank-form-state';
+import { draftKey, isEmptyBank, readBankDrafts, summarizeBankForReadOnly } from './bank-form-state';
 import { validateBank } from './aaib';
+
+test('read-only bank payload contains only summary fields and masks short identifiers entirely', () => {
+ const bank = { ...bankDetails(), iban: 'EG0000001234', account_number: '9876', beneficiary_name: 'Example',
+   beneficiary_address: 'Internal address', email: 'internal@example.test', mobile: '12345',
+   swift: 'EXAMXXXX', nickname: 'Internal nickname', bank_name: 'Example Bank', currency: 'EGP', registered: true };
+ assert.deepEqual(summarizeBankForReadOnly(bank), { ...bankDetails(), iban: '1234', account_number: '••••',
+   beneficiary_name: 'Example', bank_name: 'Example Bank', currency: 'EGP', registered: true });
+});
 
 test('cleared details may be saved but cannot pass bank export validation', () => {
  const empty = bankDetails();
