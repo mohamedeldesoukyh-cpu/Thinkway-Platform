@@ -1,4 +1,5 @@
 "use client";
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { useClientWorkspaceState } from "./client-workspace-state";
 
 import { useEffect, useState, useTransition } from "react";
@@ -106,7 +107,7 @@ export function CreatorDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-xl lg:max-w-3xl">
+      <SheetContent data-creator-card={creatorCardDensity("card")} className="w-full overflow-y-auto p-0 sm:max-w-xl lg:max-w-3xl">
         {creator ? (
           <>
             <div className="relative h-56 bg-zinc-100 sm:h-72">

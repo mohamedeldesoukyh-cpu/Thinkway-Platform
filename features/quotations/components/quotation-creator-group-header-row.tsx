@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheckIcon } from "lucide-react";
 
@@ -152,7 +153,7 @@ export function QuotationCreatorGroupHeaderRow({
         </div>
       </div>
 
-      <div className="cg-id min-w-0 flex-1 self-center">
+      <div data-creator-card={creatorCardDensity("cell")} className="cg-id min-w-0 flex-1 self-center">
         {linkedPlatforms.length > 0 ? (
           <CreatorLinkedPlatformIcons platforms={linkedPlatforms} className="mb-1" />
         ) : null}

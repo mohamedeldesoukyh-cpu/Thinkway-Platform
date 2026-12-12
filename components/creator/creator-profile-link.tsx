@@ -1,5 +1,6 @@
 "use client";
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import Link from "next/link";
 import { BadgeCheckIcon, ExternalLinkIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -279,6 +280,7 @@ export function CreatorProfileLink({
   return (
     <TooltipProvider delayDuration={200}>
       <div
+        data-creator-card={creatorCardDensity("cell")}
         className={cn(
           "min-w-0",
           layout === "horizontal" ? "flex items-center gap-3" : "flex flex-col gap-1",
@@ -291,7 +293,7 @@ export function CreatorProfileLink({
             {aboveName}
             {nameNode}
             {showHandle && handleLabel ? (
-              <p className={cn("truncate text-muted-foreground", HANDLE_SIZE_CLASS[size])}>
+              <p dir="auto" className={cn("truncate text-muted-foreground", HANDLE_SIZE_CLASS[size])}>
                 {handleLabel}
               </p>
             ) : null}

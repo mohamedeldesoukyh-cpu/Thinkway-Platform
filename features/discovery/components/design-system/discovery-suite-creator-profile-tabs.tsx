@@ -1,3 +1,4 @@
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
 import type { ReactNode } from "react";
 import { CreatorQuotationHistory } from "./creator-quotation-history";
 import { sortRecentPublications } from "@/lib/creators/sort-recent-publications";
@@ -348,17 +349,18 @@ export function DiscoverySuiteCreatorProfileTabs({
           <div className="tw-mgrid">
             {(
               [
-                ["Followers", AB(followers)],
-                ["Engagement", formatEngagement(engagement)],
-                ["Avg engagements", AB(avgEngagements)],
-                ["Avg likes", AB(avgLikes)],
-                ["Avg plays", AB(avgPlays)],
-                ["Posts / week", formatPostsPerWeek(postsPerWeek)],
+                ["Followers", AB(followers), followers],
+                ["Engagement", formatEngagement(engagement), engagement],
+                ["Avg engagements", AB(avgEngagements), avgEngagements],
+                ["Avg likes", AB(avgLikes), avgLikes],
+                ["Avg plays", AB(avgPlays), avgPlays],
+                ["Posts / week", formatPostsPerWeek(postsPerWeek), postsPerWeek],
               ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
+            ).map(([label, value, exact]) => (
+              <div key={label} data-unavailable={creatorCardV2 && value === "—" ? true : undefined}
+                title={creatorCardV2 ? value === "—" ? "Not returned" : `${exact?.toLocaleString("en-US", { maximumFractionDigits: 8 })}${label === "Engagement" ? "%" : ""}` : undefined}>
                 <i>{label}</i>
-                <b>{value}</b>
+                <b>{value}</b>{creatorCardV2 && value === "—" && <small>Not returned</small>}
               </div>
             ))}
           </div>
@@ -454,7 +456,7 @@ export function DiscoverySuiteCreatorProfileTabs({
                     size="sm"
                     variant="outline"
                     className="tw-b tw-cp__pack-refresh"
-                    label="Run enrichment"
+                    platforms={identityCreator.platforms}
                     onStatusChange={onEnrichmentStatusChange}
                     onCreatorUpdated={onCreatorUpdated}
                   />

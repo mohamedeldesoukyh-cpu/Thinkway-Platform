@@ -41,6 +41,7 @@ export type RefreshCreatorMetricsOptions = {
   attempt?: number;
   jobId?: string | null;
   platformAccountId?: string | null;
+  platformAccountIds?: string[];
   scope?: import("@/lib/creator-enrichment/enabled").EnrichmentScope;
   isBulk?: boolean;
   dataSource?: "cached_snapshot" | "live_apify";

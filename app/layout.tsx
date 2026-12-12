@@ -124,6 +124,8 @@ export default function RootLayout({
         {/* Served separately because the shared application CSS is at its bundle budget. */}
         {/* eslint-disable-next-line @next/next/no-css-tags */}
         <link rel="stylesheet" href="/workspace-dark.css" precedence="workspace-theme" />
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        <link rel="stylesheet" href="/creator-card/v2.css" precedence="creator-card" />
         {/* iOS PWA splash screens (brand kit) */}
         <link
           rel="apple-touch-startup-image"

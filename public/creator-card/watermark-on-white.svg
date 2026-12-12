@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-label="Thinkway watermark">
+<defs>
+ <clipPath id="sq"><rect x="18" y="18" width="364" height="364" rx="108"/></clipPath>
+ <path id="band" d="M126 36 H274 A90 90 0 0 1 364 126 V274 A90 90 0 0 1 274 364 H126 A90 90 0 0 1 36 274 V126 A90 90 0 0 1 126 36 Z"/>
+</defs>
+<g fill="none" stroke="#1F4FE0" stroke-width="1.1">
+ <rect x="18" y="18" width="364" height="364" rx="108" stroke-opacity="0.220"/>
+ <rect x="28" y="28" width="344" height="344" rx="98" stroke-opacity="0.077" stroke-width=".8"/>
+ <g clip-path="url(#sq)"><circle cx="146" cy="200" r="58" stroke-opacity="0.220"/><circle cx="146" cy="200" r="80" stroke-opacity="0.176"/><circle cx="146" cy="200" r="102" stroke-opacity="0.132"/><circle cx="146" cy="200" r="124" stroke-opacity="0.092"/><circle cx="146" cy="200" r="146" stroke-opacity="0.062"/><rect x="228" y="142" width="82" height="116" rx="41" stroke-opacity="0.220"/><rect x="212" y="126" width="114" height="148" rx="57" stroke-opacity="0.154"/><rect x="196" y="110" width="146" height="180" rx="73" stroke-opacity="0.099"/>
+  <line x1="146" y1="18" x2="146" y2="382" stroke-opacity="0.055" stroke-dasharray="2 6"/>
+  <line x1="18" y1="200" x2="382" y2="200" stroke-opacity="0.055" stroke-dasharray="2 6"/>
+ </g>
+ <circle cx="146" cy="200" r="58" fill="#1F4FE0" fill-opacity="0.077" stroke="none"/>
+ <circle cx="146" cy="200" r="3" fill="#1F4FE0" fill-opacity="0.308" stroke="none"/>
+</g>
+<text font-family="Geist Mono, ui-monospace, monospace" font-size="8.5"  fill="#1F4FE0" fill-opacity="0.200"><textPath href="#band" textLength="1151.5" lengthAdjust="spacing">THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · THINKWAY · </textPath></text>
+</svg>

@@ -134,8 +134,12 @@ export async function enqueueCreatorEnrichmentImpl(
       }
     }
 
+    // An older worker must fail closed during a rolling release. It only reads the single-account field.
+    const jobPayload = payload.platformAccountIds
+      ? { ...payload, platformAccountId: "00000000-0000-0000-0000-000000000000" }
+      : payload;
     const job = await withTimeout(
-      queue.add(payload.trigger, payload, {
+      queue.add(payload.trigger, jobPayload, {
         priority: bullmqPriority(payload.priority),
         jobId,
         attempts: CREATOR_ENRICHMENT_JOB_ATTEMPTS,
