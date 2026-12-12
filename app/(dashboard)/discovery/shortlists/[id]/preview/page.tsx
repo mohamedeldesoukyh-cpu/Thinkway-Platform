@@ -20,6 +20,7 @@ import {
 } from "@/features/discovery/shortlists/export/shortlist-template";
 import { renderShortlistPreviewHtml } from "@/features/discovery/shortlists/export/render-shortlist-preview-html";
 import { getShortlistDetail } from "@/features/discovery/shortlists/queries";
+import { documentReturnPath } from "@/lib/navigation/document-return";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { metadataTitleForEntity, redirectToCanonicalEntityRoute } from "@/lib/routing/entity-page";
 import {
@@ -31,7 +32,7 @@ export const dynamic = "force-dynamic";
 
 type ShortlistPreviewPageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ template?: string; items?: string; platforms?: string }>;
+  searchParams: Promise<{ template?: string; items?: string; platforms?: string; documentTab?: string; returnTo?: string }>;
 };
 
 export async function generateMetadata({
@@ -64,6 +65,7 @@ export default async function ShortlistPreviewPage({
 }: ShortlistPreviewPageProps) {
   const { id: routeKey } = await params;
   const query = await searchParams;
+  const returnTo = documentReturnPath(typeof query.returnTo === "string" ? query.returnTo : undefined, "");
   const template = resolveShortlistTemplate(query.template);
   const itemIds = query.items
     ? query.items.split(",").map((value) => value.trim()).filter(Boolean)
@@ -101,6 +103,8 @@ export default async function ShortlistPreviewPage({
         ...(template !== "detailed" ? { template } : {}),
         ...(itemIds?.length ? { items: itemIds.join(",") } : {}),
         ...(platforms?.length ? { platforms: platforms.join(",") } : {}),
+        documentTab: query.documentTab === "1" ? "1" : undefined,
+        returnTo: returnTo || undefined,
       }
     );
   }
@@ -148,7 +152,7 @@ export default async function ShortlistPreviewPage({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <PageBackButton
-              fallbackHref={shortlistDetailPath({
+              fallbackHref={returnTo || shortlistDetailPath({
                 id: detail.id,
                 slug: detail.slug ?? null,
                 name: detail.name,
