@@ -61,6 +61,11 @@
 .creator-bank-card .cbd-mobile-identity{display:none}@media(max-width:600px){.creator-bank-card .cbd-header .cbd-mobile-identity{display:block;color:#0b52e0;font-weight:600;overflow-wrap:anywhere}}
 .creator-bank-card .cbd-account-actions { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
 .creator-bank-card .cbd-account-actions > label { flex: 1; min-width: 220px; }
+.creator-bank-card .cbd-account-actions > .cbd-confirm { flex: 0 1 auto; min-width: 0; }
+.creator-bank-card .cbd-saved-details { margin-top: 12px; }
+.creator-bank-card .cbd-saved-details dt { color: var(--cbd-muted); font-size: 11px; }
+.creator-bank-card .cbd-saved-details dd { margin: 0; overflow-wrap: anywhere; }
+.assignment-creator-bank.cc2-creator-bank .cbd-body { overflow: visible; scrollbar-gutter: auto; }
 .creator-bank-card .cbd-duplicate-link { display: inline-block; color: #004bff; font-weight: 600; text-decoration: underline; margin-top: 8px; }
 .creator-bank-card .cbd-field .cbd-inline-duplicate { display:block; padding:8px; margin-top:6px; border-radius:6px; font-size:11px; font-weight:400; text-transform:none; letter-spacing:normal; }
 .creator-bank-card .cbd-inline-duplicate a { display:inline-block; margin-left:6px; color:#004bff; text-decoration:underline; font-weight:600; }

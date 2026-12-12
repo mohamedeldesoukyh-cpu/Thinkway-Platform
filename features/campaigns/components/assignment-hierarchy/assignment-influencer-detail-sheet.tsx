@@ -586,7 +586,7 @@ export function AssignmentInfluencerDetailSheet({
           <section className="cc2-assignment">
             <h3><bdi>{campaignName}</bdi> <span>{assignmentReference}</span></h3>
             <Tabs defaultValue="participation">
-              <TabsList className="cc2-assignment-tabs">
+              <TabsList variant="line" aria-label="Assignment sections" className="cc2-assignment-tabs">
                 <TabsTrigger value="participation">Participation</TabsTrigger>
                 <TabsTrigger value="general">General</TabsTrigger>
                 <TabsTrigger value="social">Social data</TabsTrigger>
@@ -607,9 +607,6 @@ export function AssignmentInfluencerDetailSheet({
             </Tabs>
           </section>
         }
-        bankSlot={gates.showInternalFinancials && <div className="assignment-creator-bank cc2-assignment-bank">
-          <CrmAaibBankEditor creatorId={sharedCreatorId} creatorName={creatorName} details={{}} />
-        </div>}
         contextFooter={<>
           <span>Assignment context<strong>{assignmentReference}</strong></span>
           <div className="cc2-assignment-actions">

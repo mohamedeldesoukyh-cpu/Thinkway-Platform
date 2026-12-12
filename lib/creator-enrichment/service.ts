@@ -59,6 +59,7 @@ import { decideEnrichment, computeNextRefreshAt } from "./policy";
 import { shouldIncludeApifyProfilePosts } from "./apify-fetch-policy";
 import { resolveApifyAvatarPersistOptions } from "./enrichment-avatar-policy";
 import { syncEnrichmentAvatarToStorage } from "./enrichment-avatar-storage";
+import { storeRecentPublicationThumbnails } from "./enrichment-publication-thumbnails";
 import { mergeSourcedFields, type IncomingField } from "./merge";
 import { enrichmentUpdatedMeaningfulFields } from "./enrichment-metrics";
 import { accountsHaveUsableBaselineData, accountHasUsableBaselineData } from "./preview-baseline";
@@ -847,6 +848,14 @@ export async function runCreatorEnrichment(
       merged.updates.recent_publications = mergedPublications;
       merged.fieldSources.recent_publications = APIFY;
       merged.fieldsUpdated.push("recent_publications");
+    }
+
+    if (data.recentPublications.length > 0 && Array.isArray(merged.updates.recent_publications)) {
+      merged.updates.recent_publications = await storeRecentPublicationThumbnails(
+        supabase,
+        account.id,
+        mergedPublications
+      );
     }
 
     if (data.recentPublications.length > 0) {

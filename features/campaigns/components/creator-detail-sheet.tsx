@@ -3,8 +3,7 @@ import { CreatorCategoryEditor } from "@/features/discovery/components/creator-c
 import { sameCreatorIdentity } from "@/lib/creators/same-creator-identity";
 import { invalidateCreatorCard, loadCreatorCardPart, loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import { useRouter } from "next/navigation";
-import { DocumentWindowLink } from "@/components/navigation/document-window-link";
-import { vendorDetailPath } from "@/lib/routing/entity-paths";
+import dynamic from "next/dynamic";
 import { SimilarCreatorActions, type SimilarCreatorTarget } from "@/features/discovery/components/similar-creator-actions";
 import { stashCompareQueue } from "@/features/discovery/components/creator-compare/compare-storage";
 import { AddToShortlistDialog } from "@/features/discovery/shortlists/components/add-to-shortlist-dialog";
@@ -145,7 +144,6 @@ type Props = {
   workspaceLabel?: string;
   contextTabLabel?: string;
   contextFooter?: ReactNode;
-  bankSlot?: ReactNode;
   stackDepth?: number;
   creator: UnifiedCreatorResult | null;
   open: boolean;
@@ -207,6 +205,11 @@ type Props = {
  * separate drawer.
  */
 type DetailTab = "campaign" | "bank" | "overview" | "contact" | "publications" | "confidence" | "similar";
+
+const CreatorBankDetails = dynamic(
+  () => import("@/features/creator-payments/bank-editor").then(module => module.CrmAaibBankEditor),
+  { loading: () => <p role="status">Loading bank details…</p> }
+);
 
 const CREATOR_DETAIL_SHEET_STYLE = {
   width: `min(${Math.max(CREATOR_DETAIL_SHEET_MAX_WIDTH_PX, 920)}px, 100vw)`,
@@ -883,7 +886,6 @@ export function CreatorDetailSheet({
   workspaceLabel,
   contextTabLabel = "Campaign",
   contextFooter,
-  bankSlot,
   stackDepth = 0,
   onOpenChange,
   onAssign,
@@ -917,11 +919,7 @@ export function CreatorDetailSheet({
     creator?.default_metrics_platform_account_id ?? creator?.platforms[0]?.id ?? null
   );
   const [enrichmentStatus, setEnrichmentStatus] = useState<CreatorEnrichmentStatus>("never");
-  // `campaign` is a tab in the canonical pack layout only; the legacy sheet
-  // renders the slot as a block above Overview and has no such tab.
-  const [activeTab, setActiveTab] = useState<DetailTab>(
-    contextSlot && isDiscoveryPack ? "campaign" : "overview"
-  );
+  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [addPlatformOpen, setAddPlatformOpen] = useState(false);
   const [deletePlatformOpen, setDeletePlatformOpen] = useState(false);
   const [platformToDelete, setPlatformToDelete] = useState<UnifiedCreatorPlatform | null>(null);
@@ -1139,6 +1137,12 @@ export function CreatorDetailSheet({
 
   const displayCreator = projectCreatorPlatformView(activeCreator, selectedPlatformAccountId);
   const identityCreator = activeCreator;
+  const bankPanel = activeTab === "bank" && identityCreator.influencer_id ? (
+    <div className="assignment-creator-bank cc2-creator-bank">
+      <CreatorBankDetails key={identityCreator.influencer_id} creatorId={identityCreator.influencer_id}
+        creatorName={identityCreator.display_name} />
+    </div>
+  ) : null;
   const platforms = sortPlatformsStable(identityCreator.platforms);
   const selectedPlatform =
     platforms.find((p) => p.id === selectedPlatformAccountId) ?? platforms[0] ?? null;
@@ -1865,11 +1869,6 @@ export function CreatorDetailSheet({
   const packHeaderActions = (
     <>
       {creatorCardV2 ? packAssignmentButton : null}
-      {creatorCardV2 && identityCreator.influencer_id && !bankSlot && (
-        <DocumentWindowLink className="tw-b sm" href={vendorDetailPath(identityCreator.influencer_id) + "?tab=billing"}>
-          Bank details
-        </DocumentWindowLink>
-      )}
       {creatorCardV2 && profileUrl && <a className="tw-b sm cc2-mobile-platform-link" href={profileUrl} target="_blank" rel="noopener noreferrer">
         <ExternalLinkIcon size={16} aria-hidden /> {platformName ? "View on " + platformName : "View profile"}
       </a>}
@@ -1966,12 +1965,12 @@ export function CreatorDetailSheet({
               <>
                 {(
                   [
-                    ...(contextSlot ? ([["campaign", contextTabLabel]] as const) : []),
-                    ...(bankSlot ? ([["bank", "Bank details"]] as const) : []),
                     ["overview", "Overview"],
                     ["contact", "Contact"],
                     ["publications", "Publications"],
                     ["confidence", "Confidence"],
+                    ...(contextSlot ? ([["campaign", contextTabLabel]] as const) : []),
+                    ...(identityCreator.influencer_id ? ([["bank", "Bank details"]] as const) : []),
                   ] as ReadonlyArray<readonly [DetailTab, string]>
                 ).map(([id, label]) => (
                   <button
@@ -1986,7 +1985,7 @@ export function CreatorDetailSheet({
               </>
             }
             body={
-              activeTab === "bank" && bankSlot ? bankSlot : activeTab === "campaign" && contextSlot ? (
+              bankPanel ?? (activeTab === "campaign" && contextSlot ? (
                 <div className="creator-detail-sheet-context-slot">{contextSlot}</div>
               ) : (
                 <DiscoverySuiteCreatorProfileTabs includeSavedAnalytics={includeSavedAnalytics}
@@ -2016,7 +2015,7 @@ export function CreatorDetailSheet({
                 onEnrichmentStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
                   onCreatorUpdated={handleCreatorUpdated}
                 />
-              )
+              ))
             }
             similar={similar.map((item) => {
               const itemHandle = item.platforms[0]?.handle?.replace(/^@/, "") ?? null;
@@ -2253,6 +2252,9 @@ export function CreatorDetailSheet({
                 <TabsTrigger value="confidence" className={DETAIL_TAB_TRIGGER_CLASS}>
                   Confidence
                 </TabsTrigger>
+                {identityCreator.influencer_id && (
+                  <TabsTrigger value="bank" className={DETAIL_TAB_TRIGGER_CLASS}>Bank details</TabsTrigger>
+                )}
                 <TabsTrigger value="similar" className={cn(DETAIL_TAB_TRIGGER_CLASS, "lg:hidden")}>
                   Similar creators
                 </TabsTrigger>
@@ -2264,6 +2266,7 @@ export function CreatorDetailSheet({
           <div className="creator-detail-sheet-main min-h-0 flex-1">
             <div className="creator-detail-sheet-scroll min-h-0 min-w-0 flex-1 overflow-y-auto">
             {detailTabPanels}
+            {bankPanel && <TabsContent value="bank" className="mt-0 outline-none">{bankPanel}</TabsContent>}
           </div>
 
             <aside className="creator-detail-sheet-similar-rail hidden lg:flex">

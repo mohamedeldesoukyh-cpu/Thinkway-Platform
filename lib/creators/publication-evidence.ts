@@ -299,6 +299,17 @@ export function canonicalPublicationUrl(value: unknown): string | null {
 
 export type PublicationIdentityIssue = { kind: "conflict" | "ambiguous"; publication: CreatorRecentPublication };
 
+export function isStoredCreatorPublicationThumbnail(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" &&
+      url.pathname.startsWith("/storage/v1/object/public/creator-avatars/publication-thumbnails/");
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Deduplicate by a stable platform post id (or canonical URL fallback) and only
  * overlay meaningful incoming fields. Historical evidence can enrich a post but
@@ -351,10 +362,13 @@ export function mergeCreatorRecentPublications(
     const incomingCaptured = Date.parse(publication.source?.capturedAt ?? "");
     const refresh = options?.refresh && (!Number.isFinite(currentCaptured) ||
       !Number.isFinite(incomingCaptured) || incomingCaptured >= currentCaptured);
+    const storedThumbnail = isStoredCreatorPublicationThumbnail(current.thumbnail) ? current.thumbnail :
+      isStoredCreatorPublicationThumbnail(publication.thumbnail) ? publication.thumbnail : undefined;
     if (refresh) {
       // Live enrichment refreshes counters, captions and expiring media URLs.
       // Keep absent fields from the previous snapshot; historical imports stay additive.
-      output[index] = mergeValue(publication, current);
+      const merged = mergeValue(publication, current);
+      output[index] = storedThumbnail ? { ...merged, thumbnail: storedThumbnail } : merged;
       return;
     }
     const merged = Object.fromEntries(
@@ -378,7 +392,7 @@ export function mergeCreatorRecentPublications(
             ),
       ])
     ) as CreatorRecentPublication;
-    output[index] = merged;
+    output[index] = storedThumbnail ? { ...merged, thumbnail: storedThumbnail } : merged;
   };
 
   for (const publication of base) add(publication, true);
