@@ -91,6 +91,7 @@ export function DashboardShell({
           (workspaceNavActive || (hidePageHeader && showDiscoveryNav)) ? (
           <nav aria-label="Workspace sections" data-desktop-chrome className={cn(
             "hidden items-center gap-4 px-4 py-2 lg:flex",
+            workspaceNavActive && "thinkway-platform-v6-topbar--workspace-nav",
             headerClassName,
           )}>
             {hidePageHeader && showDiscoveryNav ? <DiscoveryTopNavTabs activeHref={discoveryNavActiveHref!} /> : null}
