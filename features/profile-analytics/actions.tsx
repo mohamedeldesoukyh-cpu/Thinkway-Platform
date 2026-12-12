@@ -109,12 +109,14 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" data-card-analytics={creatorCardLayout || undefined}>
       {!toolbarButtonClassName && <a className={creatorCardLayout ? "cc2-analytics-primary" : "font-semibold underline"} href={data.view + "?from=creator-card"}
-        target="_blank" rel="opener">View Profile Analytics</a>}
+        target="_blank" rel="opener">{creatorCardLayout ? "Profile analytics" : "View Profile Analytics"}</a>}
       {!creatorCardLayout && !toolbarButtonClassName && data.history && <Link className="underline" href={data.history}>Analytics History</Link>}
       {creatorCardLayout && (creatorOptions || data.history || canRequest) && <details className="cc2-overflow">
         <summary aria-label="Creator options">⋯</summary>
         <div>
+          {creatorOptions && <p className="cc2-menu-label">This account</p>}
           {creatorOptions}
+          {(data.history || canRequest) && <p className="cc2-menu-label">Analytics</p>}
           {data.history && <Link href={data.history}>Analytics History</Link>}
           {canRequest && !confirmation && <button type="button" disabled={busy} onClick={event => {
             event.currentTarget.closest("details")?.removeAttribute("open");

@@ -34,6 +34,7 @@ function invalidateCreatorPlatformCaches(creator: UnifiedCreatorResult): void {
  */
 export function useQuotationCreatorDetailSheet(options?: {
   quotationId?: string;
+  workspaceReference?: string;
   canAdd?: boolean;
   onCreatorPlatformsChanged?: () => void;
   /** Extra pools (e.g. linked shortlist creators) searched before network fetch. */
@@ -138,6 +139,7 @@ export function useQuotationCreatorDetailSheet(options?: {
     <CreatorDetailSheet
       similarTarget={options?.quotationId ? {kind: "quotation", id: options.quotationId, canAdd: options.canAdd} : undefined}
       key={requestRef.current}
+      workspaceReference={options?.workspaceReference}
       creator={pendingItem ? null : detailCreator}
       coreDetailLoaded={coreDetailLoaded}
       pendingIdentity={pendingItem ? {

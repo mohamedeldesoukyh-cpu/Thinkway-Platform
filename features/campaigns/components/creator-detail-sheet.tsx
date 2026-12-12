@@ -16,7 +16,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CreatorDetailSheetIdentityCard } from "@/features/campaigns/components/creator-detail-sheet-identity-card";
 import {
   DiscoverySuiteCreatorProfile,
-  buildDiscoveryPackCreatorMetaLine,
+  buildDiscoveryPackCreatorMeta,
   formatDiscoveryPackQuoteReference,
   formatDiscoveryPackRelativeAge,
 } from "@/features/discovery/components/design-system/discovery-suite-creator-profile";
@@ -139,6 +139,7 @@ export type CreatorDetailSheetPresentation = "sheet" | "discoveryPack";
 
 type Props = {
   similarTarget?: SimilarCreatorTarget;
+  workspaceReference?: string;
   stackDepth?: number;
   creator: UnifiedCreatorResult | null;
   open: boolean;
@@ -872,6 +873,7 @@ export function CreatorDetailSheet({
   creator,
   open,
   similarTarget,
+  workspaceReference,
   stackDepth = 0,
   onOpenChange,
   onAssign,
@@ -1347,6 +1349,11 @@ export function CreatorDetailSheet({
     normalizeInfluencerTier(identityCreator.role) ?? getInfluencerTier(followersForTier);
   const packInvestmentLabel =
     investmentRecommendation ?? (investmentScore != null ? "Scored" : "—");
+  const packMeta = buildDiscoveryPackCreatorMeta({
+    creator: identityCreator,
+    platformName: selectedPlatform ? platformLabel(selectedPlatform.platform) : null,
+    metricsLastSyncedAt: selectedPlatform?.metrics_last_synced_at ?? selectedPlatform?.last_synced_at ?? null,
+  });
   const packInvestmentSubline =
     investmentScore != null
       ? `Source confidence ${Math.round(displayCreator.source_confidence)}%`
@@ -1823,7 +1830,7 @@ export function CreatorDetailSheet({
         </button>
       )}
       {profileUrl ? (
-        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm"
+        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm cc2-open-platform"
           aria-label={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}
           title={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}>
           {creatorCardV2 ? <ExternalLinkIcon size={16} aria-hidden /> : (platformName ? `View on ${platformName}` : "View profile")}
@@ -1844,6 +1851,9 @@ export function CreatorDetailSheet({
   const packHeaderActions = (
     <>
       {creatorCardV2 ? packAssignmentButton : null}
+      {creatorCardV2 && profileUrl && <a className="tw-b sm cc2-mobile-platform-link" href={profileUrl} target="_blank" rel="noopener noreferrer">
+        <ExternalLinkIcon size={16} aria-hidden /> {platformName ? "View on " + platformName : "View profile"}
+      </a>}
       {canEditProfileUrl ? (
         <button type="button" className="tw-b sm" onClick={() => setEditProfileUrlOpen(true)}>
           Edit URL
@@ -1875,15 +1885,12 @@ export function CreatorDetailSheet({
             avatarUrl={packVm.avatarUrl}
             profileUrl={packVm.profileUrl}
             flagCode={packFlagCodes[0] ?? null}
-            metaLine={buildDiscoveryPackCreatorMetaLine({
-              creator: identityCreator,
-              platformName: selectedPlatform ? platformLabel(selectedPlatform.platform) : null,
-              metricsLastSyncedAt:
-                selectedPlatform?.metrics_last_synced_at ?? selectedPlatform?.last_synced_at ?? null,
-            })}
+            meta={packMeta}
+            metaLine={`${packMeta.location} · 0 collaborations · 0 with you · ${packMeta.freshness}`}
             investmentScore={investmentScore}
             investmentLabel={packInvestmentLabel}
             investmentSubline={packInvestmentSubline}
+            sourceConfidence={investmentScore != null ? Math.round(displayCreator.source_confidence) : undefined}
             eciLoading={eciLoading && !eciLoadingSkipped && investmentScore == null}
             onSkipEciLoading={() => setEciLoadingSkipped(true)}
             platforms={platforms.map((platform) => ({
@@ -1927,6 +1934,11 @@ export function CreatorDetailSheet({
             contextLabel={
               platformName ? `${platformName}${handle ? ` · ${handle}` : ""}` : "Creator"
             }
+            workspaceLabel={similarTarget?.kind === "quotation" ? "Quotation" : similarTarget?.kind === "shortlist" ? "Shortlist" : contextSlot ? "Campaign" : "Discovery"}
+            contextFooter={similarTarget?.kind === "quotation" && identityCreator.influencer_id ? <>
+              <span>Quotation context{workspaceReference ? <strong>{workspaceReference}</strong> : null}</span>
+              <button type="button" className="tw-b sm" onClick={() => setEditAveragePriceOpen(true)}>Set average price</button>
+            </> : null}
             secondaryActions={packSecondaryActions}
             headerActions={creatorCardV2 ? packHeaderActions : <>{packAssignmentButton}{packSecondaryActions}{packHeaderActions}</>}
             tabs={
@@ -1960,6 +1972,7 @@ export function CreatorDetailSheet({
                 identityCreator={identityCreator}
                 platformName={platformName}
                 platformKey={selectedPlatform?.platform ?? null}
+                metricSources={selectedPlatform?.preferred_metrics}
                 followers={
                   selectedPlatform?.follower_count ?? displayCreator.metrics.followers.value
                 }
@@ -1977,6 +1990,7 @@ export function CreatorDetailSheet({
                 onShowPublications={() => setActiveTab("publications")}
                 onEditContact={() => setEditContactOpen(true)}
                 onEditAveragePrice={() => setEditAveragePriceOpen(true)}
+                averagePriceInFooter={creatorCardV2 && similarTarget?.kind === "quotation" && Boolean(identityCreator.influencer_id)}
                 onEnrichmentStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
                   onCreatorUpdated={handleCreatorUpdated}
                 />
