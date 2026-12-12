@@ -1,10 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { MenuIcon } from "lucide-react";
-import { AppNavLink } from "@/components/navigation/app-nav-link";
-import { ThinkwayLogo } from "@/components/brand/thinkway-logo";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { SidebarBrand } from "./collapsible-app-sidebar";
+import { SidebarBrand, SidebarUtilities } from "./collapsible-app-sidebar";
 import { SidebarNavigationContent } from "./sidebar-navigation-content";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
@@ -24,9 +21,9 @@ export function MobileAppNavigation({ account }: { account: React.ReactNode }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  return <header className="mobile-app-navigation flex shrink-0 items-center justify-between gap-2 border-b bg-background px-3 py-2 lg:hidden">
+  return <div className="mobile-app-navigation fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-40 lg:hidden">
     <Sheet open={open} onOpenChange={value => { searchShortcut.current = false; setOpen(value); }}>
-      <SheetTrigger asChild><Button variant="ghost" size="icon" aria-label="Open main navigation"><MenuIcon /></Button></SheetTrigger>
+      <SheetTrigger asChild><Button className="size-11 shadow-md" size="icon" aria-label="Open main navigation"><MenuIcon /></Button></SheetTrigger>
       <SheetContent ref={drawer} side="left" className="tw-sb sb-mobile"
       onOpenAutoFocus={event => {
         // Opening navigation on touch devices should not summon the keyboard.
@@ -53,10 +50,9 @@ export function MobileAppNavigation({ account }: { account: React.ReactNode }) {
         <SheetTitle className="sr-only">Navigation</SheetTitle><SheetDescription className="sr-only">Browse all platform workspaces.</SheetDescription>
         <div className="sb__brand"><SidebarBrand /></div>
         <nav className="sb__navigation" aria-label="Main navigation"><SidebarNavigationContent focusRequest={focusRequest} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} /></nav>
+        <SidebarUtilities onOpenHelp={() => setOpen(false)} />
         <div className="sb__acct">{account}</div>
       </SheetContent>
     </Sheet>
-    <AppNavLink href="/" aria-label="Thinkway home"><ThinkwayLogo compact className="mb-0" /></AppNavLink>
-    <div className="flex items-center gap-2"><ThemeToggle />{account}</div>
-  </header>;
+  </div>;
 }

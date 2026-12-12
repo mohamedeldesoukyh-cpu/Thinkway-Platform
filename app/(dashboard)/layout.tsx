@@ -43,7 +43,7 @@ export default function DashboardLayout({
               <DashboardSidebarAuth />
             </Suspense>
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-all duration-300 ease-in-out">
-              <Suspense fallback={null}><MobileAppNavigation account={<DashboardShellUserSlot compact inSidebar={false} />} /></Suspense>
+              <Suspense fallback={null}><MobileAppNavigation account={<DashboardShellUserSlot inSidebar />} /></Suspense>
               <WorkspacePageControls welcomeHref="/explore?welcome=1" />
               <NavigationLoadingProvider>
                 <Suspense fallback={<ThinkwayRouteLoading />}>

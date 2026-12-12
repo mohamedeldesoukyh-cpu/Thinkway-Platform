@@ -6,6 +6,10 @@
 }
 
 @media screen {
+  .workspace-page-controls:has(~ [data-dashboard-shell-root] > .profile-analytics-main) {
+    display: none;
+  }
+
   [data-report-toolbar] > :first-child {
     align-items: center;
     gap: 6px 12px;
