@@ -4,7 +4,8 @@ export function documentTabDestination(href: string, origin: string): string {
   if (url.origin !== origin) return href;
   const invoice = url.pathname.startsWith('/billing/invoices/');
   const voucher = url.pathname === '/accounting' && ['#journals', '#receipts', '#payments'].includes(url.hash);
-  if (!invoice && !voucher) return href;
+  const preview = /\/preview\/?$/.test(url.pathname) && !url.pathname.startsWith('/api/');
+  if (!invoice && !voucher && !preview) return href;
   url.searchParams.set('documentTab', '1');
   return url.toString();
 }
