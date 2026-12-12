@@ -10,10 +10,22 @@
     align-items: center;
     gap: 6px 12px;
     padding-block: 6px;
+    padding-inline: clamp(8px, 2vw, 16px);
+    border: 0;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(120deg, #0d215b, #173b91);
+    color: #edf3ff;
     font-size: 13px;
   }
 
+  [data-report-toolbar] > :first-child :is(a, strong) { color: inherit; }
   [data-report-toolbar] > :first-child > :last-child { gap: 4px 6px; }
+  [data-report-toolbar] > :first-child :focus-visible { outline-color: #e2ebff; }
+  [data-report-toolbar] > :first-child > :last-child a:not([download]) {
+    border-color: #a8c4ff72;
+    background: #ffffff15;
+    color: #fff;
+  }
 
   [data-report-toolbar] > :first-child > :last-child :is(a, button) {
     box-sizing: border-box;
@@ -23,14 +35,23 @@
     line-height: 1.25;
   }
 
-  [data-report-window-controls] { display: inline-flex; align-items: center; gap: 3px; }
+  [data-report-window-controls] { display: inline-flex; align-items: center; flex: none; gap: 3px; }
   [data-report-toolbar] [data-report-window-controls] :is(button, a) {
     inline-size: 33px;
     padding: 0;
+    border-color: #a8c4ff72;
+    background: #ffffff15;
+    color: #fff;
     font-size: 18px;
     line-height: 1;
   }
-  [data-report-window-controls] [aria-pressed="true"] { background: var(--blue-soft); color: var(--blue-strong); }
+  [data-report-toolbar] [data-report-window-controls] :is(:hover, [aria-pressed="true"]) { background: #ffffff35; }
+  [data-report-toolbar] > :first-child [data-report-window-controls] a[aria-label="Close report"] {
+    border-color: #ff9ea481;
+    background: #ff6e751f;
+    color: #ffadb1;
+  }
+  [data-report-toolbar] [data-report-window-controls] a[aria-label="Close report"]:hover { background: #ff6e7540; }
   [data-analytics-print][data-report-window="minimized"] > :last-child,
   [data-analytics-print][data-report-window="minimized"] > header > :not(:first-child) { display: none; }
   [data-analytics-print][data-report-window="maximized"] [data-profile-analytics-report] { max-inline-size: none; }
@@ -82,5 +103,7 @@
     [data-report-cover-brand] img { height: 17px; }
     [data-report-toolbar] > :first-child > :last-child :is(a, button) { min-block-size: 44px; }
     [data-report-toolbar] [data-report-window-controls] :is(button, a) { inline-size: 44px; }
+    [data-report-toolbar] > :first-child > :last-child { flex: 1 1 100%; }
+    [data-report-window-controls] { margin-inline-start: auto; }
   }
 }
