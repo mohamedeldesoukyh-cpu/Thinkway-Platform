@@ -123,6 +123,14 @@
   justify-content: space-between;
   margin-block: var(--cc-s-4) var(--cc-s-2);
 }
+[data-creator-card="drawer"] .cc2-mobile-about { display: none; }
+[data-creator-card="drawer"] .cc2-summary:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-s-2);
+  margin-block-end: var(--cc-s-3);
+  align-items: center;
+}
 [data-creator-card="drawer"] .cc2-profile-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -347,7 +355,7 @@
     width: 100%;
     height: 100dvh;
     padding-bottom: calc(var(--cc-btn-h-touch) + var(--cc-s-5) + env(safe-area-inset-bottom));
-    overflow: auto;
+    overflow: hidden auto;
     border-radius: 0;
   }
   .discovery-suite.tw-cp-root[data-creator-card="drawer"] :is(.tw-cp__l, .tw-cp__m, .tw-cp__r, .tw-cp__b) {
@@ -355,10 +363,30 @@
     max-height: none;
     overflow: visible;
   }
-  .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l { padding: var(--cc-s-4) var(--cc-s-5); }
+  .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l { padding: var(--cc-s-4) var(--cc-s-5); overflow: clip; }
   .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l::after { display: none; }
   .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__av { width: var(--cc-avatar-l); height: var(--cc-avatar-l); }
   .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l h2 { font-size: var(--cc-fs-title); }
+  .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l > .tw-cp__av {
+    position: absolute;
+    inset: var(--cc-s-4) auto auto var(--cc-s-5);
+  }
+  .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l > :is(h2, .hd, .mt) {
+    margin-inline-start: calc(var(--cc-avatar-l) + var(--cc-s-3));
+  }
+  .discovery-suite.tw-cp-root[data-creator-card="drawer"] .tw-cp__l > .cc2-verified {
+    margin: 0 0 var(--cc-s-1) calc(var(--cc-avatar-l) + var(--cc-s-3));
+  }
+  [data-creator-card="drawer"] .cc2-mobile-about {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cc-btn-h-touch);
+    border: 0;
+    background: transparent;
+    color: var(--cc-on-brand);
+    text-decoration: underline;
+  }
+  [data-creator-card="drawer"] .cc2-about[data-expanded="false"] { display: none; }
   .discovery-suite.tw-cp-root[data-creator-card="drawer"] .cc2-window {
     position: fixed;
     inset: 0 0 auto 0;

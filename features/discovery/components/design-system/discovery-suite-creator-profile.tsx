@@ -297,6 +297,8 @@ export function DiscoverySuiteCreatorProfile({
   const [size, setSize] = useState<"default" | "minimized" | "maximized">("default");
   const [editingProfile, setEditingProfile] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [showMobileAbout, setShowMobileAbout] = useState(false);
+  const [analyticsSummaryHost, setAnalyticsSummaryHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -353,7 +355,7 @@ export function DiscoverySuiteCreatorProfile({
 
   const analytics = platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
     <ProfileAnalyticsActions key={platform.id} accountId={platform.id} creatorCardLayout={creatorCardV2}
-      creatorOptions={creatorCardV2 ? headerActions : undefined} />
+      creatorOptions={creatorCardV2 ? headerActions : undefined} summaryHost={analyticsSummaryHost} />
   ));
   const platformPicker = (
     <div className="tw-chips2 cc2-platforms" aria-label="Linked platforms">
@@ -437,6 +439,9 @@ export function DiscoverySuiteCreatorProfile({
             />
 
             {!creatorCardV2 && platformPicker}
+            {creatorCardV2 && <button type="button" className="cc2-mobile-about" aria-expanded={showMobileAbout}
+              onClick={() => setShowMobileAbout(value => !value)}>About creator</button>}
+            <div className="cc2-about" data-expanded={showMobileAbout}>
             {creatorCardV2 && <>
               <div className="cc2-profile-heading">
                 <strong>Profile</strong>
@@ -512,6 +517,7 @@ export function DiscoverySuiteCreatorProfile({
                 </div>
               ))}
             </div>
+            </div>
           </div>
 
           <div className="tw-cp__m">
@@ -546,7 +552,10 @@ export function DiscoverySuiteCreatorProfile({
               </>}
             </div>
             <div className="tw-cp__t">{tabs}</div>
-            <div className="tw-cp__b">{body}</div>
+            <div className="tw-cp__b">
+              {creatorCardV2 && <div className="cc2-summary" ref={setAnalyticsSummaryHost} />}
+              {body}
+            </div>
           </div>
 
           <div className="tw-cp__r">

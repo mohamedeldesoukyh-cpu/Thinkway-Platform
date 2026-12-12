@@ -1818,16 +1818,16 @@ export function CreatorDetailSheet({
         </button>
       )}
       {profileUrl ? (
-        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm">
-          {platformName ? `View on ${platformName}` : "View profile"}
+        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm"
+          aria-label={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}
+          title={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}>
+          {creatorCardV2 ? <ExternalLinkIcon size={16} aria-hidden /> : (platformName ? `View on ${platformName}` : "View profile")}
         </a>
       ) : null}
     </>
   );
 
-  const packHeaderActions = (
-    <>
-      {canAssign ? (
+  const packAssignmentButton = canAssign ? (
         <button
           type="button"
           className="tw-b sm"
@@ -1835,7 +1835,10 @@ export function CreatorDetailSheet({
         >
           {assignLabel}
         </button>
-      ) : null}
+      ) : null;
+  const packHeaderActions = (
+    <>
+      {creatorCardV2 ? packAssignmentButton : null}
       {canEditProfileUrl ? (
         <button type="button" className="tw-b sm" onClick={() => setEditProfileUrlOpen(true)}>
           Edit URL
@@ -1920,7 +1923,7 @@ export function CreatorDetailSheet({
               platformName ? `${platformName}${handle ? ` · ${handle}` : ""}` : "Creator"
             }
             secondaryActions={packSecondaryActions}
-            headerActions={creatorCardV2 ? packHeaderActions : <>{packSecondaryActions}{packHeaderActions}</>}
+            headerActions={creatorCardV2 ? packHeaderActions : <>{packAssignmentButton}{packSecondaryActions}{packHeaderActions}</>}
             tabs={
               <>
                 {(

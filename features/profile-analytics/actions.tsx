@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type Summary = {
@@ -22,7 +23,7 @@ const statusLabels: Record<string, string> = {
   cancelled: "Analysis cancelled",
 };
 
-export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbarButtonClassName, reprocessOnly = false, creatorCardLayout = false, creatorOptions }: { accountId: string; reprocessRequestId?: string; toolbarButtonClassName?: string; reprocessOnly?: boolean; creatorCardLayout?: boolean; creatorOptions?: ReactNode }) {
+export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbarButtonClassName, reprocessOnly = false, creatorCardLayout = false, creatorOptions, summaryHost }: { accountId: string; reprocessRequestId?: string; toolbarButtonClassName?: string; reprocessOnly?: boolean; creatorCardLayout?: boolean; creatorOptions?: ReactNode; summaryHost?: HTMLElement | null }) {
   const router = useRouter();
   const [data, setData] = useState<Summary>();
   const [confirmation, setConfirmation] = useState<{
@@ -94,6 +95,17 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     <p>{[["following", "following"], ["postsCount", "posts"]].map(([key,label]) => typeof data.summary?.[key] === "number"
       ? new Intl.NumberFormat().format(data.summary[key] as number) + " " + label : null).filter(Boolean).join(" · ")}</p>
   </>;
+  const reportSummary = !toolbarButtonClassName && <>
+    {data.analyzedAt && <span data-card-provenance={creatorCardLayout || undefined} className="basis-full text-xs text-muted-foreground">
+      Phyllo · {new Date(data.analyzedAt).toLocaleDateString()}
+      {typeof followers === "number" && " · " + new Intl.NumberFormat().format(followers) + (data.summary?.followers == null ? " subscribers" : " followers")}
+    </span>}
+    {savedSummary && (creatorCardLayout
+      ? <details className="cc2-saved-summary basis-full space-y-1 text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Saved analytics summary</summary>{savedSummary}
+        </details>
+      : <div className="basis-full space-y-1 text-xs text-muted-foreground">{savedSummary}</div>)}
+  </>;
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" data-card-analytics={creatorCardLayout || undefined}>
       {!toolbarButtonClassName && <a className={creatorCardLayout ? "cc2-analytics-primary" : "font-semibold underline"} href={data.view + "?from=creator-card"}
@@ -138,14 +150,7 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
           </DialogFooter>
         </DialogContent>}
       </Dialog>
-      {!toolbarButtonClassName && data.analyzedAt && <span data-card-provenance={creatorCardLayout || undefined} className="basis-full text-xs text-muted-foreground">Phyllo · {new Date(data.analyzedAt).toLocaleDateString()}
-        {typeof followers === "number" && " · " + new Intl.NumberFormat().format(followers) + (data.summary?.followers == null ? " subscribers" : " followers")}
-      </span>}
-      {!toolbarButtonClassName && savedSummary && (creatorCardLayout
-        ? <details className="cc2-saved-summary basis-full space-y-1 text-xs text-muted-foreground">
-            <summary className="cursor-pointer">Saved analytics summary</summary>{savedSummary}
-          </details>
-        : <div className="basis-full space-y-1 text-xs text-muted-foreground">{savedSummary}</div>)}
+      {creatorCardLayout && summaryHost ? createPortal(reportSummary, summaryHost) : reportSummary}
       {reprocessRequestId && <button type="button" disabled={busy} className="rounded-md border px-3 py-1.5" onClick={() => void submit("reprocess")}>Reprocess saved analytics</button>}
       {notice && <span role="status">{notice}</span>}
       {!confirmation && (error || inProgress || (data.job && (data.job.state !== "published" || jobId) && statusLabels[data.job.state])) && <span className="basis-full" role="status">
