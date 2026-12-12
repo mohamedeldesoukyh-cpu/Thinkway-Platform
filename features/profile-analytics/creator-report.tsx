@@ -73,7 +73,12 @@ export function CreatorReport({ name, panels, initialAccountId, platformsUnavail
       </span></>,
   }));
 
-  return <CreatorPlatformTabs panels={entries} initialAccountId={initialAccountId} closeHref={closeHref} openedFromCard={openedFromCard}
+  return <CreatorPlatformTabs panels={entries} initialAccountId={initialAccountId}
+    windowControls={<div role="group" aria-label="Report window controls" data-report-window-controls>
+      <button className={styles.outlineButton} type="button" data-report-resize="minimized" aria-label="Minimize report" aria-pressed="false" title="Minimize report">−</button>
+      <button className={styles.outlineButton} type="button" data-report-resize="maximized" aria-label="Maximize report" aria-pressed="false" title="Maximize report">□</button>
+      <a className={styles.outlineButton} href={closeHref} data-report-close={openedFromCard ? "creator-card" : undefined} aria-label="Close report" title="Close report">×</a>
+    </div>}
     options={<><option value="">All platforms</option>{panels.map(panel =>
       <option key={panel.id} value={panel.id}>{panel.label}</option>)}</>}
     notice={platformsUnavailable && <p role="status" className={styles.caption}>Other linked platforms are temporarily unavailable.</p>}
