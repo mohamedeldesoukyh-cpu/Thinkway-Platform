@@ -3,6 +3,20 @@ import { bankDetails, type BankDetails } from './model';
 export function isEmptyBank(bank: BankDetails) {
     return Object.entries(bank).every(([key, value]) => key === 'registered' ? value === false : typeof value === 'string' && !value.trim());
 }
+
+/** Return display fields only when the viewer may read, but cannot edit, bank accounts. */
+export function summarizeBankForReadOnly(bank: BankDetails): BankDetails {
+    const lastDigits = (value: string) => value.length > 4 ? value.slice(-4) : value ? '••••' : '';
+    return {
+        ...bankDetails(),
+        bank_name: bank.bank_name,
+        beneficiary_name: bank.beneficiary_name,
+        currency: bank.currency,
+        iban: lastDigits(bank.iban),
+        account_number: lastDigits(bank.account_number),
+        registered: bank.registered,
+    };
+}
 export const duplicateFieldLabels = { nickname: 'AAIB beneficiary nickname', iban: 'IBAN', account_number: 'Account number', beneficiary_name: 'Beneficiary name', email: 'Advice email', mobile: 'Mobile' } as const;
 export type BankDuplicate = { account_id: string; creator_id: string; creator_name: string; field: keyof typeof duplicateFieldLabels };
 export type BankDraft = { bank: BankDetails; accountMode: string; routeMode: string; makeDefault: boolean; updatedAt: number };

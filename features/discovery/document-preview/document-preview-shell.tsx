@@ -362,7 +362,9 @@ export function DocumentPreviewShell({
               </Button>
             </div>
             {toolbarRight}
-            <PreviewWindowControls blueHeader={contained} maximized={maximized} minimized={minimized} onMinimize={()=>setMinimized(v=>!v)} onToggle={()=>{setMaximized(minimized || !maximized);setMinimized(false);}} closeHref={closeHref}/>
+            <div data-workspace-preview>
+              <PreviewWindowControls blueHeader={contained} maximized={maximized} minimized={minimized} onMinimize={()=>setMinimized(v=>!v)} onToggle={()=>{setMaximized(minimized || !maximized);setMinimized(false);}} closeHref={closeHref}/>
+            </div>
           </div>
         </div>
       </div>

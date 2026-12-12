@@ -6,6 +6,7 @@ import {
   normalizeCreatorPublicationEvidence,
 } from "./publication-evidence";
 import type { CreatorRecentPublication } from "./types";
+import { creatorRecentPublicationDisplayUrl } from "./recent-publication-thumb";
 
 function publication(postId: string, capturedAt: string): CreatorRecentPublication {
   return {
@@ -34,6 +35,15 @@ test("new publications lead the feed while older evidence and updated counts are
   assert.deepEqual(result.map(row => row.platformPostId), ["new", "old"]);
   assert.equal(result[1].likes, 30);
   assert.equal(old.likes, 10);
+});
+
+test("publication refresh keeps the stored cover while applying fresh post metrics", () => {
+  const stored = "https://storage.example.com/storage/v1/object/public/creator-avatars/publication-thumbnails/a/post.jpg";
+  const previous = { ...publication("post", "2026-12-10"), thumbnail: stored, likes: 10 };
+  const incoming = { ...publication("post", "2026-12-11"), thumbnail: "https://cdninstagram.com/post.jpg?oe=expired", likes: 20 };
+  const [merged] = mergeCreatorRecentPublications([previous], [incoming], undefined, { refresh: true });
+  assert.equal(merged.likes, 20);
+  assert.equal(creatorRecentPublicationDisplayUrl({ ...merged, displayUrl: incoming.thumbnail }), stored);
 });
 
 test("normalizes rich Apify publication evidence with stable source identity", () => {
