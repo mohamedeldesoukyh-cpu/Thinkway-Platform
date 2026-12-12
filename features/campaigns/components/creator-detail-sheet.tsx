@@ -3,7 +3,7 @@ import { CreatorCategoryEditor } from "@/features/discovery/components/creator-c
 import { sameCreatorIdentity } from "@/lib/creators/same-creator-identity";
 import { invalidateCreatorCard, loadCreatorCardPart, loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import { useRouter } from "next/navigation";
-import { CrmAaibBankEditor } from "@/features/creator-payments/bank-editor";
+import dynamic from "next/dynamic";
 import { SimilarCreatorActions, type SimilarCreatorTarget } from "@/features/discovery/components/similar-creator-actions";
 import { stashCompareQueue } from "@/features/discovery/components/creator-compare/compare-storage";
 import { AddToShortlistDialog } from "@/features/discovery/shortlists/components/add-to-shortlist-dialog";
@@ -205,6 +205,11 @@ type Props = {
  * separate drawer.
  */
 type DetailTab = "campaign" | "bank" | "overview" | "contact" | "publications" | "confidence" | "similar";
+
+const CreatorBankDetails = dynamic(
+  () => import("@/features/creator-payments/bank-editor").then(module => module.CrmAaibBankEditor),
+  { loading: () => <p role="status">Loading bank details…</p> }
+);
 
 
 const CREATOR_DETAIL_SHEET_STYLE = {
@@ -1135,7 +1140,7 @@ export function CreatorDetailSheet({
   const identityCreator = activeCreator;
   const bankPanel = activeTab === "bank" && identityCreator.influencer_id ? (
     <div className="assignment-creator-bank cc2-creator-bank">
-      <CrmAaibBankEditor key={identityCreator.influencer_id} creatorId={identityCreator.influencer_id}
+      <CreatorBankDetails key={identityCreator.influencer_id} creatorId={identityCreator.influencer_id}
         creatorName={identityCreator.display_name} />
     </div>
   ) : null;

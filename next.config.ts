@@ -111,7 +111,7 @@ const nextConfig: NextConfig = {
   // Tree-shake barrel imports on critical client paths (sidebar, discovery, sheets).
   experimental: {
     // Merge small production fragments while retaining on-demand feature chunks.
-    turbopackChunking: { minChunkSize: 49000, requestCost: 165000, firstPageLoadPriority: 0 },
+    turbopackChunking: { minChunkSize: 55000, maxChunkCountPerGroup: 36, requestCost: 165000, firstPageLoadPriority: 0 },
     // Share styles across routes without repeating whole stylesheet groups.
     cssChunking: "graph",
     optimizePackageImports: [
