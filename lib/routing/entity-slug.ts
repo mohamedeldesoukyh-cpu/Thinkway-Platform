@@ -45,7 +45,12 @@ export type ParsedEntityRouteKey =
 
 /** Parse a dynamic `[id]` route segment into lookup hints. */
 export function parseEntityRouteKey(routeKey: string): ParsedEntityRouteKey {
-  const key = decodeURIComponent(routeKey).trim();
+  let key: string;
+  try {
+    key = decodeURIComponent(routeKey).trim();
+  } catch {
+    return { kind: "empty" };
+  }
   if (!key) return { kind: "empty" };
 
   const uuidRe =

@@ -59,6 +59,7 @@ import { decideEnrichment, computeNextRefreshAt } from "./policy";
 import { shouldIncludeApifyProfilePosts } from "./apify-fetch-policy";
 import { resolveApifyAvatarPersistOptions } from "./enrichment-avatar-policy";
 import { syncEnrichmentAvatarToStorage } from "./enrichment-avatar-storage";
+import { storeRecentPublicationThumbnails } from "./enrichment-publication-thumbnails";
 import { mergeSourcedFields, type IncomingField } from "./merge";
 import { enrichmentUpdatedMeaningfulFields } from "./enrichment-metrics";
 import { accountsHaveUsableBaselineData, accountHasUsableBaselineData } from "./preview-baseline";
@@ -473,14 +474,22 @@ export async function runCreatorEnrichment(
     .eq("influencer_id", payload.influencerId);
 
   if (accountsError) throw new Error(accountsError.message);
-  const accounts = dedupePlatformAccountsForEnrichment(
-    (accountsData ?? []) as PlatformAccountRow[]
-  );
+  const linkedAccounts = (accountsData ?? []) as PlatformAccountRow[];
+  const selectedIds = payload.platformAccountIds ??
+    (payload.platformAccountId ? [payload.platformAccountId] : null);
+  const selectedAccounts = selectedIds
+    ? linkedAccounts.filter((account) => selectedIds.includes(account.id))
+    : linkedAccounts;
+  const accounts = dedupePlatformAccountsForEnrichment(selectedAccounts);
 
   const allFieldsUpdated: string[] = [];
   let anyApifyAvailable = false;
   let anySuccess = false;
-  let topFollowers = 0;
+  let topFollowers = selectedIds
+    ? linkedAccounts.reduce((max, account) => selectedIds.includes(account.id)
+      ? max
+      : Math.max(max, account.follower_count ?? 0), 0)
+    : 0;
   let lastApifyRunId: string | null = null;
   const errors: string[] = [];
   const freshProviderCategories: string[] = [];
@@ -513,10 +522,6 @@ export async function runCreatorEnrichment(
   let cachedMetricsReused = false;
 
   for (const account of accounts) {
-    if (payload.platformAccountId && account.id !== payload.platformAccountId) {
-      continue;
-    }
-
     const profileUrl = profileUrlFor(account);
     const platformKey = normalizeSocialPlatform(account.platform);
     const username = account.username ?? account.handle;
@@ -845,11 +850,19 @@ export async function runCreatorEnrichment(
       merged.fieldsUpdated.push("recent_publications");
     }
 
+    if (data.recentPublications.length > 0 && Array.isArray(merged.updates.recent_publications)) {
+      merged.updates.recent_publications = await storeRecentPublicationThumbnails(
+        supabase,
+        account.id,
+        mergedPublications
+      );
+    }
+
     if (data.recentPublications.length > 0) {
-      logCreatorEnrichment("Sample recent publication", {
+      logCreatorEnrichment("Recent publications received", {
         influencerId: payload.influencerId,
         platform: platformKey,
-        samplePublication: data.recentPublications[0],
+        count: data.recentPublications.length,
       });
     }
 
@@ -1158,12 +1171,12 @@ export async function runCreatorEnrichment(
     creatorRow.country_code,
     rollupCountryCodes
   );
-  const audienceCountries = accounts
+  const audienceCountries = linkedAccounts
     .map((account) => account.audience_country)
     .filter((value): value is string => Boolean(value?.trim()));
   const profileDetailsSatisfied =
     hasUsableFollowerCount(topFollowers) ||
-    accounts.some((account) => hasUsableFollowerCount(account.follower_count));
+    linkedAccounts.some((account) => hasUsableFollowerCount(account.follower_count));
   const previousAvailability = (creatorRow.metadata?.country_availability ??
     "unknown") as CountryAvailability;
   const countryAvailability = resolveCountryAvailabilityAfterDetails({

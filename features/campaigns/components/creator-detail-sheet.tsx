@@ -1,8 +1,11 @@
 "use client";
 import { CreatorCategoryEditor } from "@/features/discovery/components/creator-category-editor";
 import { sameCreatorIdentity } from "@/lib/creators/same-creator-identity";
-import { loadCreatorProfile } from "@/features/discovery/lib/load-creator-profile";
+import { invalidateCreatorCard, loadCreatorCardPart, loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import { useRouter } from "next/navigation";
+import { DocumentWindowLink } from "@/components/navigation/document-window-link";
+import { vendorDetailPath } from "@/lib/routing/entity-paths";
+import type { loadCreatorBankAccounts } from "@/features/creator-payments/actions";
 import { SimilarCreatorActions, type SimilarCreatorTarget } from "@/features/discovery/components/similar-creator-actions";
 import { stashCompareQueue } from "@/features/discovery/components/creator-compare/compare-storage";
 import { AddToShortlistDialog } from "@/features/discovery/shortlists/components/add-to-shortlist-dialog";
@@ -16,7 +19,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CreatorDetailSheetIdentityCard } from "@/features/campaigns/components/creator-detail-sheet-identity-card";
 import {
   DiscoverySuiteCreatorProfile,
-  buildDiscoveryPackCreatorMetaLine,
+  buildDiscoveryPackCreatorMeta,
   formatDiscoveryPackQuoteReference,
   formatDiscoveryPackRelativeAge,
 } from "@/features/discovery/components/design-system/discovery-suite-creator-profile";
@@ -124,6 +127,7 @@ import { resolvePrimaryProfileUrl } from "@/lib/discovery/profile-url";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
 import { formatPricing, parseRateCard } from "@/features/vendors/utils";
 import { cn } from "@/lib/utils";
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
 import { toast } from "sonner";
 import { RestoreCreatorIdentityButton } from "@/features/discovery/delete-platform/restore-identity-button";
 import { CreatorMergeHistoryButton } from "@/features/discovery/merge-creators/history-button";
@@ -138,6 +142,11 @@ export type CreatorDetailSheetPresentation = "sheet" | "discoveryPack";
 
 type Props = {
   similarTarget?: SimilarCreatorTarget;
+  workspaceReference?: string;
+  workspaceLabel?: string;
+  contextTabLabel?: string;
+  contextFooter?: ReactNode;
+  bankSlot?: ReactNode;
   stackDepth?: number;
   creator: UnifiedCreatorResult | null;
   open: boolean;
@@ -198,7 +207,38 @@ type Props = {
  * its own Home area inside the canonical profile shell rather than in a
  * separate drawer.
  */
-type DetailTab = "campaign" | "overview" | "contact" | "publications" | "confidence" | "similar";
+type DetailTab = "campaign" | "bank" | "overview" | "contact" | "publications" | "confidence" | "similar";
+
+function CreatorBankSummary({ creatorId }: { creatorId: string }) {
+  const [result, setResult] = useState<Awaited<ReturnType<typeof loadCreatorBankAccounts>>>();
+  useEffect(() => {
+    const request = new AbortController();
+    const search = new URLSearchParams({ creatorId, view: "summary" });
+    void fetch(`/api/creator-bank-accounts?${search}`, { cache: "no-store", signal: request.signal })
+      .then(response => response.json())
+      .then(value => { if (!request.signal.aborted) setResult(value); })
+      .catch(() => {
+        if (!request.signal.aborted) setResult({ ok: false, message: "Bank details could not be loaded." });
+      });
+    return () => request.abort();
+  }, [creatorId]);
+
+  if (!result) return <p role="status">Loading bank details…</p>;
+  if (!result.ok) return <p role="alert">{result.message}</p>;
+  return <section className="cc2-bank-summary" aria-label="Creator bank details">
+    <h3>Saved bank accounts</h3>
+    {result.accounts.length ? <ul>{result.accounts.map(({ id, isDefault, bank }) => (
+      <li key={id}>
+        <strong>{bank.bank_name || "Bank account"}</strong>
+        <span>{[bank.beneficiary_name, bank.currency, (bank.iban || bank.account_number) && `•••• ${bank.iban || bank.account_number}`, isDefault && "Default"].filter(Boolean).join(" · ")}</span>
+      </li>
+    ))}</ul> : <p>{result.defaultBank.iban || result.defaultBank.account_number
+      ? [result.defaultBank.bank_name, result.defaultBank.currency, `•••• ${result.defaultBank.iban || result.defaultBank.account_number}`].filter(Boolean).join(" · ")
+      : "No bank accounts saved."}</p>}
+    {result.canEdit && <DocumentWindowLink className="tw-b sm" href={vendorDetailPath(creatorId) + "?tab=billing"}>Manage bank details</DocumentWindowLink>}
+  </section>;
+}
+
 
 const CREATOR_DETAIL_SHEET_STYLE = {
   width: `min(${Math.max(CREATOR_DETAIL_SHEET_MAX_WIDTH_PX, 920)}px, 100vw)`,
@@ -482,7 +522,7 @@ function ContactPanel({
                 enrichmentStatus={enrichmentStatus}
                 size="sm"
                 variant="outline"
-                label="Run enrichment"
+                platforms={identityCreator.platforms}
                 onStatusChange={onEnrichmentStatusChange}
                 onCreatorUpdated={onCreatorUpdated}
               />
@@ -871,6 +911,11 @@ export function CreatorDetailSheet({
   creator,
   open,
   similarTarget,
+  workspaceReference,
+  workspaceLabel,
+  contextTabLabel = "Campaign",
+  contextFooter,
+  bankSlot,
   stackDepth = 0,
   onOpenChange,
   onAssign,
@@ -904,11 +949,7 @@ export function CreatorDetailSheet({
     creator?.default_metrics_platform_account_id ?? creator?.platforms[0]?.id ?? null
   );
   const [enrichmentStatus, setEnrichmentStatus] = useState<CreatorEnrichmentStatus>("never");
-  // `campaign` is a tab in the canonical pack layout only; the legacy sheet
-  // renders the slot as a block above Overview and has no such tab.
-  const [activeTab, setActiveTab] = useState<DetailTab>(
-    contextSlot && isDiscoveryPack ? "campaign" : "overview"
-  );
+  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [addPlatformOpen, setAddPlatformOpen] = useState(false);
   const [deletePlatformOpen, setDeletePlatformOpen] = useState(false);
   const [platformToDelete, setPlatformToDelete] = useState<UnifiedCreatorPlatform | null>(null);
@@ -990,7 +1031,7 @@ export function CreatorDetailSheet({
 
       void (async () => {
         const phase1 = startLoadTimer("creator-detail.sheet.phase1-core");
-        const coreCreator = coreDetailLoaded ? creator : await loadCreatorProfile(unifiedId, includeSavedAnalytics ? "discovery" : undefined);
+        const coreCreator = coreDetailLoaded ? creator : await loadCreatorCardProfile(unifiedId, includeSavedAnalytics ? "discovery" : undefined);
         phase1.end({ ok: Boolean(coreCreator) });
         if (!active || detailFetchGenerationRef.current !== fetchGeneration) return;
 
@@ -1004,11 +1045,11 @@ export function CreatorDetailSheet({
         });
 
         const phase2 = startLoadTimer("creator-detail.sheet.phase2-eci");
-        const eciPromise = fetch(`/api/creators/${encodeURIComponent(unifiedId)}/investment`, { cache: "no-store" })
+        const eciPromise = loadCreatorCardPart(unifiedId, "investment", () => fetch(`/api/creators/${encodeURIComponent(unifiedId)}/investment`, { cache: "no-store" })
           .then(async response => {
             if (!response.ok) throw new Error("Investment unavailable");
             return response.json() as Promise<Pick<UnifiedCreatorResult, "eci_investment_score" | "eci_investment_recommendation">>;
-          }).then((withEci) => {
+          })).then((withEci) => {
           phase2.end({
             ok: Boolean(withEci),
             hasScore: withEci?.eci_investment_score != null,
@@ -1022,11 +1063,11 @@ export function CreatorDetailSheet({
 
         const phase3 = startLoadTimer("creator-detail.sheet.phase3-panels");
         const panelsPromise = Promise.all([
-          getCreatorHistoricalMetricsAction(unifiedId),
+          loadCreatorCardPart(unifiedId, "history", () => getCreatorHistoricalMetricsAction(unifiedId)),
           influencerId
-            ? getInfluencerQuotationPriceReferenceAction(influencerId).then((res) =>
-                res.ok ? (res.data?.reference ?? null) : null
-              )
+            ? loadCreatorCardPart(unifiedId, "quote-price", () => getInfluencerQuotationPriceReferenceAction(influencerId).then(res =>
+                res.ok ? { reference: res.data?.reference ?? null } : null
+              )).then(result => result?.reference ?? null)
             : Promise.resolve(null),
         ]).then(([hist, quotationPriceReference]) => {
           phase3.end({
@@ -1038,7 +1079,7 @@ export function CreatorDetailSheet({
         });
 
         setSimilarLoading(true);
-        void getSimilarCreatorsAction(unifiedId, SIMILAR_CREATORS_RAIL_LIMIT)
+        void loadCreatorCardPart(unifiedId, "similar", () => getSimilarCreatorsAction(unifiedId, SIMILAR_CREATORS_RAIL_LIMIT))
           .then((sim) => {
             if (!active || detailFetchGenerationRef.current !== fetchGeneration) return;
             setSimilar(sim);
@@ -1108,6 +1149,7 @@ export function CreatorDetailSheet({
         tierLabel={null}
         kvRows={[]}
         contextLabel={pendingIdentity.platform ?? "Creator"}
+        workspaceLabel={workspaceLabel}
         headerActions={null}
         tabs={null}
         body={
@@ -1125,6 +1167,9 @@ export function CreatorDetailSheet({
 
   const displayCreator = projectCreatorPlatformView(activeCreator, selectedPlatformAccountId);
   const identityCreator = activeCreator;
+  const bankPanel = activeTab === "bank" && identityCreator.influencer_id ? (
+    bankSlot ?? <CreatorBankSummary key={identityCreator.influencer_id} creatorId={identityCreator.influencer_id} />
+  ) : null;
   const platforms = sortPlatformsStable(identityCreator.platforms);
   const selectedPlatform =
     platforms.find((p) => p.id === selectedPlatformAccountId) ?? platforms[0] ?? null;
@@ -1198,6 +1243,9 @@ export function CreatorDetailSheet({
     }
     // A slower initial detail/ECI request must not overwrite a completed refresh.
     creatorUpdateRevisionRef.current += 1;
+    invalidateCreatorCard(next.unified_id);
+    if (next.influencer_id) invalidateCreatorCard(next.influencer_id);
+    if (options?.removedUnifiedId) invalidateCreatorCard(options.removedUnifiedId);
     const previous = baseCreator ?? creator;
     latestCreatorRef.current = next;
     setBaseCreator(next);
@@ -1216,18 +1264,22 @@ export function CreatorDetailSheet({
   }
 
   async function handleCategoriesChange(categories: string[]) {
-    if (!identityCreator.influencer_id || categoriesBusy) return;
+    if (!identityCreator.influencer_id || categoriesBusy) return false;
     setCategoriesBusy(true);
     try {
       const result = await updateCreatorCategoriesAction({ influencerId: identityCreator.influencer_id, unifiedId: identityCreator.unified_id, categories });
-      if (!result.ok) { toast.error(result.message); return; }
+      if (!result.ok) { toast.error(result.message); return false; }
       if (result.creator && sameCreatorIdentity(activeIdentityRef.current, result.creator)) {
         const { categories, browse_category_tags, categories_manual } = result.creator;
         const current = latestCreatorRef.current;
         if (current) handleCreatorUpdated({ ...current, categories, browse_category_tags, categories_manual }, { forceListSync: true }, true);
       }
       toast.success(result.message);
-    } catch { toast.error("Categories could not be saved. Please try again."); }
+      return true;
+    } catch {
+      toast.error("Categories could not be saved. Please try again.");
+      return false;
+    }
     finally { setCategoriesBusy(false); }
   }
 
@@ -1342,6 +1394,11 @@ export function CreatorDetailSheet({
     normalizeInfluencerTier(identityCreator.role) ?? getInfluencerTier(followersForTier);
   const packInvestmentLabel =
     investmentRecommendation ?? (investmentScore != null ? "Scored" : "—");
+  const packMeta = buildDiscoveryPackCreatorMeta({
+    creator: identityCreator,
+    platformName: selectedPlatform ? platformLabel(selectedPlatform.platform) : null,
+    metricsLastSyncedAt: selectedPlatform?.metrics_last_synced_at ?? selectedPlatform?.last_synced_at ?? null,
+  });
   const packInvestmentSubline =
     investmentScore != null
       ? `Source confidence ${Math.round(displayCreator.source_confidence)}%`
@@ -1797,17 +1854,8 @@ export function CreatorDetailSheet({
     </>
   );
 
-  const packHeaderActions = (
+  const packSecondaryActions = (
     <>
-      {canAssign ? (
-        <button
-          type="button"
-          className="tw-b sm"
-          onClick={() => onAssign?.(identityCreator)}
-        >
-          {assignLabel}
-        </button>
-      ) : null}
       {identityCreator.influencer_id ? (
         <RefreshCreatorMenu includeSavedAnalytics={includeSavedAnalytics}
           influencerId={identityCreator.influencer_id}
@@ -1816,20 +1864,41 @@ export function CreatorDetailSheet({
           size="sm"
           variant="outline"
           className="tw-b sm tw-cp__pack-refresh"
-          label="Refresh"
+          platforms={platforms}
+          selectedPlatformAccountId={selectedPlatform?.id}
           onStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
           onCreatorUpdated={handleCreatorUpdated}
         />
       ) : (
         <button type="button" className="tw-b sm" disabled>
-          Refresh
+          Refresh Metrics
         </button>
       )}
       {profileUrl ? (
-        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm">
-          {platformName ? `View on ${platformName}` : "View profile"}
+        <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="tw-b sm cc2-open-platform"
+          aria-label={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}
+          title={creatorCardV2 ? (platformName ? `View on ${platformName}` : "View profile") : undefined}>
+          {creatorCardV2 ? <ExternalLinkIcon size={16} aria-hidden /> : (platformName ? `View on ${platformName}` : "View profile")}
         </a>
       ) : null}
+    </>
+  );
+
+  const packAssignmentButton = canAssign ? (
+        <button
+          type="button"
+          className="tw-b sm"
+          onClick={() => onAssign?.(identityCreator)}
+        >
+          {assignLabel}
+        </button>
+      ) : null;
+  const packHeaderActions = (
+    <>
+      {creatorCardV2 ? packAssignmentButton : null}
+      {creatorCardV2 && profileUrl && <a className="tw-b sm cc2-mobile-platform-link" href={profileUrl} target="_blank" rel="noopener noreferrer">
+        <ExternalLinkIcon size={16} aria-hidden /> {platformName ? "View on " + platformName : "View profile"}
+      </a>}
       {canEditProfileUrl ? (
         <button type="button" className="tw-b sm" onClick={() => setEditProfileUrlOpen(true)}>
           Edit URL
@@ -1856,19 +1925,17 @@ export function CreatorDetailSheet({
             open={open}
             title={`${identityCreator.display_name} profile`}
             displayName={identityCreator.display_name}
+            verified={identityCreator.is_platform_verified}
             handleLabel={handle}
             avatarUrl={packVm.avatarUrl}
             profileUrl={packVm.profileUrl}
             flagCode={packFlagCodes[0] ?? null}
-            metaLine={buildDiscoveryPackCreatorMetaLine({
-              creator: identityCreator,
-              platformName: selectedPlatform ? platformLabel(selectedPlatform.platform) : null,
-              metricsLastSyncedAt:
-                selectedPlatform?.metrics_last_synced_at ?? selectedPlatform?.last_synced_at ?? null,
-            })}
+            meta={packMeta}
+            metaLine={`${packMeta.location} · 0 collaborations · 0 with you · ${packMeta.freshness}`}
             investmentScore={investmentScore}
             investmentLabel={packInvestmentLabel}
             investmentSubline={packInvestmentSubline}
+            sourceConfidence={investmentScore != null ? Math.round(displayCreator.source_confidence) : undefined}
             eciLoading={eciLoading && !eciLoadingSkipped && investmentScore == null}
             onSkipEciLoading={() => setEciLoadingSkipped(true)}
             platforms={platforms.map((platform) => ({
@@ -1886,6 +1953,8 @@ export function CreatorDetailSheet({
             } : undefined}
             onAddPlatform={() => setAddPlatformOpen(true)}
             tierLabel={packTier}
+            analyticsFacts={selectedPlatform?.profile_analytics_facts}
+            creatorReference={identityCreator.unified_id}
             prChecked={creatorHasPrCategory(identityCreator.categories)}
             prBusy={prCategoryBusy || categoriesBusy}
             canEditPr={Boolean(identityCreator.influencer_id)}
@@ -1912,16 +1981,23 @@ export function CreatorDetailSheet({
             contextLabel={
               platformName ? `${platformName}${handle ? ` · ${handle}` : ""}` : "Creator"
             }
-            headerActions={packHeaderActions}
+            workspaceLabel={workspaceLabel ?? (similarTarget?.kind === "quotation" ? "Quotation" : similarTarget?.kind === "shortlist" ? "Shortlist" : contextSlot ? "Campaign" : "Discovery")}
+            contextFooter={contextFooter ?? (similarTarget?.kind === "quotation" && identityCreator.influencer_id ? <>
+              <span>Quotation context{workspaceReference ? <strong>{workspaceReference}</strong> : null}</span>
+              <button type="button" className="tw-b sm" onClick={() => setEditAveragePriceOpen(true)}>Set average price</button>
+            </> : null)}
+            secondaryActions={packSecondaryActions}
+            headerActions={creatorCardV2 ? packHeaderActions : <>{packAssignmentButton}{packSecondaryActions}{packHeaderActions}</>}
             tabs={
               <>
                 {(
                   [
-                    ...(contextSlot ? ([["campaign", "Campaign"]] as const) : []),
                     ["overview", "Overview"],
                     ["contact", "Contact"],
                     ["publications", "Publications"],
                     ["confidence", "Confidence"],
+                    ...(contextSlot ? ([["campaign", contextTabLabel]] as const) : []),
+                    ...(identityCreator.influencer_id ? ([["bank", "Bank details"]] as const) : []),
                   ] as ReadonlyArray<readonly [DetailTab, string]>
                 ).map(([id, label]) => (
                   <button
@@ -1936,7 +2012,7 @@ export function CreatorDetailSheet({
               </>
             }
             body={
-              activeTab === "campaign" && contextSlot ? (
+              bankPanel ?? (activeTab === "campaign" && contextSlot ? (
                 <div className="creator-detail-sheet-context-slot">{contextSlot}</div>
               ) : (
                 <DiscoverySuiteCreatorProfileTabs includeSavedAnalytics={includeSavedAnalytics}
@@ -1944,6 +2020,7 @@ export function CreatorDetailSheet({
                 identityCreator={identityCreator}
                 platformName={platformName}
                 platformKey={selectedPlatform?.platform ?? null}
+                metricSources={selectedPlatform?.preferred_metrics}
                 followers={
                   selectedPlatform?.follower_count ?? displayCreator.metrics.followers.value
                 }
@@ -1961,10 +2038,11 @@ export function CreatorDetailSheet({
                 onShowPublications={() => setActiveTab("publications")}
                 onEditContact={() => setEditContactOpen(true)}
                 onEditAveragePrice={() => setEditAveragePriceOpen(true)}
+                averagePriceInFooter={creatorCardV2 && similarTarget?.kind === "quotation" && Boolean(identityCreator.influencer_id)}
                 onEnrichmentStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
                   onCreatorUpdated={handleCreatorUpdated}
                 />
-              )
+              ))
             }
             similar={similar.map((item) => {
               const itemHandle = item.platforms[0]?.handle?.replace(/^@/, "") ?? null;
@@ -2049,6 +2127,8 @@ export function CreatorDetailSheet({
                     size="sm"
                     variant="outline"
                     className="creator-detail-sheet-action-btn"
+                    platforms={platforms}
+                    selectedPlatformAccountId={selectedPlatform?.id}
                     onStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
                     onCreatorUpdated={handleCreatorUpdated}
                   />
@@ -2199,6 +2279,9 @@ export function CreatorDetailSheet({
                 <TabsTrigger value="confidence" className={DETAIL_TAB_TRIGGER_CLASS}>
                   Confidence
                 </TabsTrigger>
+                {identityCreator.influencer_id && (
+                  <TabsTrigger value="bank" className={DETAIL_TAB_TRIGGER_CLASS}>Bank details</TabsTrigger>
+                )}
                 <TabsTrigger value="similar" className={cn(DETAIL_TAB_TRIGGER_CLASS, "lg:hidden")}>
                   Similar creators
                 </TabsTrigger>
@@ -2210,6 +2293,7 @@ export function CreatorDetailSheet({
           <div className="creator-detail-sheet-main min-h-0 flex-1">
             <div className="creator-detail-sheet-scroll min-h-0 min-w-0 flex-1 overflow-y-auto">
             {detailTabPanels}
+            {bankPanel && <TabsContent value="bank" className="mt-0 outline-none">{bankPanel}</TabsContent>}
           </div>
 
             <aside className="creator-detail-sheet-similar-rail hidden lg:flex">

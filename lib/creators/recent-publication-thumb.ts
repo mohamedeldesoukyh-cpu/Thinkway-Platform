@@ -1,5 +1,5 @@
 import type { CreatorRecentPublication } from "@/lib/creators/types";
-import { normalizeCreatorPublicationEvidence } from "@/lib/creators/publication-evidence";
+import { isStoredCreatorPublicationThumbnail, normalizeCreatorPublicationEvidence } from "@/lib/creators/publication-evidence";
 import {
   pickApifyPreviewImageUrl,
   pickApifyTikTokCoverUrls,
@@ -234,6 +234,7 @@ export function resolveCreatorRecentPublicationThumbnail(
 ): string | null {
   if (!publication || typeof publication !== "object") return null;
   const row = publication as Record<string, unknown>;
+  if (isStoredCreatorPublicationThumbnail(row.thumbnail)) return row.thumbnail;
   const displayResource = record(row.displayResource);
 
   const fields: PublicationImageFieldRank[] = [

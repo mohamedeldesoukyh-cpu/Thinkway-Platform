@@ -1,5 +1,6 @@
 "use client";
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -703,6 +704,7 @@ function VendorCardBlock({
     return (
       <div
         ref={observeCreator(vendor.id)}
+        data-creator-card={creatorCardDensity("card")}
         key={vendor.id ?? `${vendor.handle}-${index}`}
         className={cn(
           STUDIO_REF_CLASSES.vendorCard,

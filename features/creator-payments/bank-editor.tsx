@@ -25,16 +25,19 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     const [matches, setMatches] = useState<BankDuplicate[]>([]);
     const [checkingDuplicates, setCheckingDuplicates] = useState(false);
     const [duplicateCheckError, setDuplicateCheckError] = useState('');
-    const [accounts, setAccounts] = useState<{ id: string; isDefault: boolean; bank: BankDetails }[]>([]);
+    const [accounts, setAccounts] = useState<{ id: string; isDefault: boolean; bank: BankDetails; exportable: boolean }[]>([]);
     const [accountId, setAccountId] = useState<string | null>(null);
     const [accountsLoading, setAccountsLoading] = useState(true);
     const [accountsError, setAccountsError] = useState('');
+    const [canEdit, setCanEdit] = useState(false);
+    const [editing, setEditing] = useState(false);
     const [accountsAttempt, setAccountsAttempt] = useState(0);
     const [duplicate, setDuplicate] = useState<{ id: string; name: string } | null>(null);
     const [makeDefault, setMakeDefault] = useState(false);
     const [bank, setBank] = useVendorUndoState(initial);
     const editSession = useVendorEditSession();
     const [savedBank, setSavedBank] = useState(initial);
+    const [defaultBank, setDefaultBank] = useState(initial);
     const [accountMode, setAccountMode] = useState(initial.iban || !initial.account_number ? 'iban' : 'account');
     const [routeMode, setRouteMode] = useState(!initial.swift && initial.identifier ? 'clearing' : 'swift');
     const [pending, setPending] = useState(false);
@@ -55,7 +58,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     const remaining = required.length - complete;
     const currencyOptions = [...new Set([...COMMERCIAL_CURRENCIES, ...(bank.currency ? [bank.currency] : [])])];
     function rememberDraft() {
-        if (!draftStorageKey || accountsLoading || accountsError) return;
+        if (!editing || !canEdit || !draftStorageKey || accountsLoading || accountsError) return;
         try {
             const cache = readBankDrafts(sessionStorage.getItem(draftStorageKey));
             cache.selected = accountId;
@@ -67,7 +70,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     }
     // Storage availability is external state; report failures instead of claiming the draft was kept.
     // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
-    useEffect(() => { rememberDraft(); }, [bank, savedBank, accountId, accountMode, routeMode, makeDefault, draftStorageKey, accountsLoading, accountsError]);
+    useEffect(() => { rememberDraft(); }, [bank, savedBank, accountId, accountMode, routeMode, makeDefault, draftStorageKey, accountsLoading, accountsError, editing, canEdit]);
     function forgetDraft() {
         if (!draftStorageKey) return;
         try {
@@ -82,7 +85,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
         const chosen = accounts.find(account => account.id === id);
         const next = chosen?.bank ?? bankDetails();
         let draft;
-        try { draft = !discard && draftStorageKey ? readBankDrafts(sessionStorage.getItem(draftStorageKey)).drafts[id || 'new'] : undefined; } catch { /* Use saved data. */ }
+        try { draft = !discard && canEdit && draftStorageKey ? readBankDrafts(sessionStorage.getItem(draftStorageKey)).drafts[id || 'new'] : undefined; } catch { /* Use saved data. */ }
         setAccountId(chosen?.id ?? null); setBank(draft?.bank ?? next); setSavedBank(next);
         setAccountMode(draft?.accountMode ?? (next.iban || !next.account_number ? 'iban' : 'account'));
         setRouteMode(draft?.routeMode ?? (!next.swift && next.identifier ? 'clearing' : 'swift'));
@@ -100,19 +103,20 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
         const timeout = setTimeout(() => controller.abort(), 20000);
         // Reset loading when retrying or switching creators.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setAccountsLoading(true); setAccountsError('');
+        setAccountsLoading(true); setAccountsError(''); setEditing(false); setCanEdit(false);
         void fetchCreatorBankAccounts(creatorId, controller.signal).then(result => {
             if (cancelled) return;
             if (!result.ok) { setAccountsError(result.message); return; }
             setAccounts(result.accounts);
+            setCanEdit(result.canEdit);
+            setDefaultBank(result.defaultBank);
             const key = draftKey(result.draftScope, creatorId);
             setDraftStorageKey(key);
-            let cache;
-            try { cache = readBankDrafts(sessionStorage.getItem(key)); } catch { /* Storage is optional. */ }
-            const selected = cache?.selected;
-            const current = result.accounts.find(a => a.id === selected) ?? (cache?.drafts.new && selected === null ? undefined : result.accounts.find(a => a.isDefault) ?? result.accounts[0]);
+            let cache: ReturnType<typeof readBankDrafts> | undefined;
+            try { if (result.canEdit) cache = readBankDrafts(sessionStorage.getItem(key)); } catch { /* Storage is optional. */ }
+            const current = result.accounts.find(a => a.id === cache?.selected) ?? result.accounts.find(a => a.isDefault) ?? result.accounts[0];
             const restored = cache?.drafts[current?.id ?? 'new'];
-            const saved = current?.bank ?? (cache?.drafts.new && selected === null ? bankDetails() : result.defaultBank);
+            const saved = current?.bank ?? result.defaultBank;
             const next = restored?.bank ?? saved;
             setAccountId(current?.id ?? null); setBank(next); setSavedBank(saved);
             setAccountMode(restored?.accountMode ?? (next.iban || !next.account_number ? 'iban' : 'account'));
@@ -125,7 +129,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     }, [creatorId, accountsAttempt]);
     const duplicateInput = JSON.stringify({ nickname: bank.nickname, iban: accountMode === 'iban' ? bank.iban : '', account_number: accountMode === 'account' ? bank.account_number : '', beneficiary_name: bank.beneficiary_name, email: bank.email, mobile: bank.mobile, country: bank.country, swift: bank.swift, bank_name: bank.bank_name });
     useEffect(() => {
-        if (accountsLoading || accountsError) return;
+        if (!editing || !canEdit || accountsLoading || accountsError) return;
         let cancelled = false;
         // Reset the previous request's feedback before subscribing to the new lookup.
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -141,7 +145,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
               .finally(() => { if (!cancelled) setCheckingDuplicates(false); });
         }, 600);
         return () => { cancelled = true; clearTimeout(timer); };
-    }, [creatorId, accountId, duplicateInput, accountsLoading, accountsError]);
+    }, [creatorId, accountId, duplicateInput, accountsLoading, accountsError, editing, canEdit]);
     function duplicateHint(key: string) {
         if (!(key in duplicateFieldLabels)) return null;
         const found = matches.filter(match => match.field === key);
@@ -149,19 +153,21 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
         return <span className={key === 'nickname' ? 'cbd-inline-duplicate cbd-error' : 'cbd-inline-duplicate cbd-warning'} role="status">{key === 'nickname' ? 'Already used — choose a distinct AAIB nickname.' : 'Also used by another saved account. Check that this is intentional.'} {found.map(match => <a key={match.account_id} href={`/vendors/${match.creator_id}`} target="_blank" rel="noopener noreferrer">{match.creator_name} ↗</a>)}</span>;
     }
     async function changeDefault() {
-        if (!accountId) return;
+        if (!editing || !canEdit || !accountId) return false;
         setPending(true);
         try {
             const result = await setCreatorDefaultBank(creatorId, accountId);
-            if (!result.ok) { setIssues([result.message]); return; }
+            if (!result.ok) { setIssues([result.message]); return false; }
             notifyCreatorBankSaved(creatorId, result.defaultBank);
             setAccounts(previous => previous.map(a => ({ ...a, isDefault: a.id === accountId })));
+            forgetDraft(); setMakeDefault(false); setEditing(false);
             toast.success('Default bank account updated. New payment exports will use this account.'); onSaved?.(); router.refresh();
-        } catch { setIssues(['Could not change the default account. Please try again.']); }
+            return true;
+        } catch { setIssues(['Could not change the default account. Please try again.']); return false; }
         finally { setPending(false); }
     }
     async function removeAccount() {
-        if (!accountId) return;
+        if (!editing || !canEdit || !accountId) return;
         setPending(true);
         try {
             const result = await deleteCreatorBankAccount(creatorId, accountId);
@@ -172,11 +178,12 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
             const remainingAccounts = refreshed.accounts;
             const next = remainingAccounts.find(account => account.isDefault) ?? remainingAccounts[0];
             const nextBank = next?.bank ?? bankDetails();
+            setDefaultBank(refreshed.defaultBank);
             setAccounts(remainingAccounts);
             setAccountId(next?.id ?? null); setBank(nextBank); setSavedBank(nextBank);
             setAccountMode(nextBank.iban || !nextBank.account_number ? 'iban' : 'account');
             setRouteMode(!nextBank.swift && nextBank.identifier ? 'clearing' : 'swift');
-            setMakeDefault(false); setConfirmDelete(false); setIssues([]); setDuplicate(null); setMatches([]); setDraftNotice('');
+            setMakeDefault(false); setConfirmDelete(false); setIssues([]); setDuplicate(null); setMatches([]); setDraftNotice(''); setEditing(false);
             notifyCreatorBankSaved(creatorId, result.defaultBank);
             router.refresh(); onSaved?.(); toast.success('Bank account deleted. Payment history is unchanged.');
         } catch { setIssues(['Could not delete this account. Please try again.']); }
@@ -191,14 +198,16 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
         setBank(previous => fillFromIban(previous));
     }
     useEffect(() => {
-        if (accountMode !== 'iban' || !bank.iban.trim() || pending) return;
+        if (!editing || !canEdit || accountMode !== 'iban' || !bank.iban.trim() || pending) return;
         const timer = setTimeout(() => {
             setIbanChecked(true);
             setBank(previous => fillFromIban(previous));
         }, 500);
         return () => clearTimeout(timer);
-    }, [bank.iban, accountMode, pending]);
+    }, [bank.iban, accountMode, pending, editing, canEdit]);
     async function save() {
+        if (!editing || !canEdit || pending) return false;
+        if (!dirty && makeDefault && accountId) return await changeDefault();
         const empty = isEmptyBank(activeBank);
         const errors = empty ? [] : validateBank(activeBank);
         if (!empty && accountMode === 'iban' && !bank.iban.trim()) errors.unshift('Enter an IBAN or select Account number.');
@@ -210,14 +219,26 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
             const r = await saveAaibBank(creatorId, activeBank, accountId, makeDefault);
             if (!r.ok) { setIssues([r.message]); setDuplicate('duplicate' in r ? r.duplicate ?? null : null); return false; }
             notifyCreatorBankSaved(creatorId, r.defaultBank);
+            setDefaultBank(r.defaultBank);
             forgetDraft(); setDraftNotice('');
             setAccountId(r.accountId); setDuplicate(null); setMakeDefault(false);
             const list = await loadCreatorBankAccounts(creatorId);
             if (list.ok) setAccounts(list.accounts);
-            setBank(r.bank); setSavedBank(r.bank); router.refresh(); toast.success(r.message); onSaved?.(); return true;
+            setBank(r.bank); setSavedBank(r.bank); setEditing(false); router.refresh(); toast.success(r.message); onSaved?.(); return true;
         } catch { setIssues(['Could not save bank details. Please try again.']); return false; } finally { setPending(false); }
     }
-    useEffect(()=>editSession?.register("bank-account",{dirty,save,discard:()=>{forgetDraft();setBank(savedBank);}}));
+    function discardEdit() {
+        const selected = accountId ?? accounts.find(account => account.isDefault)?.id ?? accounts[0]?.id ?? '';
+        chooseAccount(selected, true);
+        if (!selected) {
+            setBank(defaultBank);
+            setSavedBank(defaultBank);
+            setAccountMode(defaultBank.iban || !defaultBank.account_number ? 'iban' : 'account');
+            setRouteMode(!defaultBank.swift && defaultBank.identifier ? 'clearing' : 'swift');
+        }
+        setEditing(false);
+    }
+    useEffect(()=>editing && canEdit ? editSession?.register("bank-account",{dirty:dirty || makeDefault,save,discard:discardEdit}) : undefined);
     function field(key: Exclude<keyof BankDetails, 'registered'>, label: string, placeholder = '', note?: string) {
         return <label className="cbd-field">{label}{note && <span> · {note}</span>}<Input className="cbd-input" value={bank[key]} placeholder={placeholder} aria-required={required.includes(key)} onChange={e => update(key, ['country', 'currency', 'swift'].includes(key) ? e.target.value.toUpperCase().replace(/\s/g, '') : e.target.value)}/>{duplicateHint(key)}</label>;
     }
@@ -225,6 +246,11 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     const total = row ? money(row.fee + money(row.fee * row.vat / 100)) : 0;
     const amount = (value: number) => `${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${row?.currency ?? ''}`;
+    const canShowEditor = editing && canEdit && !accountsLoading && !accountsError;
+    const savedIdentifier = savedBank.iban || savedBank.account_number;
+    const accountOptions = accounts.map(a => (
+        <option key={a.id} value={a.id}>{a.bank.bank_name || a.bank.nickname || (isEmptyBank(a.bank) ? 'Empty account' : 'Bank account')} · {a.bank.currency || 'Currency not set'}{(a.bank.iban || a.bank.account_number) && ` · …${(a.bank.iban || a.bank.account_number).slice(-4)}`}{a.isDefault ? ' · Default' : ''}</option>
+    ));
     return <section className="creator-bank-card">
       <aside className="cbd-identity">
         <div className="cbd-avatar" aria-hidden="true">{row || creatorName || initial.beneficiary_name ? initials : 'AAIB'}</div>
@@ -236,15 +262,33 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
       <div className="cbd-main">
         <header className="cbd-header"><h3>Creator bank details</h3><span className="cbd-bank-tag">AAIB</span><p>Shared with CRM and campaign payments</p>{row && <p className="cbd-mobile-identity">{row.creator}{row.username ? ` · @${row.username.replace(/^@/, "")}` : ""}</p>}</header>
         {accountsError && <div className="cbd-note"><Button type="button" className="cbd-button" variant="outline" onClick={() => { setAccountsLoading(true); setAccountsError(''); setAccountsAttempt(value => value + 1); }}>Retry loading bank accounts</Button></div>}
-        <fieldset className="cbd-body" disabled={pending || accountsLoading || !!accountsError}>
+        {!canShowEditor ? <div className="cbd-body">
+          <section className="cbd-section">
+            <div className="cbd-section-title">Saved bank accounts <span>{accountsLoading ? 'Loading…' : accountsError ? 'Unavailable' : `${accounts.length} saved`}</span></div>
+            {accountsLoading && <p role="status">Loading saved bank accounts…</p>}
+            {accountsError && <p role="alert" className="cbd-error">{accountsError}</p>}
+            {!accountsLoading && !accountsError && <>
+              {accounts.length > 0 && <label className="cbd-field">Bank account<select className="cbd-input" value={accountId ?? ''} onChange={event => chooseAccount(event.target.value)}>{accountOptions}</select></label>}
+              {isEmptyBank(savedBank) ? <p className="cbd-hint">No bank details saved for this account.</p> :
+                <dl className="cbd-grid cbd-saved-details mt-3 break-words">
+                  <div><dt>Bank name</dt><dd>{savedBank.bank_name || 'Not set'}</dd></div>
+                  <div><dt>Beneficiary</dt><dd>{savedBank.beneficiary_name || 'Not set'}</dd></div>
+                  <div><dt>{savedBank.iban ? 'IBAN' : 'Account number'}</dt><dd>{savedIdentifier ? `•••• ${savedIdentifier.slice(-4)}` : 'Not set'}</dd></div>
+                  <div><dt>Currency</dt><dd>{savedBank.currency || 'Not set'}</dd></div>
+                  <div><dt>AAIB registration</dt><dd>{savedBank.registered ? 'Confirmed' : 'Pending confirmation'}</dd></div>
+                </dl>}
+            </>}
+          </section>
+        </div> : <fieldset className="cbd-body" disabled={pending}>
           <section className="cbd-section">
             <div className="cbd-section-title">Saved bank accounts <span>{accountsLoading ? 'Loading…' : accountsError ? 'Unavailable' : `${accounts.length} saved`}</span></div>
             {accountsLoading ? <p role="status">Loading saved bank accounts. You can edit as soon as they are ready.</p> : accountsError ? <p role="alert" className="cbd-error">{accountsError}</p> : <>
-              <div className="cbd-account-actions"><label className="cbd-field">Bank account<select className="cbd-input" value={accountId ?? ''} onChange={e => chooseAccount(e.target.value)}><option value="">New bank account</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.bank.bank_name || a.bank.nickname || (isEmptyBank(a.bank) ? 'Empty account' : 'Bank account')} · {a.bank.currency || 'Currency not set'} · …{(a.bank.iban || a.bank.account_number).slice(-4)}{a.isDefault ? ' · Default' : ''}</option>)}</select></label><Button className="cbd-button" variant="outline" disabled={!accountId} onClick={() => chooseAccount('')}>+ Add account</Button><Button className="cbd-button" variant="outline" onClick={clearDetails}>Clear details</Button>{accountId && !accounts.find(a => a.id === accountId)?.isDefault && <Button className="cbd-button" variant="outline" disabled={dirty} onClick={() => void changeDefault()}>Make default</Button>}</div>
+              <div className="cbd-account-actions"><label className="cbd-field">Bank account<select className="cbd-input" value={accountId ?? ''} onChange={e => chooseAccount(e.target.value)}><option value="">New bank account</option>{accountOptions}</select></label><Button className="cbd-button" variant="outline" disabled={!accountId} onClick={() => chooseAccount('')}>+ Add account</Button><Button className="cbd-button" variant="outline" onClick={clearDetails}>Clear details</Button></div>
+              {accountId && !accounts.find(a => a.id === accountId)?.isDefault && <label className="cbd-confirm"><input type="checkbox" checked={makeDefault} onChange={event => setMakeDefault(event.target.checked)}/>Make default on save</label>}
               {accountId && (confirmDelete ? <div className="cbd-note" role="alert">Delete this account and its unsaved draft? Payment history stays unchanged. If this is the default account, another saved account becomes the default when available.<div className="cbd-account-actions"><Button type="button" className="cbd-button" variant="destructive" onClick={() => void removeAccount()}>Confirm delete</Button><Button type="button" className="cbd-button" variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button></div></div> : <Button type="button" className="cbd-button" variant="outline" onClick={() => setConfirmDelete(true)}>Delete account</Button>)}
               {!accountId && accounts.length > 0 && <label className="cbd-confirm"><input type="checkbox" checked={makeDefault} onChange={e => setMakeDefault(e.target.checked)}/>Use as default after saving</label>}
               <p className="cbd-hint">The default account is used for new campaign payment exports. Previously exported files and payment history stay unchanged.</p>
-              {draftNotice && <p className="cbd-note" role="status">{draftNotice}</p>}{draftStorageError && <p className="cbd-note cbd-warning" role="alert">{draftStorageError}</p>}{checkingDuplicates && <p className="cbd-hint" role="status">Checking for duplicate details…</p>}{duplicateCheckError && <p className="cbd-hint cbd-warning">{duplicateCheckError}</p>}{dirty && <p className="cbd-hint">{draftStorageError ? 'Changes have not been saved.' : 'Unsaved draft kept in this browser tab for up to 24 hours.'} <button type="button" className="cbd-button" onClick={() => chooseAccount(accountId ?? '', true)}>Discard changes</button></p>}
+              {draftNotice && <p className="cbd-note" role="status">{draftNotice}</p>}{draftStorageError && <p className="cbd-note cbd-warning" role="alert">{draftStorageError}</p>}{checkingDuplicates && <p className="cbd-hint" role="status">Checking for duplicate details…</p>}{duplicateCheckError && <p className="cbd-hint cbd-warning">{duplicateCheckError}</p>}
             </>}
           </section>
           <section className="cbd-section"><div className="cbd-section-title">1 · Account <span>Required unless marked optional</span></div>
@@ -266,11 +310,29 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
           <section className="cbd-section"><div className="cbd-section-title">4 · Payment advice</div><div className="cbd-grid">{field('email', 'Creator email', 'name@domain.com', 'Required for advice')}{field('mobile', 'Mobile', 'Digits only', 'Optional')}</div><p className="cbd-hint">Shared with the creator profile and Vendor IO recipient. Also used for payment advice.</p></section>
           <section className="cbd-section"><div className="cbd-section-title">5 · AAIB registration</div><label className="cbd-confirm"><input type="checkbox" checked={bank.registered} onChange={e => setBank({ ...bank, registered: e.target.checked })}/>I confirm these beneficiary details are registered and accepted in AAIB</label><p className="cbd-note">Required to export a payment run. You can save and export the beneficiary registration file without confirmation.</p></section>
           {issues.length > 0 && <div role="alert" className="cbd-note cbd-error"><strong>Bank details could not be saved:</strong><ul>{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>{duplicate && <a className="cbd-duplicate-link" href={`/vendors/${duplicate.id}`} target="_blank" rel="noopener noreferrer">Open {duplicate.name} — creator details ↗</a>}</div>}
-        </fieldset>
-        <footer className="cbd-footer"><Button className="cbd-button cbd-primary" disabled={pending || accountsLoading || !!accountsError} onClick={() => void save()}>{pending ? 'Please wait…' : isEmptyBank(activeBank) ? 'Save cleared details' : 'Save bank details'}</Button><Button className="cbd-button" variant="outline" disabled={pending || accountsLoading || !!accountsError || !accountId || dirty || remaining > 0 || validateBank(activeBank).length > 0} onClick={async () => { setPending(true); try { const r = await exportAaibBeneficiaries([creatorId], accountId ?? undefined); if (r.ok) downloadFile(r.base64, BENEFICIARY_FILENAME, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true); else setIssues([r.message]); } finally { setPending(false); } }}>Export beneficiary</Button><p aria-live="polite">{isEmptyBank(activeBank) ? 'Empty details can be saved · payments require complete bank details' : remaining ? `${remaining} required fields remaining` : dirty ? 'Save changes before exporting' : 'Required fields filled · review details'}</p></footer>
+        </fieldset>}
+        {!accountsLoading && !accountsError && <footer className="cbd-footer">
+          {canShowEditor ? <>
+            <Button type="button" className="cbd-button cbd-primary" disabled={pending || (!dirty && !makeDefault)} onClick={() => void save()}>{pending ? 'Please wait…' : 'Save changes'}</Button>
+            <Button type="button" className="cbd-button" variant="outline" disabled={pending} onClick={discardEdit}>Discard changes</Button>
+          </> : canEdit ? <>
+            {(accountId || !isEmptyBank(savedBank)) && <Button type="button" className="cbd-button cbd-primary" onClick={() => setEditing(true)}>Edit bank details</Button>}
+            <Button type="button" className="cbd-button" variant="outline" onClick={() => { chooseAccount(''); setEditing(true); }}>Add account</Button>
+          </> : <p>Read-only. Only users with creator write access can edit bank details.</p>}
+          <Button type="button" className="cbd-button" variant="outline" disabled={pending || !accounts.find(account => account.id === accountId)?.exportable || (canShowEditor && (dirty || makeDefault))} onClick={async () => {
+            setPending(true);
+            try {
+              const result = await exportAaibBeneficiaries([creatorId], accountId ?? undefined);
+              if (result.ok) downloadFile(result.base64, BENEFICIARY_FILENAME, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true);
+              else toast.error(result.message);
+            } catch { toast.error('Could not export the beneficiary. Please try again.'); }
+            finally { setPending(false); }
+          }}>Export beneficiary</Button>
+          {canShowEditor && <p aria-live="polite">{remaining ? `${remaining} required fields remaining` : 'Review changes before saving'}</p>}
+        </footer>}
       </div>
     </section>;
 }
-export function CrmAaibBankEditor({ creatorId, details, creatorName }: { creatorId: string; details: Record<string, unknown>; creatorName?: string }) {
+export function CrmAaibBankEditor({ creatorId, details = {}, creatorName }: { creatorId: string; details?: Record<string, unknown>; creatorName?: string }) {
     return <AaibBankEditor key={JSON.stringify(details)} creatorId={creatorId} creatorName={creatorName} initial={bankDetails(details)}/>;
 }

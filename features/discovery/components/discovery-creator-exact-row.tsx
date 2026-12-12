@@ -1,5 +1,6 @@
 "use client";
 
+import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { CheckIcon, XIcon } from "lucide-react";
 import { memo, type ReactNode } from "react";
 
@@ -220,7 +221,7 @@ export const DiscoveryCreatorExactRow = memo(function DiscoveryCreatorExactRow({
         </CreatorAvatarHoverTrigger>
       </div>
 
-      <div className="discovery-search-exact-info-cell">
+      <div className="discovery-search-exact-info-cell" data-creator-card={creatorCardDensity("row")}>
         <div className="discovery-search-exact-info-stack">
           <button
             type="button"

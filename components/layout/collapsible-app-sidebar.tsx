@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { LogOutIcon } from "lucide-react";
 import { AppNavLink } from "@/components/navigation/app-nav-link";
+import { EnvironmentBadgeSlot } from "@/components/environment/environment-badge-slot";
+import { DashboardHelpButton } from "./dashboard-help-button";
+import { ThemeToggle } from "./theme-toggle";
 import { SidebarSuiteIcon } from "./sidebar-suite-icons";
 import { SidebarNavigationContent } from "./sidebar-navigation-content";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -16,6 +19,13 @@ function SignOutMenuItem() {
 }
 export function SidebarBrand() {
   return <AppNavLink href="/" aria-label="Thinkway home" className="sb__brand-link"><span className="sb__mark" aria-hidden><s className="a" /><s className="b" /></span><span className="sb__word">THINK<em>WAY</em></span></AppNavLink>;
+}
+export function SidebarUtilities({ onOpenHelp }: { onOpenHelp?: () => void }) {
+  return <div role="group" aria-label="Workspace settings" className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-t border-border px-2 py-2">
+    <EnvironmentBadgeSlot />
+    <DashboardHelpButton onOpen={onOpenHelp} />
+    <ThemeToggle />
+  </div>;
 }
 export function CollapsibleAppSidebar({ userEmail }: { userEmail?: string | null }) {
   const [pinned, setPinned] = useState(true);
@@ -60,6 +70,7 @@ export function CollapsibleAppSidebar({ userEmail }: { userEmail?: string | null
         <button type="button" className="sb-ic" aria-label="Close navigation" onClick={() => { clearTimer(); persistPinned(false); setPeek(false); }}><SidebarSuiteIcon name="collapse" /></button>
       </span></div>
       <SidebarNavigationContent focusRequest={focusRequest} onNavigate={() => { if (!pinned) setPeek(false); }} onClose={pinned ? undefined : close} />
+      <SidebarUtilities />
       <div className="sb__acct"><SidebarAccount email={userEmail ?? null} initials={userEmail?.split("@")[0].slice(0,2).toUpperCase() ?? "?"} /></div>
     </nav>
   </div>;

@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { documentNumberLookupCandidates } from "@/lib/documents/format-document-number";
-import { isUuid } from "@/lib/validation/uuid";
 import type { Database } from "@/types/database";
 
 import { entityShortId, parseEntityRouteKey, slugifyDisplayName } from "./entity-slug";
@@ -88,11 +87,7 @@ export async function queryByUuidShortIdPrefix(
   if (error) throw new Error(error.message);
 
   const rows = (data ?? []) as EntityIdRow[];
-  if (rows.length === 0) return null;
-  if (rows.length === 1) return rows[0]!.id;
-
-  const exact = rows.find((row) => entityShortId(row.id) === normalized);
-  return exact?.id ?? null;
+  return rows.length === 1 ? rows[0]!.id : null;
 }
 
 async function loadSlugMatchRows(
@@ -123,12 +118,11 @@ async function loadSlugMatchRows(
   }
 }
 
-/** Scan visible rows and match slug / short id in memory (works without slug migration). */
+/** Scan visible rows for legacy name-only URLs on tables without a slug column. */
 async function resolveBySlugScan(
   supabase: SupabaseClient<Database>,
   table: RoutableEntityTable,
   slug: string,
-  shortId: string | null,
   nameColumn: string
 ): Promise<string | null> {
   const pageSize = 1000;
@@ -138,15 +132,9 @@ async function resolveBySlugScan(
     const rows = await loadSlugMatchRows(supabase, table, nameColumn, offset, pageSize);
     if (rows.length === 0) break;
 
-    const match = pickEntityIdBySlugMatch(rows, slug, shortId, nameColumn);
+    const match = pickEntityIdBySlugMatch(rows, slug, null, nameColumn);
     if (match) return match;
 
-    if (shortId) {
-      const shortIdMatch = rows.find(
-        (row) => entityShortId(row.id) === shortId.toLowerCase()
-      );
-      if (shortIdMatch) return shortIdMatch.id;
-    }
 
     if (rows.length < pageSize) break;
     offset += pageSize;
@@ -158,41 +146,12 @@ async function resolveBySlugScan(
 async function querySlugMatch(
   supabase: SupabaseClient<Database>,
   table: RoutableEntityTable,
-  slug: string,
-  shortId?: string
-): Promise<EntityIdRow | EntityIdRow[] | null> {
+  slug: string
+): Promise<EntityIdRow[]> {
   const client = supabase as unknown as SupabaseClient;
-  let builder = client.from(table).select("id").eq("slug", slug);
-
-  if (shortId) {
-    builder = builder.eq("route_short_id", shortId);
-    const { data, error } = await builder.maybeSingle();
-    if (error) throw new Error(error.message);
-    return data as EntityIdRow | null;
-  }
-
-  const { data, error } = await builder.limit(2);
+  const { data, error } = await client.from(table).select("id").eq("slug", slug).limit(2);
   if (error) throw new Error(error.message);
   return (data ?? []) as EntityIdRow[];
-}
-
-/** Stable id suffix survives slug renames (e.g. after editing an entity name). */
-async function queryByRouteShortId(
-  supabase: SupabaseClient<Database>,
-  table: RoutableEntityTable,
-  shortId: string
-): Promise<EntityIdRow | null> {
-  const client = supabase as unknown as SupabaseClient;
-  const { data, error } = await client
-    .from(table)
-    .select("id")
-    .eq("route_short_id", shortId)
-    .maybeSingle();
-  if (error) {
-    if (isMissingSlugColumnError(error.message)) return null;
-    throw new Error(error.message);
-  }
-  return (data as EntityIdRow | null) ?? null;
 }
 
 /**
@@ -205,25 +164,23 @@ export async function resolveEntityIdByRouteKey(
   routeKey: string,
   options: ResolveEntityRouteOptions = {}
 ): Promise<string | null> {
-  const key = decodeURIComponent(routeKey).trim();
-  if (!key) return null;
+  const parsed = parseEntityRouteKey(routeKey);
+  if (parsed.kind === "empty") return null;
 
   const usesSerialNumber = table === "quotations" || table === "discovery_shortlists";
   const documentNumberColumn = options.documentNumberColumn ?? (usesSerialNumber ? "serial_number" : "document_number");
   const serialNumberColumn = options.serialNumberColumn ?? "serial_number";
   const nameColumn = options.nameColumn ?? "name";
 
-  if (isUuid(key)) {
+  if (parsed.kind === "uuid") {
     const { data, error } = await supabase
       .from(table)
       .select("id")
-      .eq("id", key)
+      .eq("id", parsed.uuid)
       .maybeSingle();
     if (error) throw new Error(error.message);
     return (data as EntityIdRow | null)?.id ?? null;
   }
-
-  const parsed = parseEntityRouteKey(key);
 
   if (parsed.kind === "documentNumber") {
     const candidates = documentNumberLookupCandidates(parsed.value);
@@ -246,39 +203,21 @@ export async function resolveEntityIdByRouteKey(
   }
 
   if (parsed.kind === "slugShortId") {
-    // Prefer UUID prefix — independent of slug migration / rename drift.
-    const byPrefix = await queryByUuidShortIdPrefix(
-      supabase,
-      table,
-      parsed.shortId
-    );
-    if (byPrefix) return byPrefix;
-
-    try {
-      const data = await querySlugMatch(supabase, table, parsed.slug, parsed.shortId);
-      if (data && !Array.isArray(data)) return data.id;
-
-      const byShortId = await queryByRouteShortId(supabase, table, parsed.shortId);
-      if (byShortId) return byShortId.id;
-    } catch (error) {
-      if (!(error instanceof Error) || !isMissingSlugColumnError(error.message)) {
-        throw error;
-      }
-    }
-
-    return resolveBySlugScan(supabase, table, parsed.slug, parsed.shortId, nameColumn);
+    // Canonical suffixes derive from UUIDs. Only one visible record can match.
+    return queryByUuidShortIdPrefix(supabase, table, parsed.shortId);
   }
 
   if (parsed.kind === "slug") {
     try {
       const data = await querySlugMatch(supabase, table, parsed.slug);
-      if (Array.isArray(data) && data.length === 1) return data[0]!.id;
+      if (data.length === 1) return data[0]!.id;
+      if (data.length > 1) return null;
     } catch (error) {
       if (!(error instanceof Error) || !isMissingSlugColumnError(error.message)) {
         throw error;
       }
     }
-    return resolveBySlugScan(supabase, table, parsed.slug, null, nameColumn);
+    return resolveBySlugScan(supabase, table, parsed.slug, nameColumn);
   }
 
   return null;

@@ -41,6 +41,7 @@ export type ManualRefreshRequest = {
   unifiedId?: string | null;
   scope: EnrichmentScope;
   platformAccountId?: string | null;
+  platformAccountIds?: string[];
   refreshAction: ManualRefreshAction;
   onStatusChange?: (status: CreatorEnrichmentStatus) => void;
   onCreatorUpdated?: (creator: UnifiedCreatorResult) => void;
@@ -57,7 +58,8 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [assessment, setAssessment] = useState<ManualRefreshCacheAssessment | null>(null);
   const [pendingRequest, setPendingRequest] = useState<ManualRefreshRequest | null>(null);
-  const isPending = isExecuting;
+  const [isAssessing, setIsAssessing] = useState(false);
+  const isPending = isExecuting || isAssessing;
 
   const completeRefresh = useCallback(
     (request: ManualRefreshRequest, result: EnrichmentActionResult) => {
@@ -279,6 +281,7 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
 
   const requestRefresh = useCallback(
     (request: ManualRefreshRequest) => {
+      setIsAssessing(true);
       void (async () => {
         try {
           logManualRefreshTrace("ui_click", {
@@ -295,6 +298,7 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
             influencerId: request.influencerId,
             scope: request.scope,
             platformAccountId: request.platformAccountId,
+            platformAccountIds: request.platformAccountIds,
           });
 
           if (!preview.ok) {
@@ -327,6 +331,8 @@ export function useManualRefreshFlow(options: UseManualRefreshFlowOptions = {}) 
           toast.error("Could not refresh", {
             description: mapManualRefreshError(error),
           });
+        } finally {
+          setIsAssessing(false);
         }
       })();
     },

@@ -11,6 +11,10 @@ import { platformDisplayLabel, resolveCreatorProfileUrl, type ProfileUrlSource }
 import { CrmAaibBankEditor } from "@/features/creator-payments/bank-editor";
 import { MoreHorizontalIcon, PencilIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CreatorDetailSheet } from "@/features/campaigns/components/creator-detail-sheet-lazy";
+import { loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
+import { creatorCardV2 } from "@/lib/creators/creator-card-v2";
+import type { UnifiedCreatorResult } from "@/lib/creators/types";
 
 import { CreatorAvatarImage } from "@/components/creator/creator-avatar-image";
 import { resolveStatusTone } from "@/components/shared/status/status-utils";
@@ -504,6 +508,7 @@ export function AssignmentInfluencerDetailSheet({
 }: AssignmentInfluencerDetailSheetProps) {
   const gates = resolveAssignmentsGridGates(audienceView);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [profile, setProfile] = useState<{ id: string; creator: UnifiedCreatorResult | null }>();
 
   const handle = useMemo(
     () => (group ? resolveAssignmentPrimaryHandle(group.line) : ""),
@@ -543,10 +548,79 @@ export function AssignmentInfluencerDetailSheet({
   const lineId = line?.id ?? null;
   const influencerId = line?.influencer_id ?? null;
   const vendorProfileHref = influencerId ? vendorDetailPath(influencerId) : null;
+  const sharedCreatorId = creatorCardV2 && gates.showInternalFinancials && !otherService && hasDetail ? influencerId : null;
+
+  useEffect(() => {
+    if (!open || !sharedCreatorId) return;
+    let active = true;
+    void loadCreatorCardProfile(sharedCreatorId, "discovery").then(
+      (creator) => { if (active) setProfile({ id: sharedCreatorId, creator }); },
+      () => { if (active) setProfile({ id: sharedCreatorId, creator: null }); }
+    );
+    return () => { active = false; };
+  }, [open, sharedCreatorId]);
 
   useEffect(() => {
     setAvatarFailed(false);
   }, [lineId, creatorAvatarUrl, creatorProfileUrl]);
+
+  const resolvedProfile = profile?.id === sharedCreatorId ? profile : undefined;
+  if (open && sharedCreatorId && line && group && row && resolvedProfile?.creator !== null) {
+    const assignmentReference = formatDocumentNumberForDisplay(line.document_number || handle);
+    return (
+      <CreatorDetailSheet
+        key={line.id}
+        open
+        creator={resolvedProfile?.creator ?? null}
+        coreDetailLoaded={Boolean(resolvedProfile?.creator)}
+        pendingIdentity={{ displayName: creatorName, handle, avatarUrl: creatorAvatarUrl, profileUrl: creatorProfileUrl }}
+        onOpenChange={onOpenChange}
+        onCreatorUpdated={creator => setProfile({ id: sharedCreatorId, creator })}
+        presentation="discoveryPack"
+        includeSavedAnalytics
+        preserveOpenOnCreatorRows={false}
+        workspaceLabel="Assignments"
+        workspaceReference={assignmentReference}
+        contextTabLabel="Assignment"
+        contextSlot={
+          <section className="cc2-assignment">
+            <h3><bdi>{campaignName}</bdi> <span>{assignmentReference}</span></h3>
+            <Tabs defaultValue="participation">
+              <TabsList variant="line" aria-label="Assignment sections" className="cc2-assignment-tabs">
+                <TabsTrigger value="participation">Participation</TabsTrigger>
+                <TabsTrigger value="general">General</TabsTrigger>
+                <TabsTrigger value="social">Social data</TabsTrigger>
+                <TabsTrigger value="activity">Activity</TabsTrigger>
+                <TabsTrigger value="performance">Performance</TabsTrigger>
+              </TabsList>
+              <TabsContent value="participation">
+                <ParticipationDetailsTab group={group} row={row} accountManager={accountManager}
+                  clientIoStatus={clientIoStatus} showInternalFinancials={gates.showInternalFinancials} />
+              </TabsContent>
+              <TabsContent value="general">
+                <AssignmentCreatorCountry key={sharedCreatorId} creatorId={sharedCreatorId} />
+                <GeneralTab group={group} row={row} showInternalFinancials={gates.showInternalFinancials} />
+              </TabsContent>
+              <TabsContent value="social"><SocialDataTab group={group} /></TabsContent>
+              <TabsContent value="activity"><ActivityTab group={group} /></TabsContent>
+              <TabsContent value="performance"><PerformanceTab group={group} row={row} /></TabsContent>
+            </Tabs>
+          </section>
+        }
+        bankSlot={gates.showInternalFinancials && <div className="assignment-creator-bank cc2-creator-bank">
+          <CrmAaibBankEditor creatorId={sharedCreatorId} creatorName={creatorName} />
+        </div>}
+        contextFooter={<>
+          <span>Assignment context<strong>{assignmentReference}</strong></span>
+          <div className="cc2-assignment-actions">
+            {vendorIoId && <DocumentWindowLink className="tw-b sm" href={`/ios/vendor/${vendorIoId}/preview`}>Open vendor IO</DocumentWindowLink>}
+            {vendorProfileHref && <Link className="tw-b sm" href={vendorProfileHref}>Creator profile</Link>}
+            {onEdit && <button type="button" className="tw-b sm cc2-host-action" onClick={onEdit}>Edit assignment</button>}
+          </div>
+        </>}
+      />
+    );
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
