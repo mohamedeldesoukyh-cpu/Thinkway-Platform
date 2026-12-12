@@ -4,8 +4,8 @@
   align-items: center;
   flex: none;
   padding: 2px 8px;
-  background: var(--background);
-  color: var(--foreground);
+  background: linear-gradient(120deg, #0d215b, #173b91);
+  color: #ffadb1;
 }
 
 .workspace-page-controls a {
@@ -13,13 +13,15 @@
   place-items: center;
   width: 32px;
   height: 28px;
+  border: 1px solid #ff9ea481;
   border-radius: 6px;
+  background: #ff6e751f;
   color: inherit;
   font: 400 20px/1 system-ui, sans-serif;
   text-decoration: none;
 }
 
-.workspace-page-controls a:hover { background: var(--muted); }
+.workspace-page-controls a:hover { background: #ff6e7540; }
 .workspace-page-controls a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 @media (pointer: coarse) {
