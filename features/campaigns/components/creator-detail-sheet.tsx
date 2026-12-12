@@ -1972,6 +1972,7 @@ export function CreatorDetailSheet({
                 identityCreator={identityCreator}
                 platformName={platformName}
                 platformKey={selectedPlatform?.platform ?? null}
+                metricSources={selectedPlatform?.preferred_metrics}
                 followers={
                   selectedPlatform?.follower_count ?? displayCreator.metrics.followers.value
                 }

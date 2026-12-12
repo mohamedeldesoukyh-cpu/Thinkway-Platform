@@ -820,3 +820,11 @@
 [data-creator-card="drawer"] .cc2-confidence > span > span { display: block; height: 100%; border-radius: inherit; background: #9bbbff; }
 [data-creator-card="drawer"] .cc2-confidence small { white-space: nowrap; font: 400 11px var(--cc-font-mono); }
 @media (max-width: 900px) { [data-creator-card="drawer"] .cc2-secondary-name { font-size: 13px; margin: 0; } }
+
+.discovery-suite.tw-cp-root[data-creator-card="drawer"] .cc2-context-footer .tw-b { background: var(--cc-surface); color: var(--cc-text); border-color: var(--cc-line); }
+[data-creator-card="drawer"] .cc2-profile-heading .tw-b { background: var(--cc-on-brand-fill); border-color: var(--cc-on-brand-line); color: var(--cc-on-brand); }
+[data-creator-card="drawer"] .cc2-metric-source { display: block; margin-top: 6px; color: var(--cc-accent-text); font-size: 11px; }
+[data-creator-card="drawer"] .cc2-metric-source[data-source="apify"] { color: var(--cc-amber); }
+[data-creator-card="drawer"] .cc2-metric-source[data-source="protected"] { color: var(--cc-green); }
+[data-creator-card="drawer"] .cc2-metric-source::before { content: "•"; margin-inline-end: 5px; }
+[data-creator-card="drawer"] .cc2-publication-type { position: absolute; inset: auto auto 8px 8px; padding: 4px 6px; border-radius: 5px; background: #0b1533cc; color: white; font: 400 10px var(--cc-font-mono); }
