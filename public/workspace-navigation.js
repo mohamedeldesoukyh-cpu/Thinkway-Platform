@@ -9,7 +9,19 @@
     const close = event.target.closest("a[data-close-workspace]");
     if (close) {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      if (pagePath(location.pathname) === "/explore" && new URLSearchParams(location.search).get("welcome") === "1") {
+      const query = new URLSearchParams(location.search);
+      if (query.get("documentTab") === "1") {
+        event.preventDefault();
+        const returnTo = query.get("returnTo");
+        const source = returnTo && /^\/(?![\\/])/.test(returnTo) && !/[\\\u0000-\u0020]/.test(returnTo)
+          ? new URL(returnTo, location.origin) : null;
+        window.close();
+        window.setTimeout(() => {
+          if (!window.closed) location.assign(source && returnable(source) ? source.href : close.href);
+        }, 200);
+        return;
+      }
+      if (pagePath(location.pathname) === "/explore" && query.get("welcome") === "1") {
         event.preventDefault();
         return;
       }
