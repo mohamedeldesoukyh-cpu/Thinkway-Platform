@@ -22,6 +22,10 @@ const CANONICAL_PRESENTATION = 'presentation="discoveryPack"';
 
 /** Every place a creator detail is opened from. */
 const ENTRY_POINTS: Array<{ name: string; file: string }> = [
+  { name: "Assignments, Timeline and Performance", file: "features/campaigns/components/assignment-hierarchy/assignment-influencer-detail-sheet.tsx" },
+  { name: "Quotations", file: "features/quotations/hooks/use-quotation-creator-detail-sheet.tsx" },
+  { name: "Rate Cards", file: "features/rate-cards/offer-actions.tsx" },
+  { name: "Vendor IO", file: "features/io/components/vendor-io-influencer-cell.tsx" },
   {
     name: "Discovery → creator details",
     file: "features/discovery/components/creator-search/creator-search-workspace.tsx",
@@ -49,10 +53,6 @@ const ENTRY_POINTS: Array<{ name: string; file: string }> = [
   {
     name: "Studio Replace / Browse Discovery → creator details",
     file: "features/campaign-studio/components/sections/add-creator-panel.tsx",
-  },
-  {
-    name: "Campaign creator browser → creator details",
-    file: "features/campaigns/components/creator-browser-dialog.tsx",
   },
 ];
 
@@ -107,7 +107,7 @@ test("Studio and Discovery resolve the creator from the same data source", () =>
   ] as const) {
     assert.match(
       source,
-      /getUnifiedCreatorsBatchAction/,
+      /loadCreatorCardProfile/,
       `${name} must resolve the unified creator through the shared action`
     );
   }

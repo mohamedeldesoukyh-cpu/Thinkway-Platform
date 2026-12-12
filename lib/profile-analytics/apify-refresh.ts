@@ -34,9 +34,12 @@ export type ApifyRefresh = {
   hashtags: unknown;
   mentions: unknown;
   recentPublications: unknown;
+  categories?: unknown;
+  bio?: unknown;
+  verified?: unknown;
 };
 
-export const apifyRefreshProjection = "platform_account_id,platform,fetched_at,handle:normalized_snapshot->>username,run_id:normalized_snapshot->>apifyRunId,followers:normalized_snapshot->followers,following:normalized_snapshot->following,postsCount:normalized_snapshot->postsCount,engagementRate:normalized_snapshot->engagementRate,avgLikes:normalized_snapshot->avgLikes,avgComments:normalized_snapshot->avgComments,avgViews:normalized_snapshot->avgViews,avgReelsPlays:normalized_snapshot->avgReelsPlays,hashtags:normalized_snapshot->hashtags,mentions:normalized_snapshot->mentions,recentPublications:normalized_snapshot->recentPublications";
+export const apifyRefreshProjection = "platform_account_id,platform,fetched_at,handle:normalized_snapshot->>username,run_id:normalized_snapshot->>apifyRunId,followers:normalized_snapshot->followers,following:normalized_snapshot->following,postsCount:normalized_snapshot->postsCount,engagementRate:normalized_snapshot->engagementRate,avgLikes:normalized_snapshot->avgLikes,avgComments:normalized_snapshot->avgComments,avgViews:normalized_snapshot->avgViews,avgReelsPlays:normalized_snapshot->avgReelsPlays,hashtags:normalized_snapshot->hashtags,mentions:normalized_snapshot->mentions,recentPublications:normalized_snapshot->recentPublications,categories:normalized_snapshot->categories,bio:normalized_snapshot->bio,verified:normalized_snapshot->isVerified";
 
 const metricFields = [
   ["follower_count", "follower_count", "followers"],

@@ -147,3 +147,53 @@ test("newer Apify metrics replace only fields it actually returned across Discov
   assert.equal(merged.fields.performance.engagement_rate, 3);
   assert.deepEqual(paid, before);
 });
+
+
+test("saved creator facts override provider guesses while empty fields and protected categories keep their fallback", () => {
+  const input = fixture();
+  input.creator.categories = ["Apify category", "UGC"];
+  input.creator.country_code = "US";
+  input.creator.city = "Existing city";
+  input.snapshot.classification = { category: { name: "Football" }, gender: "MALE", age_group: "25-34", language: "ar" };
+  input.snapshot.location = { country: "Egypt" };
+  input.snapshot.introduction = "Saved biography";
+  input.snapshot.hashtags = [{ name: "matchday" }];
+  const resolved = resolve(input);
+  assert.equal(resolved.country_code, "EG");
+  assert.equal(resolved.city, "Existing city");
+  assert.equal(resolved.bio, "Saved biography");
+  assert.deepEqual(resolved.categories, ["Football", "UGC"]);
+  assert.deepEqual(resolved.platforms[0].hashtags, ["matchday"]);
+  assert.equal(resolved.platforms[0].profile_analytics_facts?.gender, "MALE");
+  assert.equal(resolved.platforms[0].profile_analytics_facts?.ageGroup, "25-34");
+  assert.equal(resolved.platforms[1].profile_analytics_facts, undefined);
+  input.creator.categories_manual = true;
+  assert.deepEqual(resolve(input).categories, input.creator.categories);
+});
+
+test("a later sparse Apify result changes its returned facts while age, gender and creator country still come from the saved report", () => {
+  const input = fixture();
+  input.snapshot.saved_at = "2026-12-10T00:00:00Z";
+  input.account.last_synced_at = "2026-12-12T01:00:00Z";
+  input.snapshot.classification = { category: "Football", age_group: "25-34", gender: "FEMALE" };
+  input.snapshot.location = { country_code: "EG", city: "Cairo" };
+  input.snapshot.introduction = "Saved biography";
+  input.snapshot.mentions = ["saved-account"];
+  const original = structuredClone(input.snapshot);
+  const refresh = {
+    platform_account_id: "instagram", platform: "instagram", handle: "account", run_id: null,
+    fetched_at: "2026-12-12T00:00:00Z", followers: 200, hashtags: ["nextmatch"], categories: ["Sports"],
+  } as ApifyRefresh;
+  const result = applySavedCreatorMetrics(input.creator, new Map([["instagram", input.account]]),
+    new Map([["instagram", input.snapshot]]), new Map([["instagram", refresh]]));
+  assert.equal(result.metrics.followers.value, 200);
+  assert.deepEqual(result.categories, ["Sports"]);
+  assert.equal(result.country_code, "EG");
+  assert.equal(result.city, "Cairo");
+  assert.equal(result.bio, "Saved biography");
+  assert.equal(result.platforms[0].profile_analytics_facts?.ageGroup, "25-34");
+  assert.equal(result.platforms[0].profile_analytics_facts?.gender, "FEMALE");
+  assert.deepEqual(result.platforms[0].hashtags, ["nextmatch"]);
+  assert.deepEqual(result.platforms[0].mentions, ["saved-account"]);
+  assert.deepEqual(input.snapshot, original);
+});

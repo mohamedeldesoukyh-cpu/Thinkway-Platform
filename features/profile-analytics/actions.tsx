@@ -1,4 +1,5 @@
 "use client";
+import { invalidateCreatorCard, loadCreatorCardPart } from "@/features/discovery/lib/creator-card-cache";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -23,8 +24,9 @@ const statusLabels: Record<string, string> = {
   cancelled: "Analysis cancelled",
 };
 
-export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbarButtonClassName, reprocessOnly = false, creatorCardLayout = false, creatorOptions, summaryHost }: { accountId: string; reprocessRequestId?: string; toolbarButtonClassName?: string; reprocessOnly?: boolean; creatorCardLayout?: boolean; creatorOptions?: ReactNode; summaryHost?: HTMLElement | null }) {
+export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbarButtonClassName, reprocessOnly = false, creatorCardLayout = false, creatorOptions, summaryHost, creatorReference }: { accountId: string; creatorReference?: string; reprocessRequestId?: string; toolbarButtonClassName?: string; reprocessOnly?: boolean; creatorCardLayout?: boolean; creatorOptions?: ReactNode; summaryHost?: HTMLElement | null }) {
   const router = useRouter();
+  const summaryKey = "account:" + accountId;
   const [data, setData] = useState<Summary>();
   const [confirmation, setConfirmation] = useState<{
     token: string | null; identifier: string; platform: string; maxUnits: 0 | 1; windowEnded: boolean; windowClosing: boolean; exhausted: boolean;
@@ -39,21 +41,34 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
     if (reprocessOnly || !/^[0-9a-f-]{36}$/i.test(accountId)) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
-    async function read() {
+    async function read(useCardCache = false) {
       try {
-        const response = await fetch(endpoint + (jobId ? "?request=" + jobId : ""), { signal: controller.signal });
-        if (!response.ok) { if (jobId && response.status >= 500) timer = setTimeout(read, 5000); return; }
-        const next: Summary = await response.json();
+        let next: Summary;
+        if (useCardCache) {
+          next = await loadCreatorCardPart(summaryKey, "analytics-summary", async () => {
+            const response = await fetch(endpoint, { cache: "no-store" });
+            if (!response.ok) throw new Error("Could not load analytics summary");
+            return response.json() as Promise<Summary>;
+          });
+        } else {
+          const response = await fetch(endpoint + (jobId ? "?request=" + jobId : ""), { signal: controller.signal });
+          if (!response.ok) { if (jobId && response.status >= 500) timer = setTimeout(read, 5000); return; }
+          next = await response.json();
+        }
+        if (controller.signal.aborted) return;
         setData(next);
-        if (jobId && next.job?.state === "published" && next.report) router.push(next.report);
-        else if (next.job && progressing.has(next.job.state)) timer = setTimeout(read, 2500);
+        if (jobId && next.job?.state === "published" && next.report) {
+          if (creatorReference) invalidateCreatorCard(creatorReference);
+          invalidateCreatorCard(summaryKey);
+          router.push(next.report);
+        } else if (next.job && progressing.has(next.job.state)) timer = setTimeout(read, 2500);
       } catch {
         if (!controller.signal.aborted && jobId) timer = setTimeout(read, 5000);
       }
     }
-    void read();
+    void read(creatorCardLayout && !jobId);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [accountId, endpoint, jobId, router, reprocessOnly]);
+  }, [accountId, creatorCardLayout, creatorReference, endpoint, jobId, router, reprocessOnly, summaryKey]);
 
   async function submit(intent: "preview" | "confirm" | "reprocess" | "run_approved_pilot") {
     if (busy) return;
@@ -68,6 +83,7 @@ export function ProfileAnalyticsActions({ accountId, reprocessRequestId, toolbar
       });
       const result = await response.json();
       if (!response.ok) { setError(result.error); return; }
+      if (intent !== "preview") invalidateCreatorCard(summaryKey);
       if (intent === "preview") setConfirmation(result);
       else if (intent === "reprocess") setNotice("Saved analytics reprocessed.");
       else { setConfirmation(undefined); setJobId(result.requestId); }
