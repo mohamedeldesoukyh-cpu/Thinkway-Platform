@@ -1,10 +1,4 @@
-import Link from "next/link";
 
-import { ThinkwayLogo } from "@/components/brand/thinkway-logo";
-import { EnvironmentBadgeSlot } from "@/components/environment/environment-badge-slot";
-import { DashboardHelpButton } from "@/components/layout/dashboard-help-button";
-import { DashboardShellUserSlot } from "@/components/layout/dashboard-shell-user-slot";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { PageBackButton } from "@/components/navigation/page-back-button";
 
 import { DiscoveryTopNavTabs } from "@/features/discovery/components/discovery-top-nav-tabs";
@@ -93,75 +87,20 @@ export function DashboardShell({
             <HomeWorkspaceNavTabs active={workspaceNavActive} />
           </div>
         ) : null}
-        {!immersiveLayout && !hideDesktopHeader && hidePageHeader ? (
-          <header
-            data-desktop-chrome
-            className={cn(
-              "hidden items-center justify-between gap-3 lg:flex",
-              platformV6
-                ? cn(
-                    "thinkway-platform-v6-topbar",
-                    workspaceNavActive && "thinkway-platform-v6-topbar--workspace-nav"
-                  )
-                : cn(
-                    "thinkway-shell-header px-4 py-2.5 md:px-8",
-                    showDiscoveryNav && "discovery-shell-header--with-nav",
-                    headerClassName
-                  )
-            )}
-          >
-            {platformV6 ? (
-              <Link href="/" className="flex shrink-0 items-center" title="Thinkway home">
-                <ThinkwayLogo compact showText className="mb-0" />
-              </Link>
-            ) : (
-              <div className="flex min-w-0 flex-1 items-center gap-8">
-                <Link href="/" className="flex shrink-0 items-center" title="Thinkway home">
-                  <ThinkwayLogo compact showText className="mb-0" />
-                </Link>
-                {showDiscoveryNav ? (
-                  <DiscoveryTopNavTabs activeHref={discoveryNavActiveHref!} />
-                ) : null}
-              </div>
-            )}
+        {!immersiveLayout && !hideDesktopHeader && (hidePageHeader || platformV6) &&
+          (workspaceNavActive || (hidePageHeader && showDiscoveryNav)) ? (
+          <nav aria-label="Workspace sections" data-desktop-chrome className={cn(
+            "hidden items-center gap-4 px-4 py-2 lg:flex",
+            workspaceNavActive && "thinkway-platform-v6-topbar--workspace-nav",
+            headerClassName,
+          )}>
+            {hidePageHeader && showDiscoveryNav ? <DiscoveryTopNavTabs activeHref={discoveryNavActiveHref!} /> : null}
             {workspaceNavActive ? <HomeWorkspaceNavTabs active={workspaceNavActive} /> : null}
-            <div className="flex shrink-0 items-center gap-2">
-              <EnvironmentBadgeSlot />
-              <DashboardHelpButton />
-              <ThemeToggle />
-              <DashboardShellUserSlot compact inSidebar={false} />
-            </div>
-          </header>
-        ) : !immersiveLayout && !hideDesktopHeader && platformV6 ? (
-          <header
-            data-desktop-chrome
-            className={cn(
-              "thinkway-platform-v6-topbar hidden w-full lg:flex",
-              "thinkway-platform-v6 tpv",
-              workspaceNavActive && "thinkway-platform-v6-topbar--workspace-nav"
-            )}
-          >
-            <Link href="/" className="flex shrink-0 items-center" title="Thinkway home">
-              <ThinkwayLogo compact showText className="mb-0" />
-            </Link>
-            {workspaceNavActive ? <HomeWorkspaceNavTabs active={workspaceNavActive} /> : null}
-            <div className="flex items-center gap-2">
-              <EnvironmentBadgeSlot />
-              <DashboardHelpButton />
-              <ThemeToggle />
-              <DashboardShellUserSlot compact inSidebar={false} />
-            </div>
-          </header>
-        ) : !immersiveLayout && !hideDesktopHeader ? (
-          <header className="thinkway-shell-header flex flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between md:px-8">
+          </nav>
+        ) : null}
+        {!immersiveLayout && !hideDesktopHeader && !hidePageHeader && !platformV6 ? (
+          <header className="flex min-w-0 flex-wrap items-start justify-between gap-3 px-4 py-5 md:px-8">
             <div className="flex min-w-0 items-start gap-3">
-              <Link
-                href="/"
-                className="hidden shrink-0 items-center lg:flex"
-                title="Thinkway home"
-              >
-                <ThinkwayLogo compact showText className="mb-0" />
-              </Link>
               {backFallbackHref ? (
                 <PageBackButton
                   fallbackHref={backFallbackHref}
@@ -171,22 +110,11 @@ export function DashboardShell({
                 />
               ) : null}
               <div className="min-w-0 space-y-1">
-                <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">
-                  {title}
-                </h1>
-                {description ? (
-                  <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                    {description}
-                  </p>
-                ) : null}
+                <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground">{title}</h1>
+                {description ? <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p> : null}
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <EnvironmentBadgeSlot />
-              <DashboardHelpButton />
-              <ThemeToggle />
-              {actions}
-            </div>
+            {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
           </header>
         ) : null}
         <main
