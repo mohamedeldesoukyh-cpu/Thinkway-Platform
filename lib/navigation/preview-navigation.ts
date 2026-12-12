@@ -1,8 +1,20 @@
-import { closeDocumentTab } from './document-tab';
+import { closeDocumentTab, documentTabDestination } from './document-tab';
 export const PREVIEW_NAVIGATION_EVENT = "thinkway:preview-navigation";
 
-/** Keep preview navigation in the current app so Back can reuse the route cache. */
 export function openDocumentPreview(href: string) {
+  const destination = new URL(href, window.location.href);
+  if (destination.origin !== window.location.origin) return;
+  if (/\/preview\/?$/.test(destination.pathname) && !/\/preview\/?$/.test(window.location.pathname)) {
+    if (!destination.searchParams.has("returnTo")) {
+      destination.searchParams.set("returnTo", window.location.pathname + window.location.search + window.location.hash);
+    }
+    const preview = window.open("", "_blank");
+    if (preview) {
+      preview.opener = null;
+      preview.location.replace(documentTabDestination(destination.href, window.location.origin));
+      return;
+    }
+  }
   window.dispatchEvent(new CustomEvent(PREVIEW_NAVIGATION_EVENT, { detail: { href, close: false } }));
 }
 
