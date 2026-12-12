@@ -913,6 +913,7 @@
   background: var(--cc-host);
 }
 [data-creator-card="drawer"] .cc2-creator-bank { min-width: 0; }
+[data-creator-card="drawer"] .cc2-creator-bank .cbd-body { overflow: visible; scrollbar-gutter: auto; }
 [data-creator-card="drawer"] .cc2-categories > strong { display: block; margin-bottom: 10px; }
 [data-creator-card="drawer"] .cc2-categories > div { gap: 6px; }
 [data-creator-card="drawer"] .cc2-categories :is(span, button) { padding-inline: 10px; min-height: 26px; }
