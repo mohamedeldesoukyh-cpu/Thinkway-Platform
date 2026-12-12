@@ -98,6 +98,8 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: process.env.SKIP_TYPECHECK === "true",
   },
   serverExternalPackages: [
+    // Use the Node workbook runtime without bundling optional ZIP cloud adapters.
+    "exceljs",
     "puppeteer-core",
     "@sparticuz/chromium-min",
     "pdf-parse",

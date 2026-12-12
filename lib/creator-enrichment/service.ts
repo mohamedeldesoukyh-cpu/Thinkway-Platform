@@ -859,10 +859,10 @@ export async function runCreatorEnrichment(
     }
 
     if (data.recentPublications.length > 0) {
-      logCreatorEnrichment("Sample recent publication", {
+      logCreatorEnrichment("Recent publications received", {
         influencerId: payload.influencerId,
         platform: platformKey,
-        samplePublication: data.recentPublications[0],
+        count: data.recentPublications.length,
       });
     }
 
