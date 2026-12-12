@@ -271,6 +271,7 @@ type Props = {
   onShowPublications: () => void;
   onEditContact: () => void;
   onEditAveragePrice: () => void;
+  averagePriceInFooter?: boolean;
   onEnrichmentStatusChange: (status: CreatorEnrichmentStatus) => void;
   onCreatorUpdated: (creator: UnifiedCreatorResult) => void;
 };
@@ -296,6 +297,7 @@ export function DiscoverySuiteCreatorProfileTabs({
   onShowPublications,
   onEditContact,
   onEditAveragePrice,
+  averagePriceInFooter = false,
   onEnrichmentStatusChange,
   onCreatorUpdated,
 }: Props) {
@@ -402,7 +404,7 @@ export function DiscoverySuiteCreatorProfileTabs({
                   ? " No quotation average yet — the studio reference uses the vendor rate card."
                   : null}
           </div>
-          {canEdit ? (
+          {canEdit && !averagePriceInFooter ? (
             <div style={{ marginTop: 8 }}>
               <button type="button" className="tw-b sm" onClick={onEditAveragePrice}>
                 {hasRate ? "Edit average price" : "Set average price"}
