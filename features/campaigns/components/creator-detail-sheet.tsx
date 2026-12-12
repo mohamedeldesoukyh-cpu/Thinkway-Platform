@@ -1,8 +1,10 @@
 "use client";
 import { CreatorCategoryEditor } from "@/features/discovery/components/creator-category-editor";
 import { sameCreatorIdentity } from "@/lib/creators/same-creator-identity";
-import { loadCreatorProfile } from "@/features/discovery/lib/load-creator-profile";
+import { invalidateCreatorCard, loadCreatorCardPart, loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import { useRouter } from "next/navigation";
+import { DocumentWindowLink } from "@/components/navigation/document-window-link";
+import { vendorDetailPath } from "@/lib/routing/entity-paths";
 import { SimilarCreatorActions, type SimilarCreatorTarget } from "@/features/discovery/components/similar-creator-actions";
 import { stashCompareQueue } from "@/features/discovery/components/creator-compare/compare-storage";
 import { AddToShortlistDialog } from "@/features/discovery/shortlists/components/add-to-shortlist-dialog";
@@ -140,6 +142,10 @@ export type CreatorDetailSheetPresentation = "sheet" | "discoveryPack";
 type Props = {
   similarTarget?: SimilarCreatorTarget;
   workspaceReference?: string;
+  workspaceLabel?: string;
+  contextTabLabel?: string;
+  contextFooter?: ReactNode;
+  bankSlot?: ReactNode;
   stackDepth?: number;
   creator: UnifiedCreatorResult | null;
   open: boolean;
@@ -200,7 +206,7 @@ type Props = {
  * its own Home area inside the canonical profile shell rather than in a
  * separate drawer.
  */
-type DetailTab = "campaign" | "overview" | "contact" | "publications" | "confidence" | "similar";
+type DetailTab = "campaign" | "bank" | "overview" | "contact" | "publications" | "confidence" | "similar";
 
 const CREATOR_DETAIL_SHEET_STYLE = {
   width: `min(${Math.max(CREATOR_DETAIL_SHEET_MAX_WIDTH_PX, 920)}px, 100vw)`,
@@ -874,6 +880,10 @@ export function CreatorDetailSheet({
   open,
   similarTarget,
   workspaceReference,
+  workspaceLabel,
+  contextTabLabel = "Campaign",
+  contextFooter,
+  bankSlot,
   stackDepth = 0,
   onOpenChange,
   onAssign,
@@ -993,7 +1003,7 @@ export function CreatorDetailSheet({
 
       void (async () => {
         const phase1 = startLoadTimer("creator-detail.sheet.phase1-core");
-        const coreCreator = coreDetailLoaded ? creator : await loadCreatorProfile(unifiedId, includeSavedAnalytics ? "discovery" : undefined);
+        const coreCreator = coreDetailLoaded ? creator : await loadCreatorCardProfile(unifiedId, includeSavedAnalytics ? "discovery" : undefined);
         phase1.end({ ok: Boolean(coreCreator) });
         if (!active || detailFetchGenerationRef.current !== fetchGeneration) return;
 
@@ -1007,11 +1017,11 @@ export function CreatorDetailSheet({
         });
 
         const phase2 = startLoadTimer("creator-detail.sheet.phase2-eci");
-        const eciPromise = fetch(`/api/creators/${encodeURIComponent(unifiedId)}/investment`, { cache: "no-store" })
+        const eciPromise = loadCreatorCardPart(unifiedId, "investment", () => fetch(`/api/creators/${encodeURIComponent(unifiedId)}/investment`, { cache: "no-store" })
           .then(async response => {
             if (!response.ok) throw new Error("Investment unavailable");
             return response.json() as Promise<Pick<UnifiedCreatorResult, "eci_investment_score" | "eci_investment_recommendation">>;
-          }).then((withEci) => {
+          })).then((withEci) => {
           phase2.end({
             ok: Boolean(withEci),
             hasScore: withEci?.eci_investment_score != null,
@@ -1025,11 +1035,11 @@ export function CreatorDetailSheet({
 
         const phase3 = startLoadTimer("creator-detail.sheet.phase3-panels");
         const panelsPromise = Promise.all([
-          getCreatorHistoricalMetricsAction(unifiedId),
+          loadCreatorCardPart(unifiedId, "history", () => getCreatorHistoricalMetricsAction(unifiedId)),
           influencerId
-            ? getInfluencerQuotationPriceReferenceAction(influencerId).then((res) =>
-                res.ok ? (res.data?.reference ?? null) : null
-              )
+            ? loadCreatorCardPart(unifiedId, "quote-price", () => getInfluencerQuotationPriceReferenceAction(influencerId).then(res =>
+                res.ok ? { reference: res.data?.reference ?? null } : null
+              )).then(result => result?.reference ?? null)
             : Promise.resolve(null),
         ]).then(([hist, quotationPriceReference]) => {
           phase3.end({
@@ -1041,7 +1051,7 @@ export function CreatorDetailSheet({
         });
 
         setSimilarLoading(true);
-        void getSimilarCreatorsAction(unifiedId, SIMILAR_CREATORS_RAIL_LIMIT)
+        void loadCreatorCardPart(unifiedId, "similar", () => getSimilarCreatorsAction(unifiedId, SIMILAR_CREATORS_RAIL_LIMIT))
           .then((sim) => {
             if (!active || detailFetchGenerationRef.current !== fetchGeneration) return;
             setSimilar(sim);
@@ -1111,6 +1121,7 @@ export function CreatorDetailSheet({
         tierLabel={null}
         kvRows={[]}
         contextLabel={pendingIdentity.platform ?? "Creator"}
+        workspaceLabel={workspaceLabel}
         headerActions={null}
         tabs={null}
         body={
@@ -1201,6 +1212,9 @@ export function CreatorDetailSheet({
     }
     // A slower initial detail/ECI request must not overwrite a completed refresh.
     creatorUpdateRevisionRef.current += 1;
+    invalidateCreatorCard(next.unified_id);
+    if (next.influencer_id) invalidateCreatorCard(next.influencer_id);
+    if (options?.removedUnifiedId) invalidateCreatorCard(options.removedUnifiedId);
     const previous = baseCreator ?? creator;
     latestCreatorRef.current = next;
     setBaseCreator(next);
@@ -1851,6 +1865,11 @@ export function CreatorDetailSheet({
   const packHeaderActions = (
     <>
       {creatorCardV2 ? packAssignmentButton : null}
+      {creatorCardV2 && identityCreator.influencer_id && !bankSlot && (
+        <DocumentWindowLink className="tw-b sm" href={vendorDetailPath(identityCreator.influencer_id) + "?tab=billing"}>
+          Bank details
+        </DocumentWindowLink>
+      )}
       {creatorCardV2 && profileUrl && <a className="tw-b sm cc2-mobile-platform-link" href={profileUrl} target="_blank" rel="noopener noreferrer">
         <ExternalLinkIcon size={16} aria-hidden /> {platformName ? "View on " + platformName : "View profile"}
       </a>}
@@ -1908,6 +1927,8 @@ export function CreatorDetailSheet({
             } : undefined}
             onAddPlatform={() => setAddPlatformOpen(true)}
             tierLabel={packTier}
+            analyticsFacts={selectedPlatform?.profile_analytics_facts}
+            creatorReference={identityCreator.unified_id}
             prChecked={creatorHasPrCategory(identityCreator.categories)}
             prBusy={prCategoryBusy || categoriesBusy}
             canEditPr={Boolean(identityCreator.influencer_id)}
@@ -1934,18 +1955,19 @@ export function CreatorDetailSheet({
             contextLabel={
               platformName ? `${platformName}${handle ? ` · ${handle}` : ""}` : "Creator"
             }
-            workspaceLabel={similarTarget?.kind === "quotation" ? "Quotation" : similarTarget?.kind === "shortlist" ? "Shortlist" : contextSlot ? "Campaign" : "Discovery"}
-            contextFooter={similarTarget?.kind === "quotation" && identityCreator.influencer_id ? <>
+            workspaceLabel={workspaceLabel ?? (similarTarget?.kind === "quotation" ? "Quotation" : similarTarget?.kind === "shortlist" ? "Shortlist" : contextSlot ? "Campaign" : "Discovery")}
+            contextFooter={contextFooter ?? (similarTarget?.kind === "quotation" && identityCreator.influencer_id ? <>
               <span>Quotation context{workspaceReference ? <strong>{workspaceReference}</strong> : null}</span>
               <button type="button" className="tw-b sm" onClick={() => setEditAveragePriceOpen(true)}>Set average price</button>
-            </> : null}
+            </> : null)}
             secondaryActions={packSecondaryActions}
             headerActions={creatorCardV2 ? packHeaderActions : <>{packAssignmentButton}{packSecondaryActions}{packHeaderActions}</>}
             tabs={
               <>
                 {(
                   [
-                    ...(contextSlot ? ([["campaign", "Campaign"]] as const) : []),
+                    ...(contextSlot ? ([["campaign", contextTabLabel]] as const) : []),
+                    ...(bankSlot ? ([["bank", "Bank details"]] as const) : []),
                     ["overview", "Overview"],
                     ["contact", "Contact"],
                     ["publications", "Publications"],
@@ -1964,7 +1986,7 @@ export function CreatorDetailSheet({
               </>
             }
             body={
-              activeTab === "campaign" && contextSlot ? (
+              activeTab === "bank" && bankSlot ? bankSlot : activeTab === "campaign" && contextSlot ? (
                 <div className="creator-detail-sheet-context-slot">{contextSlot}</div>
               ) : (
                 <DiscoverySuiteCreatorProfileTabs includeSavedAnalytics={includeSavedAnalytics}

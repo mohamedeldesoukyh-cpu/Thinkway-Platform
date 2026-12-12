@@ -25,7 +25,7 @@ export function OfferActions({line,mode,expected,onClose,onSaved}:{line:RateLine
  const [urls,setUrls]=useState([0,1,2].map(i=>line.package_details?.profiles[i]?.profile_url??""));
  useEffect(()=>{if(mode!=="details")return;let live=true;getRateCardCreator(line.creator_ref).then(c=>{if(live){setCreator(c);if(!c)setError(t("unmatched"));}}).catch(e=>{if(live)setError(t(errorLabel(e)));});return()=>{live=false;};},[line.creator_ref,mode,t]);
  const run=(work:()=>Promise<void>)=>start(async()=>{try{setError("");await work();}catch(e){setError(t(errorLabel(e)));}});
- if(mode==="details")return creator?<CreatorDetailSheet creator={creator} open presentation="discoveryPack" onOpenChange={open=>{if(!open)onClose();}} onCreatorUpdated={c=>{setCreator(c);onSaved();}}/>:<RateOverlay title={line.creator_name} description={ar?"تفاصيل المبدع":"Creator details"} lang={lang} onClose={onClose}>{error?<p role="alert">{error}</p>:<RateSkeleton/>}</RateOverlay>;
+ if(mode==="details")return creator?<CreatorDetailSheet creator={creator} coreDetailLoaded open presentation="discoveryPack" workspaceLabel="Rate Cards" onOpenChange={open=>{if(!open)onClose();}} onCreatorUpdated={c=>{setCreator(c);onSaved();}}/>:<RateOverlay title={line.creator_name} description={ar?"تفاصيل المبدع":"Creator details"} lang={lang} onClose={onClose}>{error?<p role="alert">{error}</p>:<RateSkeleton/>}</RateOverlay>;
  const title=mode==="replace"?(ar?"استبدال المبدع":"Replace creator"):mode==="urls"?(ar?"إضافة رابط حساب":"Add profile URL"):(ar?"تعديل نوع المحتوى / الباقة":"Edit deliverable / package");
  return <RateOverlay title={title} description={line.creator_name} lang={lang} busy={busy} onClose={onClose}>
   {error&&<p className="rx-ro" role="alert">{error}</p>}

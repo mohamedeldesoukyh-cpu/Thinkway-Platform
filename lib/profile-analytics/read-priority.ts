@@ -10,7 +10,7 @@ import { apifyRefreshProjection, type ApifyRefresh } from "./apify-refresh";
 
 const queryBatchSize = 100;
 
-/** Selected numeric evidence only. Raw responses and commercial fields never enter this read path. */
+/** Selected metrics and public profile facts. This path leaves raw reports and commercial data in their existing stores. */
 export async function withSavedCreatorMetrics(
   supabase: SupabaseClient,
   creators: UnifiedCreatorResult[],
@@ -37,7 +37,7 @@ export async function withSavedCreatorMetrics(
     const accountIds = visibleAccounts.map(account => account.id);
     const [result, refresh] = await Promise.all([
       client.from("creator_dna_accounts")
-        .select("platform_account_id,identity_key:document->>identityKey,performance:document->fields->performance,engagement_unit:document->extensions->profile->metric_units->engagement_rate,engagement_unit_fallback:document->extensions->profile->engagement_rate_unit,snapshot:ipl_snapshots!creator_dna_accounts_active_snapshot_id_fkey(fetched_at)")
+        .select("platform_account_id,identity_key:document->>identityKey,performance:document->fields->performance,classification:document->fields->classification,location:document->fields->identity->location,introduction:document->fields->identity->introduction,biography:document->fields->identity->biography,verified:document->fields->identity->is_verified,hashtags:document->fields->topics->top_hashtags,mentions:document->fields->topics->top_mentions,engagement_unit:document->extensions->profile->metric_units->engagement_rate,engagement_unit_fallback:document->extensions->profile->engagement_rate_unit,snapshot:ipl_snapshots!creator_dna_accounts_active_snapshot_id_fkey(fetched_at)")
         .in("platform_account_id", accountIds),
       client.from("ipl_snapshots").select(apifyRefreshProjection).eq("provider", "apify").eq("snapshot_type", "profile")
         .eq("is_latest", true).in("platform_account_id", accountIds).returns<ApifyRefresh[]>(),

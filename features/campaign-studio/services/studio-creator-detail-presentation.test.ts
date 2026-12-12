@@ -76,7 +76,7 @@ test("the pack portal root carries the scope class itself", () => {
   const source = read(PACK_COMPONENT);
   assert.match(
     source,
-    /createPortal\(\s*<div\b[^>]*\bclassName="discovery-suite tw-cp-root"/,
+    /createPortal\(\s*<div\b[^>]*\bclassName="discovery-suite ds tw-cp-root"/,
     "the pack must scope itself — it cannot rely on a route wrapper"
   );
 });
@@ -97,7 +97,7 @@ test("Studio opens the canonical pack presentation", () => {
 test("Studio's campaign intelligence is a tab inside that shell", () => {
   const sheet = read(SHEET);
 
-  assert.match(sheet, /"campaign" \| "overview"/, "campaign is a tab id");
+  assert.match(sheet, /type DetailTab = "campaign"/, "campaign is a tab id");
   assert.match(
     sheet,
     /contextSlot && isDiscoveryPack \? "campaign" : "overview"/,
@@ -105,7 +105,7 @@ test("Studio's campaign intelligence is a tab inside that shell", () => {
   );
   assert.match(
     sheet,
-    /contextSlot \? \(\[\["campaign", "Campaign"\]\] as const\) : \[\]/,
+    /contextSlot \? \(\[\["campaign", contextTabLabel\]\] as const\) : \[\]/,
     "the tab appears only when a caller supplies campaign content"
   );
   assert.match(

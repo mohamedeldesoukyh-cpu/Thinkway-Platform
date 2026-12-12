@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { CreatorDetailSheet } from "@/features/campaigns/components/creator-detail-sheet-lazy";
-import { getUnifiedCreatorsBatchAction } from "@/features/campaigns/creator-discovery-actions";
+import { loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import {
   CreatorDrawer,
   type CreatorDrawerSelection,
@@ -31,29 +31,33 @@ export function DiscoveryCreatorDetailHost({
   onOpenChange,
   onCreatorUpdated,
 }: Props) {
-  const [creator, setCreator] = useState<UnifiedCreatorResult | null>(null);
+  const [result, setResult] = useState<{ id: string; creator: UnifiedCreatorResult | null } | null>(null);
   const unifiedId = resolveUnifiedId(selection);
 
   useEffect(() => {
     if (!open || !unifiedId) {
-      setCreator(null);
+      setResult(null);
       return;
     }
 
     let cancelled = false;
-    void getUnifiedCreatorsBatchAction([unifiedId], { includeSavedAnalytics: true }).then((rows) => {
-      if (!cancelled) setCreator(rows[0] ?? null);
-    });
+    void loadCreatorCardProfile(unifiedId, "discovery").then(
+      creator => { if (!cancelled) setResult({ id: unifiedId, creator }); },
+      () => { if (!cancelled) setResult({ id: unifiedId, creator: null }); }
+    );
 
     return () => {
       cancelled = true;
     };
   }, [open, unifiedId]);
 
-  if (creator) {
+  const resolved = result?.id === unifiedId ? result : null;
+  if (open && unifiedId && selection && resolved?.creator !== null) {
     return (
       <CreatorDetailSheet
-        creator={creator}
+        creator={resolved?.creator ?? null}
+        coreDetailLoaded={Boolean(resolved?.creator)}
+        pendingIdentity={{ displayName: selection.displayName, handle: selection.handle, avatarUrl: selection.avatarUrl, profileUrl: selection.profileUrl }}
         open={open}
         onOpenChange={onOpenChange}
         onCreatorUpdated={onCreatorUpdated}
