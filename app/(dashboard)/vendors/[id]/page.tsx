@@ -56,7 +56,7 @@ export default async function VendorProfilePage({
       routeKey,
       entity: routeSummary,
       canonicalPath: vendorDetailPath(routeSummary),
-    });
+    }, undefined, { tab });
   }
 
   let workspace;

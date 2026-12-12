@@ -35,6 +35,7 @@ import {
 } from "@/lib/creators/creator-display-utils";
 import { resolveCreatorRecencyIso } from "@/lib/creators/creator-hover-details";
 import { cn } from "@/lib/utils";
+import type { UnifiedCreatorPlatform } from "@/lib/creators/types";
 import { creatorCardDensity, creatorCardV2 } from "@/lib/creators/creator-card-v2";
 
 const ProfileAnalyticsActions = dynamic(
@@ -94,6 +95,7 @@ type Props = {
   onRemovePlatform?: (id: string) => void;
   onAddPlatform: () => void;
   tierLabel: string | null;
+  analyticsFacts?: UnifiedCreatorPlatform["profile_analytics_facts"];
   /** Canonical PR category — stored on influencers.categories. */
   categories?: string[];
   categoriesBusy?: boolean;
@@ -108,6 +110,7 @@ type Props = {
   kvRows: KvRow[];
   contextLabel: string;
   workspaceLabel?: string;
+  creatorReference?: string;
   contextFooter?: ReactNode;
   headerActions: ReactNode;
   secondaryActions?: ReactNode;
@@ -289,6 +292,7 @@ export function DiscoverySuiteCreatorProfile({
   onRemovePlatform,
   onAddPlatform,
   tierLabel,
+  analyticsFacts,
   countryCode = "",
   categories = [],
   categoriesBusy = false,
@@ -302,6 +306,7 @@ export function DiscoverySuiteCreatorProfile({
   kvRows,
   contextLabel,
   workspaceLabel,
+  creatorReference,
   contextFooter,
   headerActions,
   secondaryActions,
@@ -334,7 +339,7 @@ export function DiscoverySuiteCreatorProfile({
       const roots = document.querySelectorAll(".tw-cp-root");
       if (roots[roots.length - 1] !== rootRef.current) return;
       if (document.querySelector('[role="menu"][data-state="open"]')) return;
-      const openMenu = (document.activeElement as HTMLElement | null)?.closest<HTMLDetailsElement>("details.cc2-overflow[open]");
+      const openMenu = rootRef.current?.querySelector<HTMLDetailsElement>("details.cc2-overflow[open]");
       if (event.key === "Escape" && openMenu) {
         event.preventDefault();
         openMenu.open = false;
@@ -364,13 +369,28 @@ export function DiscoverySuiteCreatorProfile({
       event.preventDefault();
       onClose();
     }
+    function onOutsideMenuClick(event: MouseEvent) {
+      if (!(event.target instanceof Node)) return;
+      const menu = rootRef.current?.querySelector<HTMLDetailsElement>("details.cc2-overflow[open]");
+      if (!menu || menu.contains(event.target)) return;
+      menu.open = false;
+      if (event.target instanceof Element && event.target.matches(".tw-cp, .tw-scrim")) {
+        event.preventDefault();
+        event.stopPropagation();
+        menu.querySelector("summary")?.focus();
+      }
+    }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("click", onOutsideMenuClick, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("click", onOutsideMenuClick, true);
+    };
   }, [open, blockDismiss, onClose, size]);
 
   if (!open || typeof document === "undefined") return null;
 
-  const resolvedFlag =
+  const resolvedFlag = analyticsFacts?.countryCode ??
     normalizeCountryCode(resolveCountryCode(flagCode)) ??
     normalizeCountryCode(resolveCountryCode(metaLine.split("·")[0]));
 
@@ -408,7 +428,7 @@ export function DiscoverySuiteCreatorProfile({
     </button>}
   </>;
   const analytics = platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
-    <ProfileAnalyticsActions key={platform.id} accountId={platform.id} creatorCardLayout={creatorCardV2}
+    <ProfileAnalyticsActions key={platform.id} accountId={platform.id} creatorReference={creatorReference} creatorCardLayout={creatorCardV2}
       creatorOptions={creatorCardV2 ? creatorOptions : undefined} summaryHost={analyticsSummaryHost} />
   ));
   const closeControl = <button type="button" className="tw-dr__x" aria-label="Close"
@@ -453,11 +473,12 @@ export function DiscoverySuiteCreatorProfile({
               )}
               {resolvedFlag ? (
                 <span className="fl" aria-label={creatorCardV2 ? resolvedFlag : undefined}>
-                  {creatorCardV2 ? resolvedFlag : <CountryFlagBadge
+                  <CountryFlagBadge
+                    key={resolvedFlag}
                     countryCode={resolvedFlag}
                     size="sm"
                     className="size-full border-0 shadow-none"
-                  />}
+                  />
                 </span>
               ) : null}
             </div>
@@ -492,16 +513,22 @@ export function DiscoverySuiteCreatorProfile({
               <div className="cc2-profile-heading">
                 <strong>Profile</strong>
                 {canEditProfile && <button className="tw-b sm" type="button" aria-expanded={editingProfile}
-                  onClick={() => setEditingProfile(value => !value)}>{editingProfile ? "Done" : "Edit profile"}</button>}
+                  aria-label={editingProfile ? "Done" : "Edit profile"}
+                  onClick={() => setEditingProfile(value => !value)}>{editingProfile ? "Done" : "Edit"}</button>}
               </div>
               {!editingProfile && <>
                 <dl className="cc2-profile-facts">
                   <div><dt>Tier</dt><dd>{tierLabel || "Not set"}</dd></div>
-                  <div><dt>Country</dt><dd>{COUNTRY_OPTIONS.find(option => option.value === countryCode)?.label ?? (countryCode || "Not set")}</dd></div>
+                  <div><dt>Country</dt><dd>{COUNTRY_OPTIONS.find(option => option.value === (analyticsFacts?.countryCode ?? countryCode))?.label ?? (analyticsFacts?.countryCode || countryCode || "Not set")}</dd></div>
                   <div><dt>PR</dt><dd>{prChecked ? "On" : "Off"}</dd></div>
                   <div><dt>UGC</dt><dd>{hasUgcCategory(categories) ? "On" : "Off"}</dd></div>
+                  {analyticsFacts?.ageGroup && <div><dt>Age</dt><dd>{analyticsFacts.ageGroup}</dd></div>}
+                  {analyticsFacts?.gender && <div><dt>Gender</dt><dd className="cc2-profile-value">{analyticsFacts.gender.toLowerCase()}</dd></div>}
+                  {analyticsFacts?.city && <div><dt>City</dt><dd>{analyticsFacts.city}</dd></div>}
+                  {analyticsFacts?.language && <div><dt>Language</dt><dd>{analyticsFacts.language}</dd></div>}
+                  {analyticsFacts?.accountType && <div><dt>Account type</dt><dd className="cc2-profile-value">{analyticsFacts.accountType.toLowerCase()}</dd></div>}
                 </dl>
-                {!onCategoriesChange && categories.length > 0 && <div className="cc2-categories">
+                {categories.length > 0 && <div className="cc2-categories">
                   <strong>Categories · {categories.length}</strong>
                   <div>
                     {(showAllCategories ? categories : categories.slice(0, 6)).map(category => <span key={category} dir="auto">{category}</span>)}
@@ -554,7 +581,9 @@ export function DiscoverySuiteCreatorProfile({
 
             </div>
             {(!creatorCardV2 || onCategoriesChange) && (
-              <CreatorCategoryEditor categories={categories} categoriesBusy={categoriesBusy} onCategoriesChange={onCategoriesChange} limit={creatorCardV2 ? 6 : undefined} />
+              <div hidden={creatorCardV2 && !editingProfile}>
+                <CreatorCategoryEditor categories={categories} categoriesBusy={categoriesBusy} onCategoriesChange={onCategoriesChange} />
+              </div>
             )}
 
             <div className="tw-cp__kv">

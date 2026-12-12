@@ -3,7 +3,7 @@ import {
   getUnifiedCreatorsBatchAction,
 } from "@/features/campaigns/creator-discovery-actions";
 import type { UnifiedCreatorResult } from "@/lib/creators/types";
-import { loadCreatorProfile } from "@/features/discovery/lib/load-creator-profile";
+import { loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import type { QuotationItemRow } from "@/lib/domains/commercial/quotation-detail-types";
 
 type QuotationCreatorRef = Pick<
@@ -26,7 +26,7 @@ export async function fetchQuotationItemCreatorDetail(
 ): Promise<UnifiedCreatorResult | null> {
   if (options?.coreOnly) {
     const ref = quotationItemCreatorRefId(item);
-    return ref ? loadCreatorProfile(ref, options.includeSavedAnalytics ? "discovery" : undefined) : null;
+    return ref ? loadCreatorCardProfile(ref, options.includeSavedAnalytics ? "discovery" : undefined) : null;
   }
   const unifiedId = item.unified_id?.trim();
   if (unifiedId) {

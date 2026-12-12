@@ -34,6 +34,15 @@ export type UnifiedCreatorMetrics = {
 
 export type UnifiedCreatorPlatform = {
   /** Values already selected for display, including metrics protected from provider precedence. */
+  profile_analytics_facts?: {
+    category?: string[];
+    countryCode?: string;
+    city?: string;
+    ageGroup?: string;
+    gender?: string;
+    language?: string;
+    accountType?: string;
+  };
   preferred_metrics?: Partial<Record<
     "follower_count" | "engagement_rate" | "avg_likes" | "avg_comments" | "avg_views" | "avg_reels_plays",
     "apify" | "phyllo" | "protected"

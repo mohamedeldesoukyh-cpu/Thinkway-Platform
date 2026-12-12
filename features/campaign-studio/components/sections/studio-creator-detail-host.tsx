@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { CreatorDetailSheet } from "@/features/campaigns/components/creator-detail-sheet-lazy";
-import { getUnifiedCreatorsBatchAction } from "@/features/campaigns/creator-discovery-actions";
+import { loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import type { CreatorDrawerSelection } from "@/features/campaign-decision-workspace/components/creator-drawer";
 import type { StudioEciPlanningSignal } from "@/features/campaign-studio/services/eci/project-studio-eci-signal";
 import type { UnifiedCreatorResult } from "@/lib/creators/types";
@@ -25,7 +25,7 @@ type Props = {
 /**
  * Studio's creator detail — Discovery's detail sheet, not a copy of it.
  *
- * The creator is resolved with `getUnifiedCreatorsBatchAction`, the same action
+ * The creator is resolved with `loadCreatorCardProfile`, the same action
  * the Studio creator hydration already calls, and handed to Discovery's
  * `CreatorDetailSheet`. That component loads its own detail, enrichment status,
  * platform accounts and tabs, so the Studio operator sees exactly what
@@ -58,10 +58,10 @@ export function StudioCreatorDetailHost({ selection, open, onOpenChange, signal 
     let cancelled = false;
     setCreator(fixtureCreator);
     if (fixtureCreator) return;
-    void getUnifiedCreatorsBatchAction([creatorId])
-      .then((rows) => {
+    void loadCreatorCardProfile(creatorId, "discovery")
+      .then((loaded) => {
         if (cancelled) return;
-        setCreator(rows[0] ?? null);
+        setCreator(loaded);
       })
       .catch(() => {
         if (!cancelled) setCreator(null);
@@ -79,6 +79,8 @@ export function StudioCreatorDetailHost({ selection, open, onOpenChange, signal 
     <CreatorDetailSheet
       key={creator?.unified_id ?? creatorId ?? "pending"}
       creator={creator}
+      coreDetailLoaded={Boolean(creator)}
+      includeSavedAnalytics
       open={open}
       onOpenChange={onOpenChange}
       presentation="discoveryPack"

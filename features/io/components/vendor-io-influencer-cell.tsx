@@ -3,7 +3,7 @@ import { creatorCardDensity } from "@/lib/creators/creator-card-v2";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CreatorDetailSheet } from "@/features/campaigns/components/creator-detail-sheet-lazy";
-import { getUnifiedCreatorsBatchAction } from "@/features/campaigns/creator-discovery-actions";
+import { loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import { useCampaignAssignmentHierarchyRefresh, useRefreshCampaignAfterOperationalMutation } from "@/features/campaigns/hooks/campaign-operational-refresh";
 import type { UnifiedCreatorResult } from "@/lib/creators/types";
 import { PlatformIcon } from "@/lib/performance/platform-icon";
@@ -51,7 +51,7 @@ export function VendorIoInfluencerCell({
     const version = ++request.current;
     setCreator(null); setOpen(true);
     try {
-      const [record] = await getUnifiedCreatorsBatchAction([creatorId]);
+      const record = await loadCreatorCardProfile(creatorId, "discovery");
       if (version !== request.current) return;
       if (!record) throw new Error('Creator unavailable');
       setCreator(record);
@@ -84,6 +84,6 @@ export function VendorIoInfluencerCell({
   );
   return <>
     {creatorId ? <button type="button" className="w-full min-w-0 text-left rounded focus-visible:outline-2 focus-visible:outline-blue-600 hover:text-blue-600" aria-label={`View creator details for ${identity.name}`} onClick={event => { event.stopPropagation(); void openDetails(); }}>{triggerLabel ?? content}</button> : content}
-    {open && <CreatorDetailSheet creator={creator} open presentation="discoveryPack" preserveOpenOnCreatorRows={false} pendingIdentity={{displayName:identity.name,handle:identity.handle,avatarUrl}} onOpenChange={value=>{setOpen(value);if(!value)request.current++;}} onCreatorUpdated={next=>{setCreator(next);refresh();void refreshAssignments?.().catch(()=>toast.error('Creator saved. Refresh assignments to see the changes.'));}}/>}
+    {open && <CreatorDetailSheet creator={creator} coreDetailLoaded={Boolean(creator)} includeSavedAnalytics open presentation="discoveryPack" preserveOpenOnCreatorRows={false} pendingIdentity={{displayName:identity.name,handle:identity.handle,avatarUrl}} onOpenChange={value=>{setOpen(value);if(!value)request.current++;}} onCreatorUpdated={next=>{setCreator(next);refresh();void refreshAssignments?.().catch(()=>toast.error('Creator saved. Refresh assignments to see the changes.'));}}/>}
   </>;
 }
