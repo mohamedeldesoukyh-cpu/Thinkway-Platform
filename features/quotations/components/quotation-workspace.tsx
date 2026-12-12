@@ -535,6 +535,7 @@ function QuotationWorkspaceContent({
 
   const { openCreatorFromItem, detailSheet } = useQuotationCreatorDetailSheet({
     quotationId: detail.id,
+    workspaceReference: detail.serial_number ?? undefined,
     canAdd: detail.canManage,
     onCreatorPlatformsChanged: refreshQuotationLines,
   });

@@ -6,6 +6,8 @@ import { CREATOR_COUNTRY_OPTIONS as COUNTRY_OPTIONS } from "@/lib/creators/count
 import { createPortal } from "react-dom";
 
 import { formatDistanceToNow } from "date-fns";
+import { BadgeCheckIcon, ChevronLeftIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PlatformIcon } from "@/lib/performance/platform-icon";
 
 /*
  * The pack's geometry — `.tw-cp__w` grid, `.tw-cp__av` 84px avatar circle,
@@ -80,9 +82,11 @@ type Props = {
   profileUrl?: string | null;
   flagCode: string | null;
   metaLine: string;
+  meta?: { location: string; freshness: string; freshnessTone: "fresh" | "ageing" | "stale" | "unknown" };
   investmentScore: number | null;
   investmentLabel: string;
   investmentSubline: string | null;
+  sourceConfidence?: number;
   eciLoading: boolean;
   onSkipEciLoading?: () => void;
   platforms: DiscoverySuiteCreatorProfilePlatformChip[];
@@ -103,6 +107,8 @@ type Props = {
   onTogglePr?: (enabled: boolean) => void;
   kvRows: KvRow[];
   contextLabel: string;
+  workspaceLabel?: string;
+  contextFooter?: ReactNode;
   headerActions: ReactNode;
   secondaryActions?: ReactNode;
   tabs: ReactNode;
@@ -120,12 +126,14 @@ function InvestmentScoreBlock({
   score,
   label,
   subline,
+  confidence,
   loading,
   onSkip,
 }: {
   score: number | null;
   label: string;
   subline: string | null;
+  confidence?: number;
   loading: boolean;
   onSkip?: () => void;
 }) {
@@ -176,12 +184,21 @@ function InvestmentScoreBlock({
           background: `conic-gradient(#fff 0 ${pct}%, rgba(255,255,255,.22) ${pct}% 100%)`,
         }}
       >
+        {creatorCardV2 && <svg viewBox="0 0 72 72" className="cc2-score-ring" aria-hidden="true">
+          <circle cx="36" cy="36" r="32" pathLength="100" />
+          {pct > 0 && <circle cx="36" cy="36" r="32" pathLength="100" strokeDasharray={pct + " 100"} />}
+        </svg>}
         <span>{score != null ? score : "—"}</span>
       </span>
       <span>
         <i>Investment score</i>
         <b>{label}</b>
-        {subline ? (
+        {creatorCardV2 && typeof confidence === "number" && Number.isFinite(confidence) ? (
+          <span className="cc2-confidence">
+            <span aria-hidden="true"><span style={{ width: Math.max(0, Math.min(confidence, 100)) + "%" }} /></span>
+            <small>{confidence}% conf.</small>
+          </span>
+        ) : subline ? (
           <span
             style={{
               fontSize: "10.5px",
@@ -260,9 +277,11 @@ export function DiscoverySuiteCreatorProfile({
   profileUrl = null,
   flagCode,
   metaLine,
+  meta,
   investmentScore,
   investmentLabel,
   investmentSubline,
+  sourceConfidence,
   eciLoading,
   onSkipEciLoading,
   platforms,
@@ -282,6 +301,8 @@ export function DiscoverySuiteCreatorProfile({
   onTogglePr,
   kvRows,
   contextLabel,
+  workspaceLabel,
+  contextFooter,
   headerActions,
   secondaryActions,
   tabs,
@@ -353,19 +374,16 @@ export function DiscoverySuiteCreatorProfile({
     normalizeCountryCode(resolveCountryCode(flagCode)) ??
     normalizeCountryCode(resolveCountryCode(metaLine.split("·")[0]));
 
-  const analytics = platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
-    <ProfileAnalyticsActions key={platform.id} accountId={platform.id} creatorCardLayout={creatorCardV2}
-      creatorOptions={creatorCardV2 ? headerActions : undefined} summaryHost={analyticsSummaryHost} />
-  ));
   const platformPicker = (
     <div className="tw-chips2 cc2-platforms" aria-label="Linked platforms">
       {platforms.map(platform => (
         <div key={platform.id} className={cn("tw-platform-chip", platform.selected && "on")}>
           <button type="button" className={cn("tw-pchip", platform.selected && "on")}
             aria-pressed={platform.selected} onClick={() => onSelectPlatform(platform.id)}>
-            {platform.label}<em>{AB(platform.followers)}</em>
+            {creatorCardV2 && <PlatformIcon platform={platform.label} size="xs" className="cc2-platform-icon" />}
+            {platform.label}<em>{platform.followers == null && creatorCardV2 ? "—" : AB(platform.followers)}</em>
           </button>
-          {onRemovePlatform ? (
+          {!creatorCardV2 && onRemovePlatform ? (
             <button type="button" className="tw-platform-chip__remove"
               aria-label={`Remove ${platform.label} profile`}
               title={platforms.length < 2 ? "Keep at least one platform for this creator" : `Remove ${platform.label} profile`}
@@ -375,12 +393,29 @@ export function DiscoverySuiteCreatorProfile({
           ) : null}
         </div>
       ))}
-      <button type="button" className="tw-pchip add" onClick={onAddPlatform}>+ Add</button>
+      <button type="button" className="tw-pchip add" aria-label="Add linked account" title="Add linked account" onClick={onAddPlatform}>
+        {creatorCardV2 ? <PlusIcon size={17} aria-hidden /> : "+ Add"}
+      </button>
     </div>
   );
+  const activePlatform = platforms.find(platform => platform.selected);
+  const creatorOptions = <>
+    {headerActions}
+    {onRemovePlatform && activePlatform && <button type="button" className="tw-b sm cc2-danger"
+      disabled={platforms.length < 2} title={platforms.length < 2 ? "Keep at least one linked account" : undefined}
+      onClick={() => onRemovePlatform(activePlatform.id)}>
+      <Trash2Icon aria-hidden size={16} /> Remove {activePlatform.label} account
+    </button>}
+  </>;
+  const analytics = platforms.filter(platform => platform.selected && /^[0-9a-f-]{36}$/i.test(platform.id)).map(platform => (
+    <ProfileAnalyticsActions key={platform.id} accountId={platform.id} creatorCardLayout={creatorCardV2}
+      creatorOptions={creatorCardV2 ? creatorOptions : undefined} summaryHost={analyticsSummaryHost} />
+  ));
   const closeControl = <button type="button" className="tw-dr__x" aria-label="Close"
     onClick={() => { if (!blockDismiss) onClose(); }}><span aria-hidden="true">×</span></button>;
   const canEditProfile = Boolean(canEditPr || onCategoriesChange);
+  const location = meta?.location ?? metaLine;
+  const names = creatorCardV2 ? displayName.match(/^([^\p{Script=Arabic}]+?)\s+[-—|]\s+([\p{Script=Arabic}].*)$/u) : null;
 
   return createPortal(
     <div ref={rootRef} className="discovery-suite ds tw-cp-root" data-creator-card={creatorCardDensity("drawer")}
@@ -403,6 +438,7 @@ export function DiscoverySuiteCreatorProfile({
       >
         <div className="tw-cp__w" role="dialog" aria-modal="true" aria-label={title}>
           <div className="tw-cp__l">
+            <div className="cc2-avatar-row">
             <div className="tw-cp__av">
               {avatarUrl ? (
                 <CreatorAvatarImage
@@ -416,24 +452,34 @@ export function DiscoverySuiteCreatorProfile({
                 ini(displayName)
               )}
               {resolvedFlag ? (
-                <span className="fl">
-                  <CountryFlagBadge
+                <span className="fl" aria-label={creatorCardV2 ? resolvedFlag : undefined}>
+                  {creatorCardV2 ? resolvedFlag : <CountryFlagBadge
                     countryCode={resolvedFlag}
                     size="sm"
                     className="size-full border-0 shadow-none"
-                  />
+                  />}
                 </span>
               ) : null}
             </div>
-            {creatorCardV2 && verified && <span className="cc2-verified">✓ Verified</span>}
-            <h2 dir="auto">{displayName}</h2>
-            {handleLabel ? <div className="hd">{handleLabel}</div> : null}
-            <div className="mt">{metaLine}</div>
+            {creatorCardV2 && verified && <span className="cc2-verified"><BadgeCheckIcon aria-hidden size={14} /> Verified</span>}
+            </div>
+            <div className="cc2-identity">
+              <h2 dir="auto">{names?.[1] ?? displayName}</h2>
+              {names && <div className="cc2-secondary-name" dir="rtl">{names[2]}</div>}
+              {handleLabel ? <div className="hd" dir="auto">{handleLabel}</div> : null}
+              {creatorCardV2 ? <div className="mt">
+                <span>{location}</span>
+                {meta && <span className="cc2-collabs">0 collaborations<span>0 with Thinkway</span></span>}
+                {meta && <span className="cc2-rail-freshness" data-freshness={meta.freshnessTone}>{meta.freshness}</span>}
+              </div> : <div className="mt">{metaLine}</div>}
+              {creatorCardV2 && <span className="cc2-mobile-meta">{[location, tierLabel, verified && "Verified"].filter(Boolean).join(" · ")}</span>}
+            </div>
 
             <InvestmentScoreBlock
               score={investmentScore}
               label={investmentLabel}
               subline={investmentSubline}
+              confidence={sourceConfidence}
               loading={eciLoading}
               onSkip={onSkipEciLoading}
             />
@@ -524,7 +570,10 @@ export function DiscoverySuiteCreatorProfile({
 
           <div className="tw-cp__m">
             {creatorCardV2 && <div className="cc2-window">
-              <span><bdi>{displayName}</bdi><small>{contextLabel}</small></span>
+              <span className="cc2-breadcrumb">
+                <button type="button" onClick={() => { if (!blockDismiss) onClose(); }}><ChevronLeftIcon size={15} aria-hidden />{workspaceLabel || "Creator workspace"}</button>
+                <span aria-hidden="true">/</span><bdi>{displayName}</bdi>
+              </span>
               <span className="tw-sp" />
               <button type="button" className="tw-dr__x" aria-label="Minimize creator details" title="Minimize" onClick={() => {
                 if (blockDismiss) return;
@@ -537,14 +586,17 @@ export function DiscoverySuiteCreatorProfile({
             </div>}
             <div className="tw-cp__h">
               {creatorCardV2 ? <>
+                <div className="cc2-account-bar">
                 {platformPicker}
                 <div className="cc2-actions">
                   {secondaryActions}
                   {analytics}
                   {!analytics.length && <details className="cc2-overflow">
-                    <summary aria-label="Creator options">⋯</summary><div>{headerActions}</div>
+                    <summary aria-label="Creator options">⋯</summary><div>{creatorOptions}</div>
                   </details>}
                 </div>
+                </div>
+                {meta && <div className="cc2-provenance" data-freshness={meta.freshnessTone}><span><i />{meta.freshness}</span></div>}
               </> : <>
                 <span className="tw-cs">{contextLabel}</span>
                 <span className="tw-sp" />
@@ -558,11 +610,12 @@ export function DiscoverySuiteCreatorProfile({
               {creatorCardV2 && <div className="cc2-summary" ref={setAnalyticsSummaryHost} />}
               {body}
             </div>
+            {creatorCardV2 && contextFooter && <footer className="cc2-context-footer">{contextFooter}</footer>}
           </div>
 
           <div className="tw-cp__r">
-            <div className="tw-lbl" style={{ marginBottom: 8 }}>
-              Similar creators
+            <div className="tw-lbl cc2-similar-title">
+              Similar creators {creatorCardV2 && <span>Score</span>}
             </div>
             <SimilarRail similar={similar} loading={similarLoading} renderAction={renderSimilarAction} />
           </div>
@@ -574,19 +627,22 @@ export function DiscoverySuiteCreatorProfile({
 }
 
 /** Build the left-rail meta line (country · collabs · selected-platform metric sync). */
-export function buildDiscoveryPackCreatorMetaLine(input: {
+export function buildDiscoveryPackCreatorMeta(input: {
   creator: Parameters<typeof formatCreatorCountryLabels>[0];
   platformName?: string | null;
   metricsLastSyncedAt?: string | null;
-}): string {
+}) {
   const country = formatCreatorCountryLabels(input.creator);
   const countryPart = country !== "—" ? country : "Unknown";
   const platform = input.platformName?.trim() || "Platform";
   const syncedAt = input.metricsLastSyncedAt;
-  const syncLabel = syncedAt
+  const syncedTimestamp = syncedAt ? Date.parse(syncedAt) : NaN;
+  const syncLabel = Number.isFinite(syncedTimestamp)
     ? `${platform} last synced ${formatDiscoveryPackRelativeAge(syncedAt)}`
-    : `${platform} sync time unavailable`;
-  return `${countryPart} · 0 collaborations · 0 with you · ${syncLabel}`;
+    : "Sync date unknown";
+  const daysSinceSync = (Date.now() - syncedTimestamp) / 86_400_000;
+  const freshnessTone = !Number.isFinite(daysSinceSync) ? "unknown" : daysSinceSync <= 7 ? "fresh" : daysSinceSync <= 30 ? "ageing" : "stale";
+  return { location: countryPart, freshness: syncLabel, freshnessTone } as const;
 }
 
 export function formatDiscoveryPackQuoteReference(input: {

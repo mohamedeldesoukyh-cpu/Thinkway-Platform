@@ -168,9 +168,10 @@ function PackPublicationCard({ pub }: { pub: CreatorRecentPublication }) {
     <>
       <div className="im">
         <PublicationPreviewImage publication={pub} emptyGlyph="▣" />
+        {creatorCardV2 && pub.isVideo && <span className="cc2-publication-type">{pub.productType?.toLowerCase() === "clips" || pub.contentType?.toLowerCase() === "reel" ? "Reel" : "Video"}</span>}
       </div>
       <div className="tx">
-        <p>{packPublicationCaption(pub.caption)}</p>
+        <p dir="auto">{packPublicationCaption(pub.caption)}</p>
         <div className="mm">
           <span>♡ {AB(pub.likes)}</span>
           <span>💬 {pub.comments ?? "—"}</span>
@@ -257,6 +258,7 @@ type Props = {
   platformName: string | null;
   platformKey: string | null;
   followers: number | null;
+  metricSources?: UnifiedCreatorResult["platforms"][number]["preferred_metrics"];
   engagement: number | null;
   avgEngagements: number | null;
   avgLikes: number | null;
@@ -271,6 +273,7 @@ type Props = {
   onShowPublications: () => void;
   onEditContact: () => void;
   onEditAveragePrice: () => void;
+  averagePriceInFooter?: boolean;
   onEnrichmentStatusChange: (status: CreatorEnrichmentStatus) => void;
   onCreatorUpdated: (creator: UnifiedCreatorResult) => void;
 };
@@ -282,6 +285,7 @@ export function DiscoverySuiteCreatorProfileTabs({
   platformName,
   platformKey,
   followers,
+  metricSources,
   engagement,
   avgEngagements,
   avgLikes,
@@ -296,6 +300,7 @@ export function DiscoverySuiteCreatorProfileTabs({
   onShowPublications,
   onEditContact,
   onEditAveragePrice,
+  averagePriceInFooter = false,
   onEnrichmentStatusChange,
   onCreatorUpdated,
 }: Props) {
@@ -349,18 +354,23 @@ export function DiscoverySuiteCreatorProfileTabs({
           <div className="tw-mgrid">
             {(
               [
-                ["Followers", AB(followers), followers],
-                ["Engagement", formatEngagement(engagement), engagement],
-                ["Avg engagements", AB(avgEngagements), avgEngagements],
-                ["Avg likes", AB(avgLikes), avgLikes],
-                ["Avg plays", AB(avgPlays), avgPlays],
-                ["Posts / week", formatPostsPerWeek(postsPerWeek), postsPerWeek],
+                ["Followers", AB(followers), followers, metricSources?.follower_count],
+                ["Engagement", formatEngagement(engagement), engagement, metricSources?.engagement_rate],
+                ["Avg engagements", AB(avgEngagements), avgEngagements, undefined],
+                ["Avg likes", AB(avgLikes), avgLikes, metricSources?.avg_likes],
+                ["Avg plays", AB(avgPlays), avgPlays, metricSources?.avg_reels_plays],
+                ["Posts / week", formatPostsPerWeek(postsPerWeek), postsPerWeek, undefined],
               ] as const
-            ).map(([label, value, exact]) => (
+            ).map(([label, value, exact, source]) => (
               <div key={label} data-unavailable={creatorCardV2 && value === "—" ? true : undefined}
                 title={creatorCardV2 ? value === "—" ? "Not returned" : `${exact?.toLocaleString("en-US", { maximumFractionDigits: 8 })}${label === "Engagement" ? "%" : ""}` : undefined}>
                 <i>{label}</i>
-                <b>{value}</b>{creatorCardV2 && value === "—" && <small>Not returned</small>}
+                <b>{value}</b>
+                {creatorCardV2 && (value === "—" ? <small>Not returned</small> : source && (
+                  <small className="cc2-metric-source" data-source={source}>
+                    {source === "phyllo" ? "Saved · Phyllo" : source === "apify" ? "Live · Apify" : "Protected"}
+                  </small>
+                ))}
               </div>
             ))}
           </div>
@@ -402,7 +412,7 @@ export function DiscoverySuiteCreatorProfileTabs({
                   ? " No quotation average yet — the studio reference uses the vendor rate card."
                   : null}
           </div>
-          {canEdit ? (
+          {canEdit && !averagePriceInFooter ? (
             <div style={{ marginTop: 8 }}>
               <button type="button" className="tw-b sm" onClick={onEditAveragePrice}>
                 {hasRate ? "Edit average price" : "Set average price"}
