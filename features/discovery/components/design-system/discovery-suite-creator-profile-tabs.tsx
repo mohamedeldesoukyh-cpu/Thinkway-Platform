@@ -456,7 +456,7 @@ export function DiscoverySuiteCreatorProfileTabs({
                     size="sm"
                     variant="outline"
                     className="tw-b tw-cp__pack-refresh"
-                    label="Run enrichment"
+                    platforms={identityCreator.platforms}
                     onStatusChange={onEnrichmentStatusChange}
                     onCreatorUpdated={onCreatorUpdated}
                   />

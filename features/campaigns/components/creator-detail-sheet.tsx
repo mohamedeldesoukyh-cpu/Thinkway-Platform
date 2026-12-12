@@ -483,7 +483,7 @@ function ContactPanel({
                 enrichmentStatus={enrichmentStatus}
                 size="sm"
                 variant="outline"
-                label="Run enrichment"
+                platforms={identityCreator.platforms}
                 onStatusChange={onEnrichmentStatusChange}
                 onCreatorUpdated={onCreatorUpdated}
               />
@@ -1217,18 +1217,22 @@ export function CreatorDetailSheet({
   }
 
   async function handleCategoriesChange(categories: string[]) {
-    if (!identityCreator.influencer_id || categoriesBusy) return;
+    if (!identityCreator.influencer_id || categoriesBusy) return false;
     setCategoriesBusy(true);
     try {
       const result = await updateCreatorCategoriesAction({ influencerId: identityCreator.influencer_id, unifiedId: identityCreator.unified_id, categories });
-      if (!result.ok) { toast.error(result.message); return; }
+      if (!result.ok) { toast.error(result.message); return false; }
       if (result.creator && sameCreatorIdentity(activeIdentityRef.current, result.creator)) {
         const { categories, browse_category_tags, categories_manual } = result.creator;
         const current = latestCreatorRef.current;
         if (current) handleCreatorUpdated({ ...current, categories, browse_category_tags, categories_manual }, { forceListSync: true }, true);
       }
       toast.success(result.message);
-    } catch { toast.error("Categories could not be saved. Please try again."); }
+      return true;
+    } catch {
+      toast.error("Categories could not be saved. Please try again.");
+      return false;
+    }
     finally { setCategoriesBusy(false); }
   }
 
@@ -1808,13 +1812,14 @@ export function CreatorDetailSheet({
           size="sm"
           variant="outline"
           className="tw-b sm tw-cp__pack-refresh"
-          label="Refresh"
+          platforms={platforms}
+          selectedPlatformAccountId={selectedPlatform?.id}
           onStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
           onCreatorUpdated={handleCreatorUpdated}
         />
       ) : (
         <button type="button" className="tw-b sm" disabled>
-          Refresh
+          Refresh Metrics
         </button>
       )}
       {profileUrl ? (
@@ -2060,6 +2065,8 @@ export function CreatorDetailSheet({
                     size="sm"
                     variant="outline"
                     className="creator-detail-sheet-action-btn"
+                    platforms={platforms}
+                    selectedPlatformAccountId={selectedPlatform?.id}
                     onStatusChange={(status) => { if (sameCreatorIdentity(activeIdentityRef.current, identityCreator)) setEnrichmentStatus(status); }}
                     onCreatorUpdated={handleCreatorUpdated}
                   />

@@ -1,27 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDownIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { RefreshSelectionDialog } from "./refresh-selection-dialog";
 import type { EnrichmentScope } from "@/lib/creator-enrichment/enabled";
-import type { UnifiedCreatorResult } from "@/lib/creators/types";
+import type { UnifiedCreatorPlatform, UnifiedCreatorResult } from "@/lib/creators/types";
 import { cn } from "@/lib/utils";
 
-import {
-  refreshCreatorAction,
-  refreshCreatorAllAction,
-  refreshCreatorAudienceAction,
-  refreshCreatorAvatarAction,
-  refreshCreatorCategoriesAction,
-  refreshCreatorProfileAction,
-} from "../actions";
+import { refreshCreatorSelectedAccountsAction } from "../actions";
 import { pollCreatorAfterRefresh } from "../poll-creator-refresh";
 import {
   isEnrichmentInProgress,
@@ -34,19 +22,6 @@ import { useRefreshMetricsProgressCircle } from "../use-refresh-metrics-progress
 import { ManualRefreshConfirmDialog } from "./manual-refresh-confirm-dialog";
 import { RefreshMetricsProgressCircle } from "./refresh-metrics-progress-circle";
 
-const REFRESH_OPTIONS: Array<{
-  scope: EnrichmentScope;
-  label: string;
-  action: typeof refreshCreatorAction;
-}> = [
-  { scope: "metrics", label: "Refresh Metrics", action: refreshCreatorAction },
-  { scope: "avatar", label: "Refresh Avatar", action: refreshCreatorAvatarAction },
-  { scope: "profile", label: "Refresh Profile", action: refreshCreatorProfileAction },
-  { scope: "audience", label: "Refresh Audience", action: refreshCreatorAudienceAction },
-  { scope: "categories", label: "Refresh Categories", action: refreshCreatorCategoriesAction },
-  { scope: "all", label: "Refresh All", action: refreshCreatorAllAction },
-];
-
 type RefreshCreatorMenuProps = {
   includeSavedAnalytics?: boolean;
   influencerId: string;
@@ -55,8 +30,8 @@ type RefreshCreatorMenuProps = {
   size?: "xs" | "sm" | "default";
   variant?: "outline" | "ghost" | "secondary" | "default";
   className?: string;
-  /** Visible trigger label (default: Refresh). */
-  label?: string;
+  platforms: UnifiedCreatorPlatform[];
+  selectedPlatformAccountId?: string | null;
   onStatusChange?: (status: CreatorEnrichmentStatus) => void;
   onCreatorUpdated?: (creator: UnifiedCreatorResult) => void;
 };
@@ -68,13 +43,16 @@ export function RefreshCreatorMenu({
   size = "sm",
   variant = "outline",
   className,
-  label = "Refresh",
+  platforms,
+  selectedPlatformAccountId,
   includeSavedAnalytics,
   onStatusChange,
   onCreatorUpdated,
 }: RefreshCreatorMenuProps) {
   const displayStatus = resolveCreatorEnrichmentStatus(enrichmentStatus);
   const pollActiveRef = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [selectionOpen, setSelectionOpen] = useState(false);
   const {
     isPending,
     dialogOpen,
@@ -129,45 +107,46 @@ export function RefreshCreatorMenu({
     <>
       <span className="inline-flex items-center gap-1.5">
         {progress ? <RefreshMetricsProgressCircle progress={progress} /> : null}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              size={size}
-              variant={variant}
-              disabled={inProgress}
-              className={cn("gap-1", className)}
-            >
-              {inProgress ? (
-                <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
-              ) : (
-                <RefreshCwIcon aria-hidden />
-              )}
-              {label}
-              <ChevronDownIcon className="opacity-60" aria-hidden />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            {REFRESH_OPTIONS.map((option) => (
-              <DropdownMenuItem
-                key={option.scope}
-                onClick={() =>
-                  requestRefresh({
-                    influencerId,
-                    unifiedId,
-                    scope: option.scope,
-                    refreshAction: option.action,
-                    onStatusChange,
-                    onCreatorUpdated,
-                  })
-                }
-              >
-                {option.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button
+          ref={triggerRef}
+          type="button"
+          size={size}
+          variant={variant}
+          disabled={inProgress}
+          className={cn("gap-1", className)}
+          aria-haspopup="dialog"
+          aria-live="polite"
+          onClick={() => setSelectionOpen(true)}
+        >
+          {inProgress ? <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> : <RefreshCwIcon aria-hidden />}
+          Refresh Metrics
+          <ChevronDownIcon className="opacity-60" aria-hidden />
+        </Button>
       </span>
+
+      {selectionOpen ? (
+        <RefreshSelectionDialog
+          platforms={platforms}
+          selectedPlatformAccountId={selectedPlatformAccountId}
+          onClose={() => setSelectionOpen(false)}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            triggerRef.current?.focus();
+          }}
+          onConfirm={(platformAccountIds, scope: EnrichmentScope) => {
+            setSelectionOpen(false);
+            requestRefresh({
+              influencerId,
+              unifiedId,
+              scope,
+              platformAccountIds,
+              refreshAction: (id, source) => refreshCreatorSelectedAccountsAction(id, platformAccountIds, scope, source),
+              onStatusChange,
+              onCreatorUpdated,
+            });
+          }}
+        />
+      ) : null}
 
       <ManualRefreshConfirmDialog
         open={dialogOpen}

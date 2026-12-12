@@ -93,7 +93,7 @@ type Props = {
   /** Canonical PR category — stored on influencers.categories. */
   categories?: string[];
   categoriesBusy?: boolean;
-  onCategoriesChange?: (categories: string[]) => void;
+  onCategoriesChange?: (categories: string[]) => void | boolean | Promise<void | boolean>;
   countryCode?: string;
   countryBusy?: boolean;
   onCountryChange?: (country: string) => void;
@@ -455,7 +455,7 @@ export function DiscoverySuiteCreatorProfile({
                   <div><dt>PR</dt><dd>{prChecked ? "On" : "Off"}</dd></div>
                   <div><dt>UGC</dt><dd>{hasUgcCategory(categories) ? "On" : "Off"}</dd></div>
                 </dl>
-                {categories.length > 0 && <div className="cc2-categories">
+                {!onCategoriesChange && categories.length > 0 && <div className="cc2-categories">
                   <strong>Categories · {categories.length}</strong>
                   <div>
                     {(showAllCategories ? categories : categories.slice(0, 6)).map(category => <span key={category} dir="auto">{category}</span>)}
@@ -506,8 +506,10 @@ export function DiscoverySuiteCreatorProfile({
               ) : hasUgcCategory(categories) ? <span className="tw-pr-tag">UGC</span> : null}
             </div>
 
-            <CreatorCategoryEditor categories={categories} categoriesBusy={categoriesBusy} onCategoriesChange={onCategoriesChange} />
             </div>
+            {(!creatorCardV2 || onCategoriesChange) && (
+              <CreatorCategoryEditor categories={categories} categoriesBusy={categoriesBusy} onCategoriesChange={onCategoriesChange} limit={creatorCardV2 ? 6 : undefined} />
+            )}
 
             <div className="tw-cp__kv">
               {kvRows.map((row) => (

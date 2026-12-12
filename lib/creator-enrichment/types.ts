@@ -79,6 +79,7 @@ export type CreatorEnrichmentJobPayload = {
   requestedBy?: string | null;
   /** When set, only enrich this platform account (Discovery per-platform refresh). */
   platformAccountId?: string | null;
+  platformAccountIds?: string[];
   /** Manual refresh only — cached path skips live Apify when IPL snapshot is fresh. */
   dataSource?: ManualRefreshDataSource;
 };

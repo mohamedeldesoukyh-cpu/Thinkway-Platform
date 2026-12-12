@@ -76,6 +76,7 @@ function buildJobPayload(
     forceInterestReplace: options.forceInterestReplace ?? false,
     requestedBy: options.requestedBy ?? null,
     platformAccountId: options.platformAccountId ?? null,
+    platformAccountIds: options.platformAccountIds,
     scope: options.scope ?? (trigger === "manual" ? "metrics" : "all"),
     dataSource,
   };
@@ -107,7 +108,7 @@ function resultFromInline(
 
 function shouldUseBatchProfileAcquisition(options: RefreshCreatorMetricsOptions): boolean {
   if (!getBatchProfileAcquisitionConfig().batchAcquisitionEnabled) return false;
-  if (options.platformAccountId) return false;
+  if (options.platformAccountId || options.platformAccountIds) return false;
   return true;
 }
 
