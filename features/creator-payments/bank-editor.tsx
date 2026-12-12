@@ -25,7 +25,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
     const [matches, setMatches] = useState<BankDuplicate[]>([]);
     const [checkingDuplicates, setCheckingDuplicates] = useState(false);
     const [duplicateCheckError, setDuplicateCheckError] = useState('');
-    const [accounts, setAccounts] = useState<{ id: string; isDefault: boolean; bank: BankDetails }[]>([]);
+    const [accounts, setAccounts] = useState<{ id: string; isDefault: boolean; bank: BankDetails; exportable: boolean }[]>([]);
     const [accountId, setAccountId] = useState<string | null>(null);
     const [accountsLoading, setAccountsLoading] = useState(true);
     const [accountsError, setAccountsError] = useState('');
@@ -319,7 +319,7 @@ export function AaibBankEditor({ creatorId, initial, onSaved, row, creatorName }
             {(accountId || !isEmptyBank(savedBank)) && <Button type="button" className="cbd-button cbd-primary" onClick={() => setEditing(true)}>Edit bank details</Button>}
             <Button type="button" className="cbd-button" variant="outline" onClick={() => { chooseAccount(''); setEditing(true); }}>Add account</Button>
           </> : <p>Read-only. Only users with creator write access can edit bank details.</p>}
-          <Button type="button" className="cbd-button" variant="outline" disabled={pending || !accountId || (canShowEditor && (dirty || makeDefault)) || validateBank(savedBank).length > 0} onClick={async () => {
+          <Button type="button" className="cbd-button" variant="outline" disabled={pending || !accounts.find(account => account.id === accountId)?.exportable || (canShowEditor && (dirty || makeDefault))} onClick={async () => {
             setPending(true);
             try {
               const result = await exportAaibBeneficiaries([creatorId], accountId ?? undefined);

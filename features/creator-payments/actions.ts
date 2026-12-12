@@ -12,7 +12,7 @@ import { requireRequestUser } from "@/lib/supabase/server";
 import { requireFinancePermission, requirePermission } from "@/lib/auth/permissions-server";
 import { bankDetails, calculatePayment, money, type PaymentRow, type PaymentDraft, type BankDetails, type PaymentBatch, type PaymentEntry } from "./model";
 import { beneficiaryCells, createPaymentCsv, validateBank, type ExportSettings } from "./aaib";
-import { isEmptyBank, type BankDuplicate } from './bank-form-state';
+import { isEmptyBank, summarizeBankForReadOnly, type BankDuplicate } from './bank-form-state';
 import { paymentUnits } from './allocations';
 import { paymentDraftSchema } from './payment-plan';
 import { allPaymentRows, paymentRowsByIds } from './query-pages';
@@ -373,7 +373,7 @@ export async function exportAaibBeneficiaries(ids: string[], accountId?: string)
     }
 }
 
-export async function loadCreatorBankAccounts(creatorId: string) {
+export async function loadCreatorBankAccounts(creatorId: string, summaryOnly = false) {
     try {
         const { supabase, userId } = await requireRequestUser();
         const readPermission = await requirePermission(supabase, 'influencers.read');
@@ -386,7 +386,13 @@ export async function loadCreatorBankAccounts(creatorId: string) {
         ]);
         if (error) throw new Error('Could not load saved bank accounts. Please try again.');
         if (creator.error) throw new Error('Could not load creator bank details. Please try again.');
-        return { ok: true as const, canEdit: !('error' in writePermission), draftScope: userId, defaultBank: bankDetails(creator.data.payment_details ?? {}), accounts: (data ?? []).map(a => ({ id: a.id as string, isDefault: a.is_default as boolean, bank: bankDetails({ ...a.aaib_details, bank_name: a.bank_name ?? '', beneficiary_name: a.beneficiary_name ?? a.account_holder ?? '', iban: a.iban ?? '', account_number: a.account_number ?? '', swift: a.swift ?? '', bank_branch: a.branch_name ?? '', aaib_country: a.country_code ?? '', aaib_currency: a.currency ?? '' }) })) };
+        const canEdit = !('error' in writePermission);
+        const visibleBank = (bank: BankDetails) => canEdit && !summaryOnly ? bank : summarizeBankForReadOnly(bank);
+        const accounts = (data ?? []).map(a => {
+            const bank = bankDetails({ ...a.aaib_details, bank_name: a.bank_name ?? '', beneficiary_name: a.beneficiary_name ?? a.account_holder ?? '', iban: a.iban ?? '', account_number: a.account_number ?? '', swift: a.swift ?? '', bank_branch: a.branch_name ?? '', aaib_country: a.country_code ?? '', aaib_currency: a.currency ?? '' });
+            return { id: a.id as string, isDefault: a.is_default as boolean, bank: visibleBank(bank), exportable: validateBank(bank).length === 0 };
+        });
+        return { ok: true as const, canEdit, draftScope: userId, defaultBank: visibleBank(bankDetails(creator.data.payment_details ?? {})), accounts };
     } catch (e) { return fail(e); }
 }
 export async function setCreatorDefaultBank(creatorId: string, accountId: string) {

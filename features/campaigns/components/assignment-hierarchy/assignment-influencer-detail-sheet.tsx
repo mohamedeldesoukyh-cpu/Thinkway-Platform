@@ -607,6 +607,9 @@ export function AssignmentInfluencerDetailSheet({
             </Tabs>
           </section>
         }
+        bankSlot={gates.showInternalFinancials && <div className="assignment-creator-bank cc2-creator-bank">
+          <CrmAaibBankEditor creatorId={sharedCreatorId} creatorName={creatorName} />
+        </div>}
         contextFooter={<>
           <span>Assignment context<strong>{assignmentReference}</strong></span>
           <div className="cc2-assignment-actions">

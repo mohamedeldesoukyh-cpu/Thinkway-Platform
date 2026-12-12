@@ -3,7 +3,10 @@ import { CreatorCategoryEditor } from "@/features/discovery/components/creator-c
 import { sameCreatorIdentity } from "@/lib/creators/same-creator-identity";
 import { invalidateCreatorCard, loadCreatorCardPart, loadCreatorCardProfile } from "@/features/discovery/lib/creator-card-cache";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
+import Link from "next/link";
+import { vendorDetailPath } from "@/lib/routing/entity-paths";
+import { fetchCreatorBankAccounts } from "@/features/creator-payments/bank-account-fetch";
+import type { loadCreatorBankAccounts } from "@/features/creator-payments/actions";
 import { SimilarCreatorActions, type SimilarCreatorTarget } from "@/features/discovery/components/similar-creator-actions";
 import { stashCompareQueue } from "@/features/discovery/components/creator-compare/compare-storage";
 import { AddToShortlistDialog } from "@/features/discovery/shortlists/components/add-to-shortlist-dialog";
@@ -144,6 +147,7 @@ type Props = {
   workspaceLabel?: string;
   contextTabLabel?: string;
   contextFooter?: ReactNode;
+  bankSlot?: ReactNode;
   stackDepth?: number;
   creator: UnifiedCreatorResult | null;
   open: boolean;
@@ -206,10 +210,33 @@ type Props = {
  */
 type DetailTab = "campaign" | "bank" | "overview" | "contact" | "publications" | "confidence" | "similar";
 
-const CreatorBankDetails = dynamic(
-  () => import("@/features/creator-payments/bank-editor").then(module => module.CrmAaibBankEditor),
-  { loading: () => <p role="status">Loading bank details…</p> }
-);
+function CreatorBankSummary({ creatorId }: { creatorId: string }) {
+  const [result, setResult] = useState<Awaited<ReturnType<typeof loadCreatorBankAccounts>>>();
+  useEffect(() => {
+    const request = new AbortController();
+    void fetchCreatorBankAccounts(creatorId, request.signal, "summary")
+      .then(value => { if (!request.signal.aborted) setResult(value); })
+      .catch(() => {
+        if (!request.signal.aborted) setResult({ ok: false, message: "Bank details could not be loaded." });
+      });
+    return () => request.abort();
+  }, [creatorId]);
+
+  if (!result) return <p role="status">Loading bank details…</p>;
+  if (!result.ok) return <p role="alert">{result.message}</p>;
+  return <section className="cc2-bank-summary" aria-label="Creator bank details">
+    <h3>Saved bank accounts</h3>
+    {result.accounts.length ? <ul>{result.accounts.map(({ id, isDefault, bank }) => (
+      <li key={id}>
+        <strong>{bank.bank_name || "Bank account"}</strong>
+        <span>{[bank.beneficiary_name, bank.currency, (bank.iban || bank.account_number) && `•••• ${bank.iban || bank.account_number}`, isDefault && "Default"].filter(Boolean).join(" · ")}</span>
+      </li>
+    ))}</ul> : <p>{result.defaultBank.iban || result.defaultBank.account_number
+      ? [result.defaultBank.bank_name, result.defaultBank.currency, `•••• ${result.defaultBank.iban || result.defaultBank.account_number}`].filter(Boolean).join(" · ")
+      : "No bank accounts saved."}</p>}
+    {result.canEdit && <Link className="tw-b sm" href={vendorDetailPath(creatorId) + "?tab=billing"}>Manage bank details</Link>}
+  </section>;
+}
 
 
 const CREATOR_DETAIL_SHEET_STYLE = {
@@ -887,6 +914,7 @@ export function CreatorDetailSheet({
   workspaceLabel,
   contextTabLabel = "Campaign",
   contextFooter,
+  bankSlot,
   stackDepth = 0,
   onOpenChange,
   onAssign,
@@ -1139,10 +1167,7 @@ export function CreatorDetailSheet({
   const displayCreator = projectCreatorPlatformView(activeCreator, selectedPlatformAccountId);
   const identityCreator = activeCreator;
   const bankPanel = activeTab === "bank" && identityCreator.influencer_id ? (
-    <div className="assignment-creator-bank cc2-creator-bank">
-      <CreatorBankDetails key={identityCreator.influencer_id} creatorId={identityCreator.influencer_id}
-        creatorName={identityCreator.display_name} />
-    </div>
+    bankSlot ?? <CreatorBankSummary key={identityCreator.influencer_id} creatorId={identityCreator.influencer_id} />
   ) : null;
   const platforms = sortPlatformsStable(identityCreator.platforms);
   const selectedPlatform =
